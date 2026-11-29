@@ -1,85 +1,59 @@
 # Affinity plugin for OpenCode
 
-Affinity is a CRM for venture and private-capital firms: companies, people, deals held in lists, notes, meetings and
-relationship paths. This plugin connects OpenCode to your firm's Affinity through Affinity's hosted MCP server, built
-on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0. It reads
-the meetings you took part in as a cursor-based feed and your firm's companies as a list snapshot, and it passes
-Affinity's own tools through unchanged, so an agent can search, read and change what you are allowed to see. Several
-accounts can be signed in at once, one per Affinity organisation or person.
+[![ci](https://github.com/we-the-rebel-alliance/affinity-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/affinity-plugin/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Faffinity--plugin-blue)](https://we-the-rebel-alliance.github.io/affinity-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/affinity-plugin?logo=github)](https://github.com/we-the-rebel-alliance/affinity-plugin/releases/latest)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
 
-## Install
+Affinity is a CRM for venture and private-capital firms: companies, people, deals held in lists, notes, meetings and
+relationship paths. This plugin connects OpenCode to your firm's Affinity through Affinity's hosted MCP server, so an
+agent can read the meetings you took part in and the firm's companies, and can use Affinity's own tools to search, read
+and change what you are allowed to see. It is for a person at a venture or private-capital firm who works in OpenCode.
+Several accounts can be signed in at once, one per Affinity organisation or person.
+
+## What it does
+
+- Follow the meetings you took part in as a cursor-based feed, with the organiser and the attendees Affinity matched.
+- Read the firm's companies as a list snapshot, and search them with Affinity's own top-match and full search.
+- Search and read the firm's people, deals, lists, notes, files and meetings through Affinity's 103 MCP tools.
+- Create and update the records you are allowed to change, and delete or merge when you confirm.
+- Keep several Affinity accounts apart, one per alias, each with its own MCP server and sign-in.
+- Check an account's state and sign-in with the plugin's own `status` and `probe`.
+
+## Highlights
+
+- **Affinity's own tools, unchanged.** Every one of the 103 tools is passed through and classified one by one: 68 read,
+  22 write, 1 send, 1 share, 10 delete and 1 export.
+- **A cursor-based meetings feed.** Late-feed generations and gaps mean a consumer never invents an item it did not see.
+- **One account per alias.** `affinity` for the default, `affinity-<alias>` for the others, each signed in with
+  `/connect`.
+- **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's methods and the pass-through
+  tools.
+- **No runtime dependencies.** The built entry is committed, so the install needs no build step.
+- **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
+- **Two skills, loaded at start.** `affinity` for reads and `affinity-write` for changes.
+- **The contract's error shape.** Every failure reads `CODE: What happened. Next step: What to do.`
+
+## 30-second start
 
 ```sh
+# install the plugin
 opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0
+
+# open OpenCode, run /connect and choose affinity, then ask:
+# "Which companies in our pipeline did I meet in the last 30 days?"
+opencode
 ```
 
-`v0.0.0` is the release cut from this pull request. The lead's release bot replaces the earlier published `v0.0.0` at
-`fbfa617`, which predates the skill registration. Nothing else is needed: there are no runtime dependencies, and the
-built entry is committed, so the install needs no build step.
+## Documentation
 
-## Sign in
-
-Install the plugin, then run `/connect` in OpenCode and choose the alias's server: **affinity** for the default
-account. One account needs no options at all.
-
-Several accounts, each signed in on its own:
-
-```jsonc
-// opencode.json
-{
-  "plugins": [
-    {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0",
-      "options": {
-        "accounts": {
-          "work": {},
-          "personal": {}
-        }
-      }
-    }
-  ]
-}
-```
-
-Each alias is one Affinity MCP server, `affinity` for the default account and `affinity-<alias>` for the others, and
-each is signed in with `/connect`. OpenCode keys the OAuth per server, so two organisations stay apart.
-
-The sign-in asks for the scopes `mcp`, `mcp.read` and `offline_access`: changes, reads, and a refresh token. Without the
-profile's `clientId`, OpenCode signs in with its own client metadata document; an Affinity admin may first have to add
-OpenCode's client URL under Settings, Manage Apps. A profile's `clientId` (a UUID) signs in as your organisation's own
-Public OAuth app instead.
-
-## Skills
-
-The plugin ships two skills, and OpenCode loads both when the plugin starts: `affinity` for reads and
-`affinity-write` for changes. `affinity` says when to use the plugin, how to find a company, a person or a deal, how to
-pick an account and what the quota allows. `affinity-write` says what a change reaches — the firm's shared CRM, the
-organisation, a colleague or Affinity itself — and when to ask before a delete or a merge.
-
-## Options
-
-| Option | Default | What it does |
-|---|---|---|
-| `access` | `all` | how much may run: `all`, `ask-changes` or `read-only` |
-| `accounts` | one `default` account | one profile per alias; its `clientId` signs in as your organisation's own OAuth app |
-| `allowUntestedHost` | `false` | start outside the tested OpenCode range; for testing only |
-
-[Configuration](docs/configuration.md) has every field and a full example.
-
-## Access levels
-
-`options.access` is the ceiling for everything the plugin does, and only the plugin's own methods and Affinity's
-pass-through tools use it.
-
-| Level           | Reads | Changes   |
-| --------------- | ----- | --------- |
-| `all` (default) | run   | run       |
-| `ask-changes`   | run   | ask first |
-| `read-only`     | run   | are off   |
-
-Affinity's pass-through tools are classified one by one: 68 read, 22 write, 1 send, 1 share, 10 delete and 1 export.
-`send_feedback` is one you offer only when the user asks for it: the hosted server may suggest it, and this plugin's
-namespace says not to. Every change reaches the firm's shared CRM, and every call shares the firm's monthly API quota.
+- **Getting started**: [installation](docs/getting-started/installation.md),
+  [quickstart](docs/getting-started/quickstart.md), [configuration](docs/configuration.md).
+- **Guides**: [accounts](docs/accounts.md), [writing changes](docs/guides/changes.md),
+  [automations](docs/automations.md), [security](docs/security.md).
+- **Reference**: [capabilities](docs/capabilities.md), [errors](docs/reference/errors.md).
+- **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
+  [CI](docs/development/ci.md), [release](docs/development/release.md).
 
 ## Capabilities
 
@@ -241,38 +215,28 @@ Every failure reads `CODE: What happened. Next step: What to do.`
 | `UNAVAILABLE` | the provider could not be reached |
 <!-- /generated:errors -->
 
-The skill loader uses the contract's `SCHEMA_VIOLATION` code: a bundled `skills/<id>/SKILL.md` whose frontmatter is
-not valid YAML, or has no name or description or an empty body, fails setup with the file's path and a next step. The
-frontmatter is parsed as YAML, so `>` and `|` block-scalar descriptions register their text, not the marker.
+## Development
 
-## Troubleshooting
+```sh
+npm ci --ignore-scripts
+npm run check
+```
 
-- **`NEEDS_SIGN_IN`**: the alias's MCP server has no sign-in. Run `/connect` and choose that server (`affinity`,
-  `affinity-work`, …), then call again.
-- **`ACCOUNT_REQUIRED`**: more than one alias is configured and the call named none. Pass `account`; the refusal's next
-  step lists the aliases. `ACCOUNT_UNKNOWN` means the alias is not one `options.accounts` declares.
-- **`Unknown client_id` at sign-in**: an Affinity admin must add OpenCode's client URL under Settings, Manage Apps, or
-  the alias's profile sets `clientId` to your organisation's own Public OAuth app.
-- **`RATE_LIMITED`**: Affinity refused the call for a burst limit or the firm's shared monthly API quota. Wait, do not
-  retry in a loop, and ask an Affinity admin if it says the monthly quota.
-- **`CURSOR_INVALID`**: a cursor belongs to the account and source that issued it. Pass it with the same `account`, or
-  start again with `since`.
-- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.4.1 <2.5.0`). Pin a supported release.
-- **`SCHEMA_VIOLATION` from setup**: a bundled `skills/<id>/SKILL.md` has invalid YAML, a missing name or description,
-  or an empty body. The error names the file and the next step; fix the skill file, then reload the plugin.
-- **An alias that stays in error**: its MCP server is missing, disabled or failed. Check `options.accounts`, then reload
-  the plugin; `status` (`tools.affinity.status` in Code Mode) names the state and the next step.
+`npm run check` runs the whole gate: lint, typecheck, bundle and the committed-dist freshness check, the unit tests,
+conformance, docs drift and the pack check. CI runs the same gate in the `ci` job, after the `docs` job builds this site
+with `mkdocs build --strict`. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order
+for a new capability and the release steps.
 
-## Documentation
+## Release
 
-- [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract): the manifest, doors, events and error
-  table this plugin implements.
-- [Capabilities](docs/capabilities.md): the sources, the methods and what each one reads.
-- [Accounts](docs/accounts.md): aliases, profiles and signing in.
-- [Configuration](docs/configuration.md): every option and an example.
-- [Architecture](docs/architecture.md): the layers, the provider, the skills and what is cached.
-- [Automations](docs/automations.md): collecting meetings with an OpenCode automation.
-- [Security](docs/security.md): what leaves the machine, the scopes, and redaction.
-- [Contributing](CONTRIBUTING.md) and [Security policy](SECURITY.md).
+Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, with
+the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
+`master`'s CI passed; the release workflow checks that the tag names the version, runs the gate, packs the tarball with
+the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
+`github:we-the-rebel-alliance/affinity-plugin#vX.Y.Z`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
 
 Affinity and the Affinity logo are trademarks of Affinity. This plugin is not affiliated with or endorsed by Affinity.

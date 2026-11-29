@@ -27,8 +27,9 @@ npm run check
 | `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.4.1 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
 
-CI runs the same gate in one job named `ci`. `dist/index.js` is committed, because OpenCode installs the package as it
-is: CI rebundles it, fails when the committed file differs, then packs the tarball and runs `plugin-kit check`.
+CI runs the same gate in the `ci` job, which needs the `docs` job that builds this site with `mkdocs build --strict`.
+`dist/index.js` is committed, because OpenCode installs the package as it is: CI rebundles it, fails when the committed
+file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 

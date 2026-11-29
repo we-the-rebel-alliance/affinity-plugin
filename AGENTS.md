@@ -29,6 +29,7 @@ Affinity MCP server and OAuth.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `npm ci --ignore-scripts`                           | installs dev tooling only; there are no runtime dependencies                               |
 | `npm run check`                                     | the whole gate: lint, typecheck, bundle, dist freshness, tests, conformance, pack          |
+| `python3 -m mkdocs build --strict`                  | builds the docs site; the `docs` job runs it                                               |
 | `npx plugin-kit check`                              | the contract's gate: T0/T1, recorded sources, accounts, status, docs drift, forbidden |
 | `npx plugin-kit docs`                               | regenerates the generated doc sections from the manifest                                   |
 | `UPDATE_FIXTURES=1 npx vitest run test/conformance` | rewrites `fixtures/conformance.json` from the real handlers                                |
@@ -45,12 +46,13 @@ src/skills.ts            reads skills/<id>/SKILL.md, parses its YAML frontmatter
 src/provider/index.ts    the only place the endpoint is named; tool calls, states and error codes
 src/provider/answers.ts  Affinity's field names; the meetings, whoami and companies readers
 src/handlers/            status, events_list, probe, and the one handler table
-test/unit                the manifest, provider, events, probe, status, accounts, skills and refusals
+test/unit                the manifest, provider, events, probe, status, accounts, skills, refusals and repository style
 test/conformance         the real handlers over a fake Affinity transport, recorded into fixtures/conformance.json
 test/host                the built bundle in the real OpenCode 2.4.1 host, including its skills list in an empty project
 test/pack                the tarball npm pack builds
 skills/                  affinity (reads) and affinity-write (changes)
-docs/                    capabilities, accounts, configuration, architecture, automations, security
+docs/                    the MkDocs site: getting started, guides, reference and development
+mkdocs.yml               the site's Material theme and nav
 ```
 
 ## Rules
