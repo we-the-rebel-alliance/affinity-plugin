@@ -46,4 +46,5 @@ other scope, and the scope is pinned in code rather than copied from a challenge
 ## Reporting a vulnerability
 
 Do not open a public issue. Use GitHub's private vulnerability reporting on this repository (Security → Report a
-vulnerability), and include the version, the call and what you observed. See [SECURITY.md](../SECURITY.md).
+vulnerability), and include the version, the call and what you observed. See
+[SECURITY.md](https://github.com/we-the-rebel-alliance/affinity-plugin/blob/master/SECURITY.md).

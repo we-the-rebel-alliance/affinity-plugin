@@ -1,0 +1,63 @@
+# Installation
+
+You need OpenCode `>=2.4.1 <2.5.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
+the built entry is committed, so the install needs no build step.
+
+## Add the plugin
+
+```sh
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0
+```
+
+The tag is the release you install. `v0.0.0` is the latest release.
+
+## Sign in
+
+Open OpenCode and run `/connect`, then choose **affinity** for the default account. One account needs no options at
+all.
+
+The sign-in asks for the scopes `mcp`, `mcp.read` and `offline_access`: changes, reads and a refresh token. Without the
+profile's `clientId`, OpenCode signs in with its own client metadata document, and an Affinity admin may first have to
+add OpenCode's client URL under Settings, Manage Apps. A profile's `clientId` (a UUID) signs in as your organisation's
+own Public OAuth app instead.
+
+## Several accounts
+
+One alias per Affinity organisation or person, each signed in on its own:
+
+```jsonc
+// opencode.json
+{
+  "plugins": [
+    {
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0",
+      "options": {
+        "accounts": {
+          "work": {},
+          "personal": {}
+        }
+      }
+    }
+  ]
+}
+```
+
+Each alias is one Affinity MCP server, `affinity` for the default account and `affinity-<alias>` for the others, and
+each is signed in with `/connect`. OpenCode keys the OAuth per server, so two organisations stay apart. See
+[Accounts](../accounts.md) for the profile and the server names.
+
+## Check the sign-in
+
+Ask OpenCode for the plugin's status, or call it in Code Mode:
+
+```js
+await tools.affinity.status()
+```
+
+Every account's state is one line. An account that needs a new sign-in reads `needs_sign_in` and names the server to
+choose in `/connect`.
+
+## Next
+
+- [Quickstart](quickstart.md): the first question.
+- [Configuration](../configuration.md): every option and an example.
