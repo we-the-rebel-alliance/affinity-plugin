@@ -122,6 +122,7 @@ describe("the docs site", () => {
 
 interface Job {
   readonly needs?: string | readonly string[]
+  readonly if?: string
   readonly "runs-on"?: string
   readonly steps?: readonly { readonly run?: string }[]
 }
@@ -135,13 +136,17 @@ describe("CI", () => {
     expect(workflow.jobs?.["ci"]?.needs).toBe("docs")
   })
 
-  test("publishes the site on a push to master", () => {
+  test("publishes the site only on a push to master", () => {
     const workflow = parseYaml(read(".github/workflows/docs.yml")) as {
       readonly on?: { readonly push?: { readonly branches?: readonly string[] } }
       readonly permissions?: Record<string, string>
+      readonly jobs?: Record<string, Job>
     }
     expect(workflow.on?.push?.branches).toContain("master")
     expect(workflow.permissions?.["pages"]).toBe("write")
+    expect(workflow.jobs?.["build"]?.if).toBeUndefined()
+    expect(workflow.jobs?.["deploy"]?.needs).toBe("build")
+    expect(workflow.jobs?.["deploy"]?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/master'")
   })
 })
 
