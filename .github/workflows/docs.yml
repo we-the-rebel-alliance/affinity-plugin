@@ -1,9 +1,9 @@
 name: docs
 
-# The site is published to GitHub Pages on a push to master, after the `docs` job in ci.yml has built it strictly for
-# the pull request. The master turns Pages on; until then this workflow builds but the deploy step has nothing to
-# publish to. Every job runs on the org's public runner, as decision 0025 requires, and every action is pinned by
-# commit.
+# The site is published to GitHub Pages only on a push to master, after the `docs` job in ci.yml has built it strictly
+# for the pull request. A manual run builds the site and stops. The master turns Pages on; until then this workflow
+# builds but the deploy step has nothing to publish to. Every job runs on the org's public runner, as decision 0025
+# requires, and every action is pinned by commit.
 
 on:
   push:
@@ -41,6 +41,7 @@ jobs:
   deploy:
     name: deploy
     needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
