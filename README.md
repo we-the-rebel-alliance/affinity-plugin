@@ -20,6 +20,25 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 - Keep several Affinity accounts apart, one per alias, each with its own MCP server and sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`.
 
+## Contract
+
+- **For:** a person at a venture or private-capital firm who works in OpenCode, and wants the firm's Affinity CRM in the
+  agent's hands: the meetings they took part in, the firm's companies, and the changes they are allowed to make.
+- **Not for:** Affinity's product, API or MCP server, which Affinity holds; the OpenCode host, its sign-in or its
+  permission rules, which OpenCode holds; the plugin standard, schemas or conformance suite, which `plugin-contract`
+  holds; or the deployment of our services, which `deploy` holds.
+- **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
+  manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.4.1 <2.5.0`, its `conformance.json`
+  report for plugin-contract v0.0.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  published to npm.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.0.0`, commit
+  `f7f0e011f6c036766e721ead9d4d902587e04c44`, for its manifest schema, accounts, register and conformance suite;
+  OpenCode's plugin API `2.4.1` (`@opencode/plugin`, `@opencode/client` and `@opencode/sdk`), locked by version and
+  integrity digest in `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the
+  person signs in to through OpenCode.
+- **Run by:** the OpenCode hosts that install it, the managed host and a person's OpenCode, from the tagged tarball;
+  not `deploy`.
+
 ## Highlights
 
 - **Affinity's own tools, unchanged.** Every one of the 103 tools is passed through and classified one by one: 68 read,
@@ -51,7 +70,8 @@ opencode
   [quickstart](docs/getting-started/quickstart.md), [configuration](docs/configuration.md).
 - **Guides**: [accounts](docs/accounts.md), [writing changes](docs/guides/changes.md),
   [automations](docs/automations.md), [security](docs/security.md).
-- **Reference**: [capabilities](docs/capabilities.md), [errors](docs/reference/errors.md).
+- **Reference**: [capabilities](docs/capabilities.md), [contract](docs/reference/contract.md),
+  [errors](docs/reference/errors.md).
 - **Development**: [architecture](docs/architecture.md), [testing](docs/development/testing.md),
   [CI](docs/development/ci.md), [release](docs/development/release.md).
 
