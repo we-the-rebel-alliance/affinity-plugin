@@ -1,7 +1,7 @@
 /**
- * The repository style, as `how-we-work/repository-style.md` states it: the README's sections, the docs site and its
- * job, and no legacy word in prose. `scripts/repository-check` checks the same rules from outside; this test keeps them
- * true between runs, so a pull request that breaks one fails the repository's own gate.
+ * The repository style, as `how-we-work/repository-style.md` states it: the README's sections and contract, the docs
+ * site and its job, and no legacy word in prose. `scripts/repository-check` checks the same rules from outside; this
+ * test keeps them true between runs, so a pull request that breaks one fails the repository's own gate.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -13,7 +13,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8")
 const exists = (path: string): boolean => existsSync(join(ROOT, path))
 
-const SECTIONS = ["What it does", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
+const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
+
+/** The five lines every README's contract holds, in the standard's order. */
+const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
 
 /** The standard's legacy words, in prose: a fenced block, a comment and inline code are removed first. */
 const APP = ["Jel", "ly"].join("")
@@ -56,6 +59,41 @@ function localTarget(target: string): string | undefined {
   return path === "" ? undefined : path
 }
 
+/** A section's body, from its heading to the next heading of the same level. */
+function section(text: string, heading: string): string {
+  const heads = [...text.matchAll(/^(#{1,6})\s+(.+)$/gm)]
+  const at = heads.findIndex((match) => (match[2] ?? "").trim() === heading)
+  if (at < 0) return ""
+  const level = (heads[at]?.[1] ?? "").length
+  const start = (heads[at]?.index ?? 0) + (heads[at]?.[0].length ?? 0)
+  const next = heads.slice(at + 1).find((match) => (match[1] ?? "").length <= level)
+  return text.slice(start, next?.index ?? text.length)
+}
+
+/** The README's contract lines, each label with its text: fences and comments go, code spans stay. */
+function contractLines(text: string): { readonly label: string; readonly text: string }[] {
+  const body = section(
+    text
+      .replace(/```[\s\S]*?```/g, "")
+      .replace(/~~~[\s\S]*?~~~/g, "")
+      .replace(/<!--[\s\S]*?-->/g, ""),
+    "Contract"
+  )
+  return CONTRACT.flatMap((label) => {
+    const match = new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*(.*(?:\\n[ \\t]+\\S.*)*)`, "m").exec(body)
+    return match ? [{ label, text: (match[1] ?? "").trim() }] : []
+  })
+}
+
+/** The contract's pin, read from the manifest and the lockfile it installs from. */
+function contractPin(): { readonly tag: string; readonly digest: string } {
+  const pkg = JSON.parse(read("package.json")) as { readonly devDependencies?: Record<string, string> }
+  const lock = JSON.parse(read("package-lock.json")) as { readonly packages?: Record<string, { readonly resolved?: string }> }
+  const spec = pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"] ?? ""
+  const resolved = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]?.resolved ?? ""
+  return { tag: spec.split("#")[1] ?? "", digest: resolved.split("#")[1] ?? "" }
+}
+
 describe("the README", () => {
   const readme = read("README.md")
   const text = prose(readme)
@@ -79,6 +117,52 @@ describe("the README", () => {
       .filter((target): target is string => target !== undefined)
     expect(links.length).toBeGreaterThan(0)
     expect(links.filter((target) => !exists(target))).toEqual([])
+  })
+})
+
+describe("the contract", () => {
+  const readme = read("README.md")
+  const lines = contractLines(readme)
+  const page = (): string => (exists("docs/reference/contract.md") ? read("docs/reference/contract.md") : "")
+
+  test("is in the README right after What it does, in its five labelled lines", () => {
+    const heads = [...prose(readme).matchAll(/^##\s+(.+)$/gm)].map((match) => (match[1] ?? "").trim())
+    expect(heads[heads.indexOf("What it does") + 1]).toBe("Contract")
+    expect(lines.map((line) => line.label)).toEqual([...CONTRACT])
+    expect(lines.filter((line) => line.text === "")).toEqual([])
+  })
+
+  test("names the release artefacts, the pin and the hosts that run it", () => {
+    const text = new Map(lines.map((line) => [line.label, line.text]))
+    const publishes = text.get("Publishes") ?? ""
+    for (const artefact of [".tgz", "conformance.json", "SHA256SUMS"]) expect(publishes).toContain(artefact)
+    expect(publishes).toContain("capabilities.version")
+    expect(publishes).toContain(">=2.4.1 <2.5.0")
+
+    const pin = contractPin()
+    const consumes = text.get("Consumes") ?? ""
+    expect(pin.tag).not.toBe("")
+    expect(pin.digest).not.toBe("")
+    expect(consumes).toContain(pin.tag)
+    expect(consumes).toContain(pin.digest)
+    expect(consumes).toContain("mcp.affinity.co")
+
+    const run = text.get("Run by") ?? ""
+    expect(run).toContain("OpenCode")
+    expect(run).toContain("managed")
+    expect(run).toContain("deploy")
+  })
+
+  test("says the same in full on the docs site, under Reference", () => {
+    expect(exists("docs/reference/contract.md")).toBe(true)
+    expect(read("mkdocs.yml")).toContain("Contract: reference/contract.md")
+    for (const label of CONTRACT) {
+      expect(section(page(), label).trim(), `${label} says something`).not.toBe("")
+    }
+    const pin = contractPin()
+    expect(page()).toContain(pin.digest)
+    for (const artefact of [".tgz", "conformance.json", "SHA256SUMS"]) expect(page()).toContain(artefact)
+    expect(page()).toContain("mcp.affinity.co")
   })
 })
 
