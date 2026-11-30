@@ -57,7 +57,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.1
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
