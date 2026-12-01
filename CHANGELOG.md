@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.1 (2026-11-30)
+
+The 0.0.1 release: the README and the docs site read to the repository standard. The plugin's code, its tests, its
+OpenCode range and its dependencies are unchanged from 0.0.0, and no change below breaks an install.
+
+- `README.md`, which ships in the tarball, takes the standard's sections: what the plugin does, its contract, its
+  highlights and a 30-second start.
+- The README and `docs/reference/contract.md` state the repository's contract: who the plugin is for and not for, what
+  it publishes and consumes, and who runs it.
+
 ## 0.0.0 (2026-11-25)
 
 The 0.0.0 release on plugin-contract: Affinity for OpenCode, built on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0.0.0.
