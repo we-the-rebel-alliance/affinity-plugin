@@ -71,7 +71,7 @@ describe("the account event envelope", () => {
       ["account.needs_sign_in.v1", "personal", "needs_sign_in"]
     ])
     // The source carries the installed version, so the log says which release wrote it.
-    expect(written[0]?.source).toBe("plugin://affinity/0.0.1/local")
+    expect(written[0]?.source).toBe("plugin://affinity/0.0.2/local")
 
     await status.run({}, callOf("work"))
     expect(events(data)).toHaveLength(2)
