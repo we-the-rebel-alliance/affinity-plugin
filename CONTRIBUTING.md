@@ -33,8 +33,8 @@ file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.0.0`, and `package-lock.json`
-resolves it to `f7f0e011f6c036766e721ead9d4d902587e04c44`. Move the pin to the contract's next release tag; never follow
+`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.1.1`, and `package-lock.json`
+resolves it to `a6d5e94509995a05c24724564a5beebfc176fad0`. Move the pin to the contract's next release tag; never follow
 a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+ssh`, as npm writes a GitHub dependency. CI rewrites that URL to

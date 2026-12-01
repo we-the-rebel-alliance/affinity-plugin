@@ -3,10 +3,18 @@
  *
  * It reads no provider data: each alias's state is the state of its own MCP server, as the host reports it
  * (contract §11). The answer is built by `statusAnswer` from the manifest, the two versions, the account states, the
- * problems setup recorded and the agents whose rules no longer carry every generated rule — so the handler keeps no
- * state of its own.
+ * problems setup recorded and the agents whose rules no longer carry every generated rule. Every status list goes to
+ * the account recorder first, so an account that signs in, signs out or needs a sign-in writes its event (contract §19).
  */
-import { type AccountProfile, type AccountSignal, accountStatuses, redactReason, STATUS_SCHEMA, statusAnswer } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import {
+  type AccountProfile,
+  type AccountSignal,
+  accountStatuses,
+  createAccountTelemetry,
+  redactReason,
+  STATUS_SCHEMA,
+  statusAnswer
+} from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { manifest, version } from "../manifest.ts"
 import type { Provider, ServerState } from "../provider/index.ts"
@@ -30,8 +38,9 @@ function signalOf(state: ServerState): AccountSignal {
   return { state: "error", reason }
 }
 
-/** The `status` handler. */
+/** The `status` handler, with the one account recorder every status list goes to. */
 export function statusHandler(parts: StatusParts): MethodHandler {
+  const accountEvents = createAccountTelemetry(manifest, { version })
   return {
     description: "Read the plugin's state, its OpenCode range and one entry per account alias, without reading any Affinity data.",
     input: { type: "object", properties: {}, additionalProperties: false },
@@ -51,11 +60,13 @@ export function statusHandler(parts: StatusParts): MethodHandler {
           problems.push(redactReason(`${profile.alias}: ${reason}`))
         }
       }
+      const accounts = accountStatuses(parts.profiles, signals)
+      accountEvents.record(accounts)
       return statusAnswer({
         manifest,
         version,
         hostVersion: parts.hostVersion,
-        accounts: accountStatuses(parts.profiles, signals),
+        accounts,
         problems,
         unguardedAgents: await call.unguardedAgents()
       })
