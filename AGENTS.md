@@ -1,9 +1,9 @@
 # AGENTS.md: Affinity plugin (`affinity`)
 
 For agents working in this repository. Read it fully before changing anything. The plugin follows
-[the plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md) and
-[the contract](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/contract.md); where this file is
-silent, they decide.
+[the plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md)
+and [the contract](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/contract.md); where
+this file is silent, they decide.
 
 ## What this plugin is
 
@@ -33,7 +33,7 @@ Affinity MCP server and OAuth.
 | `npx plugin-kit check`                              | the contract's gate: T0/T1, recorded sources, accounts, status, docs drift, forbidden |
 | `npx plugin-kit docs`                               | regenerates the generated doc sections from the manifest                                   |
 | `UPDATE_FIXTURES=1 npx vitest run test/conformance` | rewrites `fixtures/conformance.json` from the real handlers                                |
-| `npx plugin-kit release 0.0.2 --dry-run`            | checks a release; the owner pushes the tag and CI publishes it                             |
+| `npx plugin-kit release 0.0.5 --dry-run`            | checks a release; the owner pushes the tag and CI publishes it                             |
 
 ## Layout
 

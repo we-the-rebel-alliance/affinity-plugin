@@ -57,7 +57,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.5
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -243,16 +243,17 @@ npm run check
 ```
 
 `npm run check` runs the whole gate: lint, typecheck, bundle and the committed-dist freshness check, the unit tests,
-conformance, docs drift and the pack check. CI runs the same gate in the `ci` job, after the `docs` job builds this site
-with `mkdocs build --strict`. [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order
-for a new capability and the release steps.
+conformance, docs drift and the pack check. CI calls the organisation's reusable plugin workflow, which runs the same
+gate and builds this site with `mkdocs build --strict`; the pack check is its own job, and the `ci` job needs both.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order for a new capability and the
+release steps.
 
 ## Release
 
 Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, with
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
-`master`'s CI passed; the release workflow checks that the tag names the version, runs the gate, packs the tarball with
-the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
+`master`'s CI passed; the release workflow checks that the tag is on `master` and names the version, packs the tarball
+with the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
 `github:we-the-rebel-alliance/affinity-plugin#vX.Y.Z`.
 
 ## Licence

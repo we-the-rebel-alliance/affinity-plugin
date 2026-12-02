@@ -2,9 +2,9 @@
 
 This repository is an OpenCode plugin for Affinity on
 [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0. The contract is
-[docs/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/contract.md), the bar for
-every plugin repository is
-[docs/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md),
+[docs/reference/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/contract.md),
+the bar for every plugin repository is
+[docs/reference/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md),
 and [AGENTS.md](AGENTS.md) is the working guide.
 
 ## Set up and check
@@ -27,18 +27,18 @@ npm run check
 | `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.4.1 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
 
-CI runs the same gate in the `ci` job, which needs the `docs` job that builds this site with `mkdocs build --strict`.
+CI calls the organisation's reusable plugin workflow, which runs the same gate and builds this site with
+`mkdocs build --strict`; the pack check is its own job, and the `ci` job requires both.
 `dist/index.js` is committed, because OpenCode installs the package as it is: CI rebundles it, fails when the committed
 file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.1.1`, and `package-lock.json`
-resolves it to `a6d5e94509995a05c24724564a5beebfc176fad0`. Move the pin to the contract's next release tag; never follow
-a branch, and never copy a contract module into this repository.
+`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`, and
+`package-lock.json` resolves it to `a6d5e94509995a05c24724564a5beebfc176fad0`. Move the pin to the contract's next
+release tag; never follow a branch, and never copy a contract module into this repository.
 
-The lock records the contract's repository over `git+ssh`, as npm writes a GitHub dependency. CI rewrites that URL to
-HTTPS because a runner has no SSH key; do the same locally if `npm ci` cannot reach GitHub.
+The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.
 
 ## Pull requests
 
@@ -68,6 +68,6 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`: the
 version in `package.json` and `package-lock.json`, the `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest
-changed. The owner pushes the tag after `master`'s CI passed; the release workflow checks that the tag names the
-package's version, checks the committed bundle, and creates the GitHub release with the packed tarball, the conformance report and
+changed. The owner pushes the tag after `master`'s CI passed; the release workflow checks that the tag is on `master` and
+names the package's version, then creates the GitHub release with the packed tarball, the conformance report and
 `SHA256SUMS`.

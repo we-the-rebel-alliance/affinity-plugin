@@ -3,7 +3,7 @@
 Releases are tags, not npm packages. A consumer pins the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.5
 ```
 
 ## Cutting a release
@@ -14,13 +14,13 @@ A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, wit
 - the `CHANGELOG.md` section;
 - `npx plugin-kit docs` if the manifest changed.
 
-The owner pushes the tag after `master`'s CI passed. The release workflow then:
+The owner pushes the tag after `master`'s CI passed. The release workflow calls the organisation's reusable plugin
+release, which then:
 
-1. checks that the tag names the package's version;
-2. runs `npm run check`;
-3. writes the conformance report and packs the tarball;
-4. writes `SHA256SUMS` beside them and checks the files against it;
-5. creates the GitHub Release with the tarball, `conformance.json` and `SHA256SUMS`.
+1. checks that the tag is on `master` and names the package's version;
+2. writes the conformance report from the committed `dist/` and packs the tarball;
+3. writes `SHA256SUMS` beside them and checks the files against it;
+4. creates a non-draft GitHub Release with the tarball, `conformance.json` and `SHA256SUMS`.
 
 `SHA256SUMS` names each file by its bare name, so `sha256sum -c SHA256SUMS` passes in the folder a person downloads.
 

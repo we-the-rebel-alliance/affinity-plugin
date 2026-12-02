@@ -6,10 +6,10 @@ the built entry is committed, so the install needs no build step.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.5
 ```
 
-The tag is the release you install. `v0.0.2` is the latest release.
+The tag is the release you install. `v0.0.5` is the latest release.
 
 ## Sign in
 
@@ -30,7 +30,7 @@ One alias per Affinity organisation or person, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.2",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.5",
       "options": {
         "accounts": {
           "work": {},
