@@ -1,28 +1,35 @@
 # CI
 
-Every check runs on the organisation's own runners: the `boxd-public` scale set for this public repository. No job uses
-a GitHub-hosted runner, and every action is pinned by commit.
+Every check runs on the organisation's own runners: the `boxd-public` scale set for this public repository. The gate is
+the organisation's reusable plugin workflow in `we-the-rebel-alliance/.github`, pinned to the commit this repository
+reviewed, and every action it runs is pinned by commit there.
 
 ## The required check
 
-`ci` is the one required check. It needs the `docs` job, so a site that does not build fails `ci` as well.
+`ci` is the one required check. The calling job is `plugin`, because a called workflow's checks report as
+`<caller> / <callee>`, and the ruleset needs a check named exactly `ci`. The `ci` job needs `plugin` and `pack`, so a
+failed job fails `ci` as well.
 
 | Job | Runs |
 | --- | --- |
-| `docs` | `mkdocs build --strict` with the pinned requirements in `docs/requirements.txt` |
-| `ci` | the whole gate: lint, typecheck, bundle, the committed-dist freshness check, tests, conformance, docs drift and the pack check |
+| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.4.1, and its own `ci` aggregate |
+| `pack` | `npm run test:pack`, the one step of the local gate the reusable `check` does not run |
+| `ci` | passes only when `plugin` and `pack` passed |
 
-The gate is the same one a person runs locally with `npm ci --ignore-scripts && npm run check`; see
-[Testing](testing.md).
+The workflow also runs on `merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a
+superseded pull request run but never a push to `master`.
+
+The gate is the same one a person runs locally with `npm ci --ignore-scripts && npm run check` and
+`mkdocs build --strict`; see [Testing](testing.md).
 
 ## The other workflows
 
-- `release` runs on a tag `v*`. It checks that the tag names `package.json`'s version, runs the gate, packs the tarball
-  with the conformance report and `SHA256SUMS`, checks the files against `SHA256SUMS`, and creates the GitHub Release.
-  See [Release](release.md).
-- `docs` runs on a push to `master` and from a manual run. Every trigger builds the site strictly; only a push to
-  `master` publishes it to GitHub Pages, so a manual run from another branch builds and stops. The master turns Pages
-  on; until then the site is not served.
+- `release` calls the reusable plugin release on a tag `v*`. It checks that the tag is on `master` and names
+  `package.json`'s version, runs `plugin-kit check --json` on the committed `dist/`, packs the tarball, writes bare-name
+  `SHA256SUMS`, checks the files against it, and creates a non-draft GitHub Release. See [Release](release.md).
+- `docs` calls the reusable docs publish on a push to `master` and from a manual run. Every trigger builds the site
+  strictly; only a push to `master` publishes it to GitHub Pages, so a manual run from another branch builds and stops.
+  The master turns Pages on; until then the site is not served.
 
 ## Pull requests
 

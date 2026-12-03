@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.0.5 (2026-12-02)
+
+The 0.0.5 release moves the repository's CI, release and docs onto the organisation's reusable workflows and takes the
+template baseline. No change below breaks an install.
+
+- CI calls the organisation's reusable plugin workflow, so lint, typecheck, the committed bundle, the tests, the
+  conformance and docs checks, the docs site and actionlint run from one reviewed workflow. The pack check stays its own
+  job, and a job named `ci` still reports the required check.
+- The release calls the reusable plugin release workflow: bare-name `SHA256SUMS`, the tag-on-master and version checks,
+  and a non-draft GitHub Release from the committed `dist/`.
+- The docs site is built and published by the reusable docs workflow.
+- The organisation's issue and pull request templates and its security policy are no longer copied here; they live in
+  `we-the-rebel-alliance/.github`.
+- The contract resolves over `git+https://`, so a runner needs no SSH key and no URL rewrite.
+- `package.json` is private and its description is 120 characters or fewer, and the docs site builds with `--strict` and
+  the `tables` extension.
+
 ## 0.0.2 (2026-12-01)
 
 The 0.0.2 release runs on plugin-contract v0.1.1, resolves the `cross-spawn` advisory and makes the release's
