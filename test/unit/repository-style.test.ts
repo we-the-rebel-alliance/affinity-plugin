@@ -279,7 +279,7 @@ describe("the reusable workflows", () => {
     const pages = workflow.jobs?.["pages"]
     expect(pages?.uses).toBe(reusable("reusable-docs-publish.yml"))
     expect(pages?.with).toEqual({ runner: "boxd-public" })
-    expect(pages?.permissions).toEqual({ pages: "write", "id-token": "write" })
+    expect(pages?.permissions).toEqual({ contents: "read", pages: "write", "id-token": "write" })
     expect(workflow.on?.push?.branches).toEqual(["master"])
     expect(workflow.on?.workflow_dispatch).toBeDefined()
   })
