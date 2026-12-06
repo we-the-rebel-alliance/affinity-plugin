@@ -2,7 +2,7 @@
  * The packed tarball: what `npm pack` publishes, and that the extracted entry loads.
  *
  * `npm pack` reads `files` in package.json, so this proves the dist entry, both skills, the three icons, the README and
- * the licence are in the package a person installs — and that nothing the repository keeps for development is. The
+ * the licence are in the package a person installs, and that nothing the repository keeps for development is. The
  * extracted entry is imported from a directory inside the repository, so module resolution reaches the repository's own
  * `node_modules` for the host's `@opencode/*` externals.
  */
@@ -50,7 +50,7 @@ try {
 
   const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"))
   check(pkg.name === "@we-the-rebel-alliance/affinity-plugin", `the tarball's package is ${String(pkg.name)}`)
-  check(pkg.version === "0.0.5", `the tarball's version is ${String(pkg.version)}`)
+  check(pkg.version === "0.0.0", `the tarball's version is ${String(pkg.version)}`)
   check(pkg.capabilities?.plugin?.name === "affinity", "the tarball carries no affinity manifest")
   check(pkg.exports?.["./server"] === "./dist/index.js", "the tarball names no ./server entry")
   check(pkg.dependencies === undefined, "the tarball declares runtime dependencies")

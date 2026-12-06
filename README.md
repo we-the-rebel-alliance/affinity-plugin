@@ -57,7 +57,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.5
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -188,6 +188,76 @@ opencode
 | `mcp:dismiss_suggested_field_updates` | write | none | `dismiss_suggested_field_updates` |
 | `mcp:suggest_field_updates` | write | none | `suggest_field_updates` |
 | `mcp:delete_field` | delete | none | `delete_field` |
+| `preview_create_company` | read | optional | `create_company` |
+| `commit_create_company` | write | optional | `create_company` |
+| `preview_send_feedback` | read | optional | `send_feedback` |
+| `commit_send_feedback` | send | optional | `send_feedback` |
+| `preview_create_field` | read | optional | `create_field` |
+| `commit_create_field` | write | optional | `create_field` |
+| `preview_create_list_field_dropdown_option` | read | optional | `create_list_field_dropdown_option` |
+| `commit_create_list_field_dropdown_option` | write | optional | `create_list_field_dropdown_option` |
+| `preview_create_interaction` | read | optional | `create_interaction` |
+| `commit_create_interaction` | write | optional | `create_interaction` |
+| `preview_create_list` | read | optional | `create_list` |
+| `commit_create_list` | share | optional | `create_list` |
+| `preview_create_list_entry` | read | optional | `create_list_entry` |
+| `commit_create_list_entry` | write | optional | `create_list_entry` |
+| `preview_create_note` | read | optional | `create_note` |
+| `commit_create_note` | write | optional | `create_note` |
+| `preview_create_opportunity` | read | optional | `create_opportunity` |
+| `commit_create_opportunity` | write | optional | `create_opportunity` |
+| `preview_create_person` | read | optional | `create_person` |
+| `commit_create_person` | write | optional | `create_person` |
+| `preview_create_reminder` | read | optional | `create_reminder` |
+| `commit_create_reminder` | write | optional | `create_reminder` |
+| `preview_update_company` | read | optional | `update_company` |
+| `commit_update_company` | write | optional | `update_company` |
+| `preview_delete_company` | read | optional | `delete_company` |
+| `commit_delete_company` | delete | optional | `delete_company` |
+| `preview_merge_companies` | read | optional | `merge_companies` |
+| `commit_merge_companies` | delete | optional | `merge_companies` |
+| `preview_update_list_field_dropdown_option` | read | optional | `update_list_field_dropdown_option` |
+| `commit_update_list_field_dropdown_option` | write | optional | `update_list_field_dropdown_option` |
+| `preview_delete_list_field_dropdown_option` | read | optional | `delete_list_field_dropdown_option` |
+| `commit_delete_list_field_dropdown_option` | delete | optional | `delete_list_field_dropdown_option` |
+| `preview_delete_list_entries` | read | optional | `delete_list_entries` |
+| `commit_delete_list_entries` | delete | optional | `delete_list_entries` |
+| `preview_upsert_entity_field_values` | read | optional | `upsert_entity_field_values` |
+| `commit_upsert_entity_field_values` | write | optional | `upsert_entity_field_values` |
+| `preview_upsert_list_entry_field_values` | read | optional | `upsert_list_entry_field_values` |
+| `commit_upsert_list_entry_field_values` | write | optional | `upsert_list_entry_field_values` |
+| `preview_update_note` | read | optional | `update_note` |
+| `commit_update_note` | write | optional | `update_note` |
+| `preview_delete_note` | read | optional | `delete_note` |
+| `commit_delete_note` | delete | optional | `delete_note` |
+| `preview_update_opportunity` | read | optional | `update_opportunity` |
+| `commit_update_opportunity` | write | optional | `update_opportunity` |
+| `preview_delete_opportunity` | read | optional | `delete_opportunity` |
+| `commit_delete_opportunity` | delete | optional | `delete_opportunity` |
+| `preview_update_person` | read | optional | `update_person` |
+| `commit_update_person` | write | optional | `update_person` |
+| `preview_delete_person` | read | optional | `delete_person` |
+| `commit_delete_person` | delete | optional | `delete_person` |
+| `preview_merge_persons` | read | optional | `merge_persons` |
+| `commit_merge_persons` | delete | optional | `merge_persons` |
+| `preview_update_reminder` | read | optional | `update_reminder` |
+| `commit_update_reminder` | write | optional | `update_reminder` |
+| `preview_delete_reminder` | read | optional | `delete_reminder` |
+| `commit_delete_reminder` | delete | optional | `delete_reminder` |
+| `preview_issue_entity_files_upload` | read | optional | `issue_entity_files_upload_token` |
+| `commit_issue_entity_files_upload` | write | optional | `issue_entity_files_upload_token` |
+| `preview_issue_entity_files_download` | read | optional | `issue_entity_files_download_token` |
+| `commit_issue_entity_files_download` | export | optional | `issue_entity_files_download_token` |
+| `preview_update_field` | read | optional | `update_field` |
+| `commit_update_field` | write | optional | `update_field` |
+| `preview_apply_suggested_field_updates` | read | optional | `apply_suggested_field_updates` |
+| `commit_apply_suggested_field_updates` | write | optional | `apply_suggested_field_updates` |
+| `preview_dismiss_suggested_field_updates` | read | optional | `dismiss_suggested_field_updates` |
+| `commit_dismiss_suggested_field_updates` | write | optional | `dismiss_suggested_field_updates` |
+| `preview_suggest_field_updates` | read | optional | `suggest_field_updates` |
+| `commit_suggest_field_updates` | write | optional | `suggest_field_updates` |
+| `preview_delete_field` | read | optional | `delete_field` |
+| `commit_delete_field` | delete | optional | `delete_field` |
 
 ### Sources
 
@@ -198,7 +268,43 @@ opencode
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `affinity.create-company` | local | `preview_create_company` | `commit_create_company` |
+| `affinity.send-feedback` | notify | `preview_send_feedback` | `commit_send_feedback` |
+| `affinity.create-field` | local | `preview_create_field` | `commit_create_field` |
+| `affinity.create-list-field-dropdown-option` | local | `preview_create_list_field_dropdown_option` | `commit_create_list_field_dropdown_option` |
+| `affinity.create-interaction` | local | `preview_create_interaction` | `commit_create_interaction` |
+| `affinity.create-list` | notify | `preview_create_list` | `commit_create_list` |
+| `affinity.create-list-entry` | local | `preview_create_list_entry` | `commit_create_list_entry` |
+| `affinity.create-note` | local | `preview_create_note` | `commit_create_note` |
+| `affinity.create-opportunity` | local | `preview_create_opportunity` | `commit_create_opportunity` |
+| `affinity.create-person` | local | `preview_create_person` | `commit_create_person` |
+| `affinity.create-reminder` | local | `preview_create_reminder` | `commit_create_reminder` |
+| `affinity.update-company` | local | `preview_update_company` | `commit_update_company` |
+| `affinity.delete-company` | irreversible | `preview_delete_company` | `commit_delete_company` |
+| `affinity.merge-companies` | irreversible | `preview_merge_companies` | `commit_merge_companies` |
+| `affinity.update-list-field-dropdown-option` | local | `preview_update_list_field_dropdown_option` | `commit_update_list_field_dropdown_option` |
+| `affinity.delete-list-field-dropdown-option` | irreversible | `preview_delete_list_field_dropdown_option` | `commit_delete_list_field_dropdown_option` |
+| `affinity.delete-list-entries` | irreversible | `preview_delete_list_entries` | `commit_delete_list_entries` |
+| `affinity.upsert-entity-field-values` | local | `preview_upsert_entity_field_values` | `commit_upsert_entity_field_values` |
+| `affinity.upsert-list-entry-field-values` | local | `preview_upsert_list_entry_field_values` | `commit_upsert_list_entry_field_values` |
+| `affinity.update-note` | local | `preview_update_note` | `commit_update_note` |
+| `affinity.delete-note` | irreversible | `preview_delete_note` | `commit_delete_note` |
+| `affinity.update-opportunity` | local | `preview_update_opportunity` | `commit_update_opportunity` |
+| `affinity.delete-opportunity` | irreversible | `preview_delete_opportunity` | `commit_delete_opportunity` |
+| `affinity.update-person` | local | `preview_update_person` | `commit_update_person` |
+| `affinity.delete-person` | irreversible | `preview_delete_person` | `commit_delete_person` |
+| `affinity.merge-persons` | irreversible | `preview_merge_persons` | `commit_merge_persons` |
+| `affinity.update-reminder` | local | `preview_update_reminder` | `commit_update_reminder` |
+| `affinity.delete-reminder` | irreversible | `preview_delete_reminder` | `commit_delete_reminder` |
+| `affinity.issue-entity-files-upload-token` | local | `preview_issue_entity_files_upload` | `commit_issue_entity_files_upload` |
+| `affinity.issue-entity-files-download-token` | irreversible | `preview_issue_entity_files_download` | `commit_issue_entity_files_download` |
+| `affinity.update-field` | local | `preview_update_field` | `commit_update_field` |
+| `affinity.apply-suggested-field-updates` | local | `preview_apply_suggested_field_updates` | `commit_apply_suggested_field_updates` |
+| `affinity.dismiss-suggested-field-updates` | local | `preview_dismiss_suggested_field_updates` | `commit_dismiss_suggested_field_updates` |
+| `affinity.suggest-field-updates` | local | `preview_suggest_field_updates` | `commit_suggest_field_updates` |
+| `affinity.delete-field` | irreversible | `preview_delete_field` | `commit_delete_field` |
 
 ### Bus events
 

@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/affinity-plugin 0.0.5. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/affinity-plugin 0.0.0. Built by scripts/build.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -20339,6 +20339,73 @@ var manifest = pkg.capabilities;
 var version2 = pkg.version;
 var PACKAGE = pkg.name;
 
+// src/handlers/actions.ts
+var human = (tool) => tool.replaceAll("_", " ");
+function reaches(effect, tool, account) {
+  if (effect === "irreversible") return `Run Affinity's ${human(tool)} in the ${account} account's shared CRM. This cannot be undone.`;
+  if (effect === "notify") return `Run Affinity's ${human(tool)} in the ${account} account's shared CRM. Other people or Affinity itself will see it.`;
+  return `Run Affinity's ${human(tool)} in the ${account} account's shared CRM. A later write can change it back.`;
+}
+function fieldLines(input) {
+  const lines = [];
+  for (const [name, value] of Object.entries(input)) {
+    if (name === "account" || value === void 0) continue;
+    const shown = typeof value === "string" ? value : JSON.stringify(value);
+    const line = `${name}: ${shown}`;
+    lines.push(line.length <= 500 ? line : `${line.slice(0, 497)}...`);
+    if (lines.length >= 19) break;
+  }
+  return lines;
+}
+var TOOL_RESULT = { type: "object", additionalProperties: true };
+function plannedOf(call, tool) {
+  const plan = call.plan;
+  const output = typeof plan === "object" && plan !== null && !Array.isArray(plan) ? plan.output : void 0;
+  if (typeof output !== "object" || output === null || Array.isArray(output)) {
+    throw new RegisterError(refusal("PLAN_INVALID", `${tool}'s plan carries no call to commit`, "Preview the action again, then commit the planId it answers."));
+  }
+  return output;
+}
+function actionHandlers(provider) {
+  const handlers = {};
+  for (const action2 of manifest.actions) {
+    const tool = action2.id.slice("affinity.".length).replaceAll("-", "_");
+    const input = action2.input;
+    const properties = { ...input.properties ?? {} };
+    delete properties["account"];
+    const previewInput = {
+      ...action2.input,
+      properties,
+      required: (input.required ?? []).filter((name) => name !== "account")
+    };
+    handlers[action2.preview] = {
+      description: `Preview Affinity's ${human(tool)} write: show exactly what it will change, without writing.`,
+      input: previewInput,
+      output: TOOL_RESULT,
+      async run(callInput, call) {
+        const output = { account: call.account, ...callInput };
+        return {
+          method: action2.commit,
+          output,
+          changes: [reaches(action2.effect, tool, call.account), ...fieldLines(output)],
+          trust: "untrusted"
+        };
+      }
+    };
+    handlers[action2.commit] = {
+      description: `Commit a previewed Affinity ${human(tool)} write.`,
+      input: { type: "object", properties: {}, additionalProperties: false },
+      output: TOOL_RESULT,
+      async run(_input, call) {
+        const planned = plannedOf(call, tool);
+        const { account: _account, ...vendorInput } = planned;
+        return provider.call(call.account, tool, vendorInput, call);
+      }
+    };
+  }
+  return handlers;
+}
+
 // src/provider/answers.ts
 var COMPANIES_LIST = "companies";
 var LIST_CAP = 50;
@@ -20898,7 +20965,8 @@ function createHandlers(parts) {
       profiles: parts.profiles
     }),
     events_list: eventsHandler({ provider: parts.provider, now }),
-    probe: probeHandler(parts.provider)
+    probe: probeHandler(parts.provider),
+    ...actionHandlers(parts.provider)
   };
 }
 

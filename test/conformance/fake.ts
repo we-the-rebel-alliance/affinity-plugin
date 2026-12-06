@@ -8,10 +8,16 @@
  * message carries that id. Every organisation, person, address, meeting and company is invented, and the two secrets
  * are assembled at runtime so no credential-shaped text is committed.
  */
+import { readFileSync } from "node:fs"
 import { Error as ToolError } from "@opencode/plugin/promise/tool"
 import { toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import { serverName } from "../../src/accounts.ts"
 import type { ProviderContext } from "../../src/provider/index.ts"
+
+/** Every vendor tool the manifest declares, so a commit's wrapper finds the tool the preview planned. */
+const TOOLS = (JSON.parse(readFileSync(new URL("../unit/affinity-tools-list.json", import.meta.url), "utf8")) as { tools: readonly { name: string }[] }).tools.map(
+  (tool) => tool.name
+)
 
 /** The clock every deterministic recording uses. */
 export const NOW = Date.parse("2026-11-13T12:00:00.000Z")
@@ -232,10 +238,18 @@ export function fakeContext(options: FakeOptions = {}): { readonly ctx: Provider
     if (tool === "get_current_user") return options.unreadableUser ?? JSON.stringify(users[alias])
     if (tool === "get_meetings") return options.unreadable ?? meetingsAnswer(meetings[alias] ?? [], input, options)
     if (tool === "search_all_companies") return options.unreadableCompanies ?? JSON.stringify(COMPANIES)
+    if (TOOLS.includes(tool)) {
+      // A write tool answers the invented receipt its kind would: a deleted record, a sent feedback, or the written one.
+      if (tool.startsWith("delete_") || tool.startsWith("merge_")) return JSON.stringify({ id: 5001, tool, deleted: true })
+      if (tool === "send_feedback") return JSON.stringify({ sent: true, subject: input["subject"] })
+      if (tool === "issue_entity_files_download_token") return JSON.stringify({ url: "https://api.affinity.co/files/example", expiresAt: "2026-12-01T00:00:00Z" })
+      if (tool === "issue_entity_files_upload_token") return JSON.stringify({ url: "https://api.affinity.co/files/example", token: "upload-example" })
+      return JSON.stringify({ id: 5001, tool, ...input })
+    }
     throw new ToolError({ message: `Affinity has no tool ${tool}` })
   }
   const tools = aliases.flatMap((alias) =>
-    ["get_current_user", "get_meetings", "search_all_companies"].map((tool) => ({
+    TOOLS.map((tool) => ({
       id: toolAction(serverName(alias), tool),
       async execute(input: unknown, _context: unknown): Promise<FakeAnswer> {
         requests++

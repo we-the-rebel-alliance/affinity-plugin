@@ -218,7 +218,7 @@ interface Job {
   readonly uses?: string
   readonly permissions?: Record<string, string>
   readonly with?: Record<string, unknown>
-  readonly steps?: readonly { readonly run?: string }[]
+  readonly steps?: readonly { readonly run?: string; readonly uses?: string }[]
 }
 
 /** The commit of `we-the-rebel-alliance/.github` the reusable workflows are pinned to. */
@@ -255,7 +255,7 @@ describe("the reusable workflows", () => {
     const workflow = parseYaml(read(".github/workflows/ci.yml")) as { readonly jobs?: Record<string, Job> }
     const ci = workflow.jobs?.["ci"]
     expect(ci?.if).toBe("always()")
-    expect(ci?.needs).toEqual(["plugin", "pack"])
+    expect(ci?.needs).toEqual(["plugin", "pack", "docs", "brand"])
     expect(ci?.["runs-on"]).toBe("boxd-public")
   })
 
@@ -271,15 +271,43 @@ describe("the reusable workflows", () => {
     expect(workflow.on?.push?.tags).toEqual(["v*"])
   })
 
-  test("docs calls the reusable docs publish with the Pages permissions, on a push to master", () => {
+  test("the docs job builds strictly and proves the self-hosted faces", () => {
+    const workflow = parseYaml(read(".github/workflows/ci.yml")) as { readonly jobs?: Record<string, Job> }
+    const docs = workflow.jobs?.["docs"]
+    expect(docs?.["runs-on"]).toBe("boxd-public")
+    const runs = docs?.steps?.map((step) => step.run ?? "").join("\n") ?? ""
+    expect(runs).toContain("mkdocs build --strict")
+    expect(runs).toContain("--md-code-font")
+  })
+
+  test("the brand job runs the guard the ci check needs", () => {
+    const workflow = parseYaml(read(".github/workflows/ci.yml")) as { readonly jobs?: Record<string, Job> }
+    const brand = workflow.jobs?.["brand"]
+    expect(brand?.["runs-on"]).toBe("boxd-public")
+    expect(brand?.steps?.map((step) => step.run).filter((run) => run !== undefined)).toEqual(["bash scripts/brand-guard --self-test", "bash scripts/brand-guard"])
+    expect(exists("scripts/brand-guard")).toBe(true)
+    expect(exists("scripts/brand-allowlist.json")).toBe(true)
+  })
+
+  test("docs publishes the built site to Pages with every action pinned, on a push to master", () => {
     const workflow = parseYaml(read(".github/workflows/docs.yml")) as {
       readonly on?: { readonly push?: { readonly branches?: readonly string[] }; readonly workflow_dispatch?: unknown }
       readonly jobs?: Record<string, Job>
     }
-    const pages = workflow.jobs?.["pages"]
-    expect(pages?.uses).toBe(reusable("reusable-docs-publish.yml"))
-    expect(pages?.with).toEqual({ runner: "boxd-public" })
-    expect(pages?.permissions).toEqual({ contents: "read", pages: "write", "id-token": "write" })
+    const build = workflow.jobs?.["build"]
+    const deploy = workflow.jobs?.["deploy"]
+    expect(build?.["runs-on"]).toBe("boxd-public")
+    expect(deploy?.["runs-on"]).toBe("boxd-public")
+    expect(deploy?.["needs"]).toBe("build")
+    expect(deploy?.["if"]).toContain("refs/heads/master")
+    expect(deploy?.permissions).toEqual({ pages: "write", "id-token": "write" })
+    const uses = [...(build?.steps ?? []), ...(deploy?.steps ?? [])].map((step) => step.uses ?? "").filter((value) => value !== "")
+    for (const action of ["actions/checkout@", "actions/configure-pages@", "actions/upload-pages-artifact@", "actions/deploy-pages@"]) {
+      expect(
+        uses.some((value) => value.startsWith(action) && /@[0-9a-f]{40}$/.test(value)),
+        action
+      ).toBe(true)
+    }
     expect(workflow.on?.push?.branches).toEqual(["master"])
     expect(workflow.on?.workflow_dispatch).toBeDefined()
   })
@@ -322,12 +350,12 @@ describe("the package", () => {
     }
   })
 
-  test("is 0.0.5, past the existing tags, in the manifest, the lockfile and the changelog", () => {
-    expect(pkg.version).toBe("0.0.5")
-    expect(lock.version).toBe("0.0.5")
-    expect(lock.packages?.[""]?.version).toBe("0.0.5")
+  test("is 0.0.0, the wave reset, in the manifest, the lockfile and the changelog", () => {
+    expect(pkg.version).toBe("0.0.0")
+    expect(lock.version).toBe("0.0.0")
+    expect(lock.packages?.[""]?.version).toBe("0.0.0")
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])
-    expect(read("CHANGELOG.md")).toMatch(/^## 0\.0\.5 \(\d{4}-\d{2}-\d{2}\)$/m)
+    expect(read("CHANGELOG.md")).toMatch(/^## 0\.0\.0 \(\d{4}-\d{2}-\d{2}\)$/m)
   })
 })
 
@@ -340,6 +368,31 @@ describe("the standard's links", () => {
     )
     expect(links.length).toBeGreaterThan(0)
     expect(links.filter(({ page }) => !page.startsWith("docs/reference/"))).toEqual([])
+  })
+})
+
+describe("the product names", () => {
+  /** The words a standalone repository never carries, assembled so this test does not carry them either. */
+  const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
+  const BRAND = new RegExp(`\\b(?:${BRANDS.join("|")})\\b`, "i")
+  const SKIP = new Set([".git", "node_modules", ".venv", "site", "coverage", ".pack-test", "release", "dist"])
+  const BINARY = /\.(?:png|woff2|tgz)$/
+
+  /** Every tracked-looking text file below a directory, relative to the repository root. */
+  function textFiles(directory: string): string[] {
+    const found: string[] = []
+    for (const entry of readdirSync(join(ROOT, directory), { withFileTypes: true })) {
+      if (SKIP.has(entry.name)) continue
+      const path = directory === "." ? entry.name : `${directory}/${entry.name}`
+      if (entry.isDirectory()) found.push(...textFiles(path))
+      else if (!BINARY.test(entry.name)) found.push(path)
+    }
+    return found
+  }
+
+  test("appear nowhere in the source, docs, skills, tests, scripts or changelog", () => {
+    const hits = textFiles(".").filter((path) => BRAND.test(read(path)))
+    expect(hits).toEqual([])
   })
 })
 

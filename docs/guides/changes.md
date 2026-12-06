@@ -1,7 +1,9 @@
 # Writing changes
 
-Affinity's own tools make every change. The plugin writes no preview and keeps no plan: a change is one of Affinity's
-pass-through tools, classified by what it reaches.
+Affinity's own tools make every change. The plugin adds no write of its own. Every write-capable tool is also a
+declared action, with a preview that writes nothing and a commit that runs the tool once the person confirms. An agent
+may call the pass-through tool directly under OpenCode's permission ask; an app uses the action's preview and commit
+under a host-signed grant.
 
 ## What a change reaches
 
@@ -16,6 +18,22 @@ pass-through tools, classified by what it reaches.
 
 Every change reaches the firm's shared CRM. A colleague may see it as soon as Affinity answers, and every call shares
 the firm's monthly API quota.
+
+## Preview and commit
+
+Each write-capable tool declares an action, `affinity.<tool>`, whose input is the tool's own schema with a `title` on
+every property. The action's effect says what it reaches: `local` for a create or update the firm can change again,
+`notify` when it reaches Affinity or shares a list with the organisation, and `irreversible` for a delete, a merge or a
+file download token.
+
+The preview method, `preview_<tool>`, is a read: it answers the account and the exact fields the commit would send,
+with `trust: "untrusted"`, and writes nothing. The register mints an unguessable `planId` for that answer. The commit
+method, `commit_<tool>`, takes only `{ planId }` and runs the vendor tool as the account the plan recorded, once. An
+agent's commit carries OpenCode's permission ask; an app's carries a host-signed, single-use grant bound to the action,
+the commit method and the exact input. A missing, used or expired plan is refused before Affinity is called.
+
+The action's input accepts an optional `account` beside the tool's fields. The preview's `output` is the call a person
+reviews, so an app can show exactly what will change before it asks for the grant.
 
 ## Access levels
 

@@ -15,7 +15,8 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { accountsOf, resolveAccount } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Bus, BusEmitResult } from "@we-the-rebel-alliance/plugin-contract/bus"
-import type { MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
+import { redactValue } from "@we-the-rebel-alliance/plugin-contract/kit"
+import type { HandlerTable, MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { describe, expect, test } from "vitest"
 import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest, PACKAGE } from "../../src/manifest.ts"
@@ -26,6 +27,8 @@ import { fakeContext, NOW } from "./fake.ts"
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const FIXTURE = join(ROOT, "fixtures", "conformance.json")
 const ACCOUNTS = { work: {}, personal: {} }
+/** The committed grant cases are signed evidence, generated once with a host key the fixture never carries. */
+const GRANTS = (JSON.parse(readFileSync(FIXTURE, "utf8")) as { grants?: unknown }).grants
 
 /** The profiles the options name, through the contract's own reader. */
 const plan = accountsOf(manifest, { accounts: ACCOUNTS })
@@ -186,6 +189,11 @@ async function record() {
         probe: { answer: answerOf(probe) }
       }
     },
+    actions: redactValue(await actionRecordings(first.handlers)),
+    rpc: {
+      inputs: Object.fromEntries(manifest.actions.map((action) => [action.preview, redactValue(vendorInputOf(action))]))
+    },
+    ...(GRANTS === undefined ? {} : { grants: GRANTS }),
     events: {
       emitted: [],
       status: answerOf(status)
@@ -197,6 +205,69 @@ async function record() {
 function answerOf(outcome: { readonly answer?: unknown; readonly refusal?: string }): unknown {
   if (outcome.refusal !== undefined) throw new Error(`the recording expected an answer and got ${outcome.refusal}`)
   return outcome.answer
+}
+
+/** A value that satisfies one action input property, so every action's preview and commit is a real call. */
+function sample(schema: unknown): unknown {
+  if (schema === null || typeof schema !== "object" || Array.isArray(schema)) return "example"
+  const held = schema as Record<string, unknown>
+  if (Array.isArray(held["enum"]) && held["enum"].length > 0) return held["enum"][0]
+  if (held["const"] !== undefined) return held["const"]
+  const alternatives = (held["anyOf"] ?? held["oneOf"]) as readonly unknown[] | undefined
+  if (Array.isArray(alternatives)) return sample(alternatives.find((entry) => (entry as { type?: string }).type !== "null") ?? alternatives[0])
+  const type = held["type"]
+  if (type === "integer" || type === "number") return 1
+  if (type === "boolean") return true
+  if (type === "string") {
+    if (held["format"] === "uuid") return "11111111-1111-4111-8111-111111111111"
+    if (held["pattern"] === "^field-[1-9][0-9]*$") return "field-1"
+    if (typeof held["pattern"] === "string" && String(held["pattern"]).includes("field")) return "example-field"
+    if (typeof held["format"] === "string" && String(held["format"]).includes("date")) return "2026-12-01"
+    return "example"
+  }
+  if (type === "array") {
+    const items = held["items"]
+    return [sample(items)]
+  }
+  if (type === "object") {
+    const properties = (held["properties"] ?? {}) as Record<string, unknown>
+    const required = Array.isArray(held["required"]) ? (held["required"] as readonly string[]) : Object.keys(properties)
+    const value: Record<string, unknown> = {}
+    for (const name of required) value[name] = sample(properties[name])
+    return value
+  }
+  return "example"
+}
+
+/** One declared handler, or the error a fixture recording must not hide. */
+function handlerFor(handlers: TestHandlers, name: string): MethodHandler {
+  const handler = (handlers as HandlerTable)[name]
+  if (handler === undefined) throw new Error(`the manifest declares ${name} and the handler table has none`)
+  return handler
+}
+
+/** The vendor input one action needs, invented from its own schema. */
+function vendorInputOf(action: (typeof manifest.actions)[number]): Record<string, unknown> {
+  const input = action.input as { properties?: Record<string, unknown>; required?: readonly string[] }
+  const required = input.required ?? Object.keys(input.properties ?? {})
+  return Object.fromEntries(required.filter((name) => name !== "account").map((name) => [name, sample((input.properties ?? {})[name])]))
+}
+
+/** Every action, previewed and then committed over the fake transport: the evidence a declared action works. */
+async function actionRecordings(
+  handlers: TestHandlers
+): Promise<readonly { readonly id: string; readonly preview: { readonly answer: unknown }; readonly commit: { readonly answer: unknown } }[]> {
+  const recorded = []
+  for (const action of manifest.actions) {
+    const vendor = vendorInputOf(action)
+    const outcome = await call(() => handlerFor(handlers, action.preview).run(vendor, callOf("work")))
+    const preview = answerOf(outcome) as Record<string, unknown>
+    const commit = await call(() => handlerFor(handlers, action.commit).run({ planId: "plan_fixture_1" }, { ...callOf("work"), plan: preview }))
+    // The fixture records the preview fields a person sees, not the private method or the planId the register mints.
+    const { method: _method, ...shown } = preview
+    recorded.push({ id: action.id, preview: { answer: shown }, commit: { answer: answerOf(commit) } })
+  }
+  return recorded
 }
 
 describe("the conformance fixture", () => {

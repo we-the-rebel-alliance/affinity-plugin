@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# The repository's brand guard (Principle 4.5, principles#169).
+#
+# This plugin is a standalone repository: its prose, source, tests, skills, scripts and changelog name no product of
+# ours. The guard reads every tracked file and every file not yet added, except the built `dist/` bundle. The bundle
+# carries the contract's exported default sign-in brand until a later contract release removes it; that one occurrence
+# is the wave's listed waiting item, not an exception here. The organisation's repository check still reads it.
+#
+#   scripts/brand-guard              check the tree
+#   scripts/brand-guard --self-test  prove the check fails on a planted name, then remove the plant
+#
+# The names are assembled from fragments, so this file carries no banned name itself.
+
+set -Eeuo pipefail
+
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+v1="jel""ly"
+brand="to""qan"
+compact="ru""ne"
+pattern="(^|[^[:alnum:]_])(${v1}|${brand}|${compact}s?)([^[:alnum:]_]|$)"
+
+# Every tracked file and every file not yet added, except the built bundle and development directories.
+files() {
+  git -C "$repo_root" ls-files -z --cached --others --exclude-standard |
+    while IFS= read -r -d '' file; do
+      case "$file" in
+        dist/* | node_modules/* | .git/* | .venv/* | site/* | coverage/* | release/* | .pack-test/*) continue ;;
+      esac
+      printf '%s\0' "$file"
+    done
+}
+
+# Every hit, one file and line each. It answers 0 when the tree is clean and 1 when a name is found.
+scan() {
+  local file
+  local found=0
+  while IFS= read -r -d '' file; do
+    if grep -a -I -n -E -- "$pattern" "$repo_root/$file"; then
+      found=1
+    fi
+  done < <(files)
+  return "$found"
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  plant="$(mktemp "$repo_root/.brand-guard.XXXXXX")"
+  trap 'rm -f "$plant"' EXIT
+  printf '%s\n' "$brand" >"$plant"
+  if ! grep -a -I -n -E -- "$pattern" "$plant" >/dev/null; then
+    printf '%s\n' "brand-guard: the planted name was not found" >&2
+    exit 1
+  fi
+  rm -f "$plant"
+  trap - EXIT
+  printf '%s\n' "brand-guard: self-test passed"
+  exit 0
+fi
+
+if ! scan; then
+  printf '%s\n' "brand-guard: a product name is in the tree" >&2
+  exit 1
+fi
+printf '%s\n' "brand-guard: clean"

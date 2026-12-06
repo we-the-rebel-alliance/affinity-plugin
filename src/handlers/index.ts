@@ -1,12 +1,15 @@
 /**
  * The one handler table, by the method's name in the manifest.
  *
- * Only the plugin's own three methods have handlers. Every one of Affinity's 103 MCP tools is a pass-through method in
- * the manifest: the vendor's server owns its tool, so `register` refuses a handler for it and this table has none.
+ * The plugin's own three reads have handlers. Every one of Affinity's write-capable tools also has a declared action,
+ * whose preview and commit handlers wrap the vendor tool; the preview writes nothing and the commit takes its plan.
+ * Affinity's read tools stay pass-through methods: the vendor's server owns them, so `register` refuses a handler for
+ * an `mcp:` row and this table has none.
  */
 import type { AccountProfile } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Provider } from "../provider/index.ts"
+import { actionHandlers } from "./actions.ts"
 import { eventsHandler } from "./events.ts"
 import { probeHandler } from "./probe.ts"
 import { statusHandler } from "./status.ts"
@@ -35,6 +38,7 @@ export function createHandlers(parts: HandlerParts): HandlerTable {
       profiles: parts.profiles
     }),
     events_list: eventsHandler({ provider: parts.provider, now }),
-    probe: probeHandler(parts.provider)
+    probe: probeHandler(parts.provider),
+    ...actionHandlers(parts.provider)
   }
 }

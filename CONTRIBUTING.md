@@ -48,7 +48,8 @@ pull request says what changed and why, the contract section it implements, the 
 
 A new method, source or option starts in `package.json` `capabilities`, then its handler in `src/handlers/`, then its
 tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability has tests, including its negative
-cases. Affinity's pass-through tools are classified in `methods` and never proxied by code here.
+cases. Affinity's read tools are pass-through rows in `methods`; every write-capable tool also declares an action,
+whose preview and commit handlers live in `src/handlers/actions.ts`.
 
 ## Fixtures
 
