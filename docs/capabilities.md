@@ -267,10 +267,11 @@ Both sources share one service, **CRM**: a person turns the whole CRM off, not o
 
 ## Methods
 
-The plugin's own three reads are `status`, `events_list` and `probe`; every other row is one of Affinity's 103 MCP
-tools, passed through unchanged. A pass-through tool has no handler here: Affinity's server owns its input and its
-answer, and the plugin only classifies it so an app knows how risky it is before it runs. A tool Affinity adds later is
-not a method until someone classifies it, so it stays out of agent prompts.
+The plugin's own three reads are `status`, `events_list` and `probe`. The other rows are Affinity's 103 MCP tools, plus
+one preview and one commit wrapper for each of the 35 write-capable tools. A pass-through `mcp:<tool>` row has no handler
+here: Affinity's server owns its input and its answer, and the plugin only classifies it so an app knows how risky it is
+before it runs. The 70 `preview_*` and `commit_*` wrapper rows do have handlers, in `src/handlers/actions.ts`. A tool
+Affinity adds later is not a method until someone classifies it, so it stays out of agent prompts.
 
 `probe` reads who is signed in for an alias, from one `get_current_user` call: the owner is
 `affinity:user:<id>`, labelled with the person's name and organisation, plus the sign-in's scopes. It reads no content.
@@ -299,6 +300,8 @@ carries OpenCode's permission ask; from an app it carries a host-signed, single-
 method and the exact input, which the register verifies. A plan that is missing, used or expired is refused before the
 vendor tool runs.
 
-The action's `input` names an optional `account` beside the tool's own fields; the `output` is the preview's `output`,
-the call a person is about to commit. An action never carries a credential, and provider text in its answer stays
-`trust: "untrusted"`.
+The action's `input` names an optional `account` beside the tool's own fields. Its `output` is one object schema that
+both the preview's call and the committed vendor tool's result satisfy; the commit's answer carries `{ account, output,
+trust: "untrusted" }`. For a tool whose own `confirm` defaults to false, the preview shows `confirm: true` and the commit
+forces it, so a confirmed delete or merge is not the vendor's dry run. An action never carries a credential, and provider
+text in its answer stays `trust: "untrusted"`.

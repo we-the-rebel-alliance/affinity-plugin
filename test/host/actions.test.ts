@@ -70,7 +70,9 @@ async function startHost(plugin: ReturnType<typeof Plugin.define>, directory: st
   const { OpenCode } = await import("@opencode/sdk")
   const opencode = await OpenCode.create({ plugins: [plugin], log: { level: "error", emit: () => {} } })
   await opencode.sessions.create({ location: { directory }, agent: "build" })
-  await opencode.sessions.prompt({ sessionID: (await opencode.sessions.list({ location: { directory } })).data[0]!.id, text: "activate", delivery: "queue" })
+  const first = (await opencode.sessions.list({ location: { directory } })).data[0]
+  if (first === undefined) throw new Error("the host created no session to activate")
+  await opencode.sessions.prompt({ sessionID: first.id, text: "activate", delivery: "queue" })
   await waitFor(async () => {
     const list = await opencode.plugin.list({ location: { directory } })
     return list.data.some((entry: { id: string }) => entry.id === "affinity") ? true : undefined
@@ -91,7 +93,11 @@ function rpcClient(opencode: Host, methods: readonly string[]): Record<string, R
 /** `act`'s host over the real server: real sessions, the real RPC door, and a status read for the aliases. */
 function actHost(opencode: Host, directory: string): ActHost {
   const client = rpcClient(opencode, ["status", "preview_create_company", "commit_create_company", "preview_delete_note", "commit_delete_note"])
-  const call = (method: string, request: Readonly<Record<string, unknown>>) => client[method]!({ ...request }, { location: { directory } })
+  const call = (method: string, request: Readonly<Record<string, unknown>>) => {
+    const found = client[method]
+    if (found === undefined) throw new Error(`the host has no RPC method ${method}`)
+    return found({ ...request }, { location: { directory } })
+  }
   const opened = async (permissions: readonly PermissionRule[], title?: string) => {
     const created = await opencode.sessions.create({ location: { directory }, agent: "build", permissions, ...(title === undefined ? {} : { title }) })
     return { sessionID: created.id, close: async () => void (await opencode.sessions.remove({ sessionID: created.id }).catch(() => undefined)) }
@@ -137,6 +143,7 @@ const installed = { package: PACKAGE, version, directory: ROOT, manifest, hash: 
 let directory: string
 let opencode: Host
 let host: ActHost
+const previousDataHome = process.env["XDG_DATA_HOME"]
 
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "affinity-actions-"))
@@ -169,6 +176,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await opencode?.close().catch(() => undefined)
   if (directory !== undefined) await rm(directory, { recursive: true, force: true })
+  if (previousDataHome === undefined) delete process.env["XDG_DATA_HOME"]
+  else process.env["XDG_DATA_HOME"] = previousDataHome
 })
 
 describe("act over register and the real host", () => {

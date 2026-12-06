@@ -8,8 +8,8 @@
  * host-signed grant, and an agent can reach the same write through its permission ask.
  *
  * The action id is `affinity.<tool>` in its dotted, hyphenated form, the preview is `preview_<tool>` and the commit is
- * `commit_<tool>`. The commit's input is the contract's `{ planId }`; the vendor input travels in the plan, never in the
- * commit call.
+ * `commit_<tool>`, with `_token` dropped from the two file-token names. The commit's input is the contract's `{ planId }`;
+ * the vendor input travels in the plan, never in the commit call.
  */
 import type { HandlerTable, MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import { RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
