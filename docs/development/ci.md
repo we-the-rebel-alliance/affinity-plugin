@@ -15,7 +15,7 @@ and `brand`, so any failed job fails `ci` as well.
 | `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.4.1, and its own `ci` aggregate |
 | `pack` | `npm run test:pack`, the one step of the local gate the reusable `check` does not run |
 | `docs` | `mkdocs build --strict`, then proves the built site carries its OpenMono and Inter faces and asks no font host |
-| `brand` | `scripts/brand-guard --self-test` and `scripts/brand-guard`, so no product brand enters the tree |
+| `brand` | `bash scripts/brand-guard --self-test` and `bash scripts/brand-guard`, so no product brand enters the tree |
 | `ci` | passes only when `plugin`, `pack`, `docs` and `brand` passed |
 
 The workflow also runs on `merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a

@@ -6,8 +6,8 @@
 # leaves out the built `dist/` bundle: that carries the contract's exported default sign-in brand until a later
 # contract release removes it, and the organisation's repository check records that one waiting item.
 #
-#   scripts/brand-guard              check the tree
-#   scripts/brand-guard --self-test  prove the check catches mixed case, an underscored name, a NUL byte and a path,
+#   bash scripts/brand-guard              check the tree
+#   bash scripts/brand-guard --self-test  prove the check catches mixed case, an underscored name, a NUL byte and a path,
 #                                    and leaves a benign word such as `prune` alone
 #
 # The names are assembled from fragments, so this file carries no banned name itself.
