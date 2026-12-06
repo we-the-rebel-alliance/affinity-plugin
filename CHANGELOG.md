@@ -9,7 +9,8 @@ The wave release restarts the plugin at 0.0.0 on plugin-contract v0.1.1. No chan
   at every depth, and each effect says what the change reaches: `local`, `notify` or `irreversible`.
 - The docs site sets code in OpenMono 1.001 and text in Inter 4.1, both self-hosted, pinned by SHA-256 and licensed
   under the SIL Open Font License 1.1. The theme's font loader is off, so a reader's browser asks no font host.
-- The built entry carries no product brand from the contract's unused default sign-in page.
+- The source, docs, skills, tests and changelog carry no product brand; the built entry still carries the contract's
+  exported default sign-in brand until a later contract release removes it.
 - `package.json`, the lockfile and the docs name version 0.0.0.
 
 ## 0.0.5 (2026-12-02)

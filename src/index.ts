@@ -3,9 +3,10 @@
  * module registers one Affinity MCP server per alias. The two skills are read from `skills/<id>/SKILL.md` and
  * registered through `ctx.skill.transform`.
  *
- * Affinity's MCP tools stay its own: the manifest declares them as `mcp:<tool>` rows and no code here writes a
- * pass-through tool. The plugin's own work is its two reads (`events_list`, `probe`) and its `status`. It installs no
- * per-request hook: it makes no write of its own and receives no webhook, so there is no nudge to emit.
+ * Affinity's MCP tools stay its own: the manifest declares read tools as `mcp:<tool>` rows and no code here writes a
+ * pass-through tool. The plugin's own work is its two reads (`events_list`, `probe`), its `status`, and the preview and
+ * commit handlers that wrap each write-capable tool as a declared action. It installs no per-request hook: it makes no
+ * write of its own and receives no webhook, so there is no nudge to emit.
  */
 import { Plugin } from "@opencode/plugin"
 import { accountsOf, registerAccounts } from "@we-the-rebel-alliance/plugin-contract/accounts"

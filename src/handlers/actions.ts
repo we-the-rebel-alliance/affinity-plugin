@@ -39,8 +39,17 @@ function fieldLines(input: Readonly<Record<string, unknown>>): string[] {
   return lines
 }
 
-/** The one answer shape every commit can validate: Affinity's tool result, which the register passes through. */
-const TOOL_RESULT = { type: "object", additionalProperties: true } as const
+/** The one answer shape every commit validates: the account, Affinity's result, and the contract's untrusted mark. */
+const ACTION_ANSWER = {
+  type: "object",
+  properties: {
+    account: { type: "string", title: "Account" },
+    output: { title: "Output" },
+    trust: { type: "string", enum: ["untrusted"], title: "Trust" }
+  },
+  required: ["account", "output", "trust"],
+  additionalProperties: false
+} as const
 
 /** The plan a preview wrote, checked before the commit runs the vendor tool. */
 function plannedOf(call: MethodCall, tool: string): Record<string, unknown> {
@@ -58,6 +67,7 @@ export function actionHandlers(provider: Provider): HandlerTable {
   for (const action of manifest.actions) {
     const tool = action.id.slice("affinity.".length).replaceAll("-", "_")
     const input = action.input as { properties?: Record<string, unknown>; required?: string[] }
+    const confirms = input.properties?.["confirm"] !== undefined
     const properties = { ...(input.properties ?? {}) }
     delete properties["account"]
     const previewInput = {
@@ -68,9 +78,9 @@ export function actionHandlers(provider: Provider): HandlerTable {
     handlers[action.preview] = {
       description: `Preview Affinity's ${human(tool)} write: show exactly what it will change, without writing.`,
       input: previewInput,
-      output: TOOL_RESULT,
+      output: ACTION_ANSWER,
       async run(callInput, call) {
-        const output = { account: call.account, ...callInput }
+        const output = { account: call.account, ...callInput, ...(confirms ? { confirm: true } : {}) }
         return {
           method: action.commit,
           output,
@@ -82,11 +92,18 @@ export function actionHandlers(provider: Provider): HandlerTable {
     handlers[action.commit] = {
       description: `Commit a previewed Affinity ${human(tool)} write.`,
       input: { type: "object", properties: {}, additionalProperties: false },
-      output: TOOL_RESULT,
+      output: ACTION_ANSWER,
       async run(_input, call) {
         const planned = plannedOf(call, tool)
+        if (planned["account"] !== call.account) {
+          throw new RegisterError(
+            refusal("PLAN_INVALID", `${tool}'s plan belongs to another account`, "Preview the action again for this account, then commit the planId it answers.")
+          )
+        }
         const { account: _account, ...vendorInput } = planned
-        return provider.call(call.account, tool, vendorInput, call)
+        if (confirms) vendorInput["confirm"] = true
+        const output = await provider.call(call.account, tool, vendorInput, call)
+        return { account: call.account, output, trust: "untrusted" as const }
       }
     }
   }

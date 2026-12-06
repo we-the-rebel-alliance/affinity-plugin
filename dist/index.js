@@ -20357,7 +20357,16 @@ function fieldLines(input) {
   }
   return lines;
 }
-var TOOL_RESULT = { type: "object", additionalProperties: true };
+var ACTION_ANSWER = {
+  type: "object",
+  properties: {
+    account: { type: "string", title: "Account" },
+    output: { title: "Output" },
+    trust: { type: "string", enum: ["untrusted"], title: "Trust" }
+  },
+  required: ["account", "output", "trust"],
+  additionalProperties: false
+};
 function plannedOf(call, tool) {
   const plan = call.plan;
   const output = typeof plan === "object" && plan !== null && !Array.isArray(plan) ? plan.output : void 0;
@@ -20371,6 +20380,7 @@ function actionHandlers(provider) {
   for (const action2 of manifest.actions) {
     const tool = action2.id.slice("affinity.".length).replaceAll("-", "_");
     const input = action2.input;
+    const confirms = input.properties?.["confirm"] !== void 0;
     const properties = { ...input.properties ?? {} };
     delete properties["account"];
     const previewInput = {
@@ -20381,9 +20391,9 @@ function actionHandlers(provider) {
     handlers[action2.preview] = {
       description: `Preview Affinity's ${human(tool)} write: show exactly what it will change, without writing.`,
       input: previewInput,
-      output: TOOL_RESULT,
+      output: ACTION_ANSWER,
       async run(callInput, call) {
-        const output = { account: call.account, ...callInput };
+        const output = { account: call.account, ...callInput, ...confirms ? { confirm: true } : {} };
         return {
           method: action2.commit,
           output,
@@ -20395,11 +20405,18 @@ function actionHandlers(provider) {
     handlers[action2.commit] = {
       description: `Commit a previewed Affinity ${human(tool)} write.`,
       input: { type: "object", properties: {}, additionalProperties: false },
-      output: TOOL_RESULT,
+      output: ACTION_ANSWER,
       async run(_input, call) {
         const planned = plannedOf(call, tool);
+        if (planned["account"] !== call.account) {
+          throw new RegisterError(
+            refusal("PLAN_INVALID", `${tool}'s plan belongs to another account`, "Preview the action again for this account, then commit the planId it answers.")
+          );
+        }
         const { account: _account, ...vendorInput } = planned;
-        return provider.call(call.account, tool, vendorInput, call);
+        if (confirms) vendorInput["confirm"] = true;
+        const output = await provider.call(call.account, tool, vendorInput, call);
+        return { account: call.account, output, trust: "untrusted" };
       }
     };
   }

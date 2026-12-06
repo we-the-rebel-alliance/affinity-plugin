@@ -14,7 +14,7 @@ preview and commit wrapper, never a copy of the vendor's input or answer.
 | `src/skills.ts`           | reads every `skills/<id>/SKILL.md`, parses its YAML frontmatter (including `>` and `|` block scalars), checks it and registers it with `ctx.skill.transform` |
 | `src/provider/index.ts`   | the only place the endpoint is named; `ctx.tool.list()` and `tool.execute` per alias; the contract's error codes |
 | `src/provider/answers.ts` | Affinity's API v2 field names; the readers for meetings, whoami and companies                                    |
-| `src/handlers/`           | `status`, `events_list`, `probe`, and the one handler table                                                      |
+| `src/handlers/`           | `status`, `events_list`, `probe`, the action preview and commit handlers, and the one handler table                 |
 
 `dist/index.js` is committed: OpenCode installs the package as it is, so the bundle ships with the source, and
 `npm run check` rebundles it and fails when the committed file is stale.

@@ -712,17 +712,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_company",
-            "name": "<redacted:personal>"
+            "output": {
+              "id": 5001,
+              "tool": "create_company",
+              "name": "<redacted:personal>"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_company\",\"name\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_company\",\"name\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -745,16 +749,20 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "sent": true,
-            "subject": "example"
+            "output": {
+              "sent": true,
+              "subject": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"sent\":true,\"subject\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"sent\":true,\"subject\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -779,19 +787,23 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_field",
-            "name": "<redacted:personal>",
-            "value_type": "example",
-            "entity_type": "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_field",
+              "name": "<redacted:personal>",
+              "value_type": "example",
+              "entity_type": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_field\",\"name\":\"example\",\"value_type\":\"example\",\"entity_type\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_field\",\"name\":\"example\",\"value_type\":\"example\",\"entity_type\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -818,20 +830,24 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_list_field_dropdown_option",
-            "list_id": 1,
-            "field_id": "example",
-            "option_type": "example",
-            "text": "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_list_field_dropdown_option",
+              "list_id": 1,
+              "field_id": "example",
+              "option_type": "example",
+              "text": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"option_type\":\"example\",\"text\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"option_type\":\"example\",\"text\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -860,22 +876,26 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_interaction",
-            "interaction_type": "example",
-            "date": "example",
-            "person_ids": [
-              1
-            ],
-            "content": "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_interaction",
+              "interaction_type": "example",
+              "date": "example",
+              "person_ids": [
+                1
+              ],
+              "content": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_interaction\",\"interaction_type\":\"example\",\"date\":\"example\",\"person_ids\":[1],\"content\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_interaction\",\"interaction_type\":\"example\",\"date\":\"example\",\"person_ids\":[1],\"content\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -898,18 +918,22 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_list",
-            "name": "<redacted:personal>",
-            "entity_type": "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_list",
+              "name": "<redacted:personal>",
+              "entity_type": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_list\",\"name\":\"example\",\"entity_type\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_list\",\"name\":\"example\",\"entity_type\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -932,18 +956,22 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_list_entry",
-            "list_id": 1,
-            "entity_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "create_list_entry",
+              "list_id": 1,
+              "entity_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_list_entry\",\"list_id\":1,\"entity_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_list_entry\",\"list_id\":1,\"entity_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -966,18 +994,22 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_note",
-            "note_type": "example",
-            "content": "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_note",
+              "note_type": "example",
+              "content": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_note\",\"note_type\":\"example\",\"content\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_note\",\"note_type\":\"example\",\"content\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1000,18 +1032,22 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_opportunity",
-            "name": "<redacted:personal>",
-            "list_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "create_opportunity",
+              "name": "<redacted:personal>",
+              "list_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_opportunity\",\"name\":\"example\",\"list_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_opportunity\",\"name\":\"example\",\"list_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1038,21 +1074,25 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_person",
-            "first_name": "<redacted:personal>",
-            "last_name": "example",
-            "emails": [
-              "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_person",
+              "first_name": "<redacted:personal>",
+              "last_name": "example",
+              "emails": [
+                "example"
+              ]
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_person\",\"first_name\":\"example\",\"last_name\":\"example\",\"emails\":[\"example\"]}"
+              }
             ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_person\",\"first_name\":\"example\",\"last_name\":\"example\",\"emails\":[\"example\"]}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1079,20 +1119,24 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "create_reminder",
-            "owner_id": 1,
-            "reminder_type": "example",
-            "entity_id": 1,
-            "entity_type": "example"
+            "output": {
+              "id": 5001,
+              "tool": "create_reminder",
+              "owner_id": 1,
+              "reminder_type": "example",
+              "entity_id": 1,
+              "entity_type": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_reminder\",\"owner_id\":1,\"reminder_type\":\"example\",\"entity_id\":1,\"entity_type\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"create_reminder\",\"owner_id\":1,\"reminder_type\":\"example\",\"entity_id\":1,\"entity_type\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1113,17 +1157,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_company",
-            "company_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "update_company",
+              "company_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_company\",\"company_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_company\",\"company_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1133,28 +1181,34 @@
         "answer": {
           "output": {
             "account": "work",
-            "company_ids": "example"
+            "company_ids": "example",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's delete company in the work account's shared CRM. This cannot be undone.",
-            "company_ids: example"
+            "company_ids: example",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_company",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_company",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_company\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_company\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1165,29 +1219,35 @@
           "output": {
             "account": "work",
             "primary_company_id": 1,
-            "duplicate_company_id": 1
+            "duplicate_company_id": 1,
+            "confirm": true
           },
           "changes": [
             "Run Affinity's merge companies in the work account's shared CRM. This cannot be undone.",
             "primary_company_id: 1",
-            "duplicate_company_id: 1"
+            "duplicate_company_id: 1",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "merge_companies",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "merge_companies",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"merge_companies\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"merge_companies\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1212,19 +1272,23 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_list_field_dropdown_option",
-            "list_id": 1,
-            "field_id": "example",
-            "dropdown_option_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "update_list_field_dropdown_option",
+              "list_id": 1,
+              "field_id": "example",
+              "dropdown_option_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"dropdown_option_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"dropdown_option_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1249,17 +1313,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_list_field_dropdown_option",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_list_field_dropdown_option",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_list_field_dropdown_option\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_list_field_dropdown_option\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1270,29 +1338,35 @@
           "output": {
             "account": "work",
             "list_id": 1,
-            "list_entry_ids": "example"
+            "list_entry_ids": "example",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's delete list entries in the work account's shared CRM. This cannot be undone.",
             "list_id: 1",
-            "list_entry_ids: example"
+            "list_entry_ids: example",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_list_entries",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_list_entries",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_list_entries\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_list_entries\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1317,19 +1391,23 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "upsert_entity_field_values",
-            "entity_type": "example",
-            "entity_id": 1,
-            "upserts": "example"
+            "output": {
+              "id": 5001,
+              "tool": "upsert_entity_field_values",
+              "entity_type": "example",
+              "entity_id": 1,
+              "upserts": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"upsert_entity_field_values\",\"entity_type\":\"example\",\"entity_id\":1,\"upserts\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"upsert_entity_field_values\",\"entity_type\":\"example\",\"entity_id\":1,\"upserts\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1354,19 +1432,23 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "upsert_list_entry_field_values",
-            "list_id": 1,
-            "list_entry_id": 1,
-            "upserts": "example"
+            "output": {
+              "id": 5001,
+              "tool": "upsert_list_entry_field_values",
+              "list_id": 1,
+              "list_entry_id": 1,
+              "upserts": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"upsert_list_entry_field_values\",\"list_id\":1,\"list_entry_id\":1,\"upserts\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"upsert_list_entry_field_values\",\"list_id\":1,\"list_entry_id\":1,\"upserts\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1387,17 +1469,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_note",
-            "note_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "update_note",
+              "note_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_note\",\"note_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_note\",\"note_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1407,28 +1493,34 @@
         "answer": {
           "output": {
             "account": "work",
-            "note_ids": "example"
+            "note_ids": "example",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's delete note in the work account's shared CRM. This cannot be undone.",
-            "note_ids: example"
+            "note_ids: example",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_note",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_note",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_note\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_note\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1449,17 +1541,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_opportunity",
-            "opportunity_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "update_opportunity",
+              "opportunity_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_opportunity\",\"opportunity_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_opportunity\",\"opportunity_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1469,28 +1565,34 @@
         "answer": {
           "output": {
             "account": "work",
-            "opportunity_ids": "example"
+            "opportunity_ids": "example",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's delete opportunity in the work account's shared CRM. This cannot be undone.",
-            "opportunity_ids: example"
+            "opportunity_ids: example",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_opportunity",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_opportunity",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_opportunity\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_opportunity\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1511,17 +1613,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_person",
-            "person_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "update_person",
+              "person_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_person\",\"person_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_person\",\"person_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1531,28 +1637,34 @@
         "answer": {
           "output": {
             "account": "work",
-            "person_ids": "example"
+            "person_ids": "example",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's delete person in the work account's shared CRM. This cannot be undone.",
-            "person_ids: example"
+            "person_ids: example",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_person",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_person",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_person\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_person\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1563,29 +1675,35 @@
           "output": {
             "account": "work",
             "primary_person_id": 1,
-            "duplicate_person_id": 1
+            "duplicate_person_id": 1,
+            "confirm": true
           },
           "changes": [
             "Run Affinity's merge persons in the work account's shared CRM. This cannot be undone.",
             "primary_person_id: 1",
-            "duplicate_person_id: 1"
+            "duplicate_person_id: 1",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "merge_persons",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "merge_persons",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"merge_persons\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"merge_persons\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1606,17 +1724,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_reminder",
-            "reminder_id": 1
+            "output": {
+              "id": 5001,
+              "tool": "update_reminder",
+              "reminder_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_reminder\",\"reminder_id\":1}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_reminder\",\"reminder_id\":1}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1637,17 +1759,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_reminder",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_reminder",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_reminder\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_reminder\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1676,16 +1802,20 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "url": "https://api.affinity.co/files/example",
-            "token": "<redacted:secret>"
+            "output": {
+              "url": "https://api.affinity.co/files/example",
+              "token": "<redacted:secret>"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"url\":\"https://api.affinity.co/files/example\",\"token\":\"upload-example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"url\":\"https://api.affinity.co/files/example\",\"token\":\"upload-example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1706,16 +1836,20 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "url": "https://api.affinity.co/files/example",
-            "expiresAt": "2026-12-01T00:00:00Z"
+            "output": {
+              "url": "https://api.affinity.co/files/example",
+              "expiresAt": "2026-12-01T00:00:00Z"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"url\":\"https://api.affinity.co/files/example\",\"expiresAt\":\"2026-12-01T00:00:00Z\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"url\":\"https://api.affinity.co/files/example\",\"expiresAt\":\"2026-12-01T00:00:00Z\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1736,17 +1870,21 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "update_field",
-            "field_id": "example"
+            "output": {
+              "id": 5001,
+              "tool": "update_field",
+              "field_id": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_field\",\"field_id\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"update_field\",\"field_id\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1756,28 +1894,35 @@
         "answer": {
           "output": {
             "account": "work",
-            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
+            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's apply suggested field updates in the work account's shared CRM. A later write can change it back.",
-            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111"
+            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "apply_suggested_field_updates",
-            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
+            "output": {
+              "id": 5001,
+              "tool": "apply_suggested_field_updates",
+              "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+              "confirm": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"apply_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"apply_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1787,28 +1932,35 @@
         "answer": {
           "output": {
             "account": "work",
-            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
+            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's dismiss suggested field updates in the work account's shared CRM. A later write can change it back.",
-            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111"
+            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "dismiss_suggested_field_updates",
-            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
+            "output": {
+              "id": 5001,
+              "tool": "dismiss_suggested_field_updates",
+              "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+              "confirm": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"dismiss_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"dismiss_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1833,19 +1985,23 @@
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "suggest_field_updates",
-            "note_id": 1,
-            "meeting_id": 1,
-            "note_url": "example"
+            "output": {
+              "id": 5001,
+              "tool": "suggest_field_updates",
+              "note_id": 1,
+              "meeting_id": 1,
+              "note_url": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"suggest_field_updates\",\"note_id\":1,\"meeting_id\":1,\"note_url\":\"example\"}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"suggest_field_updates\",\"note_id\":1,\"meeting_id\":1,\"note_url\":\"example\"}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     },
@@ -1855,28 +2011,34 @@
         "answer": {
           "output": {
             "account": "work",
-            "field_id": "field-1"
+            "field_id": "field-1",
+            "confirm": true
           },
           "changes": [
             "Run Affinity's delete field in the work account's shared CRM. This cannot be undone.",
-            "field_id: field-1"
+            "field_id: field-1",
+            "confirm: true"
           ],
           "trust": "untrusted"
         }
       },
       "commit": {
         "answer": {
+          "account": "work",
           "output": {
-            "id": 5001,
-            "tool": "delete_field",
-            "deleted": true
+            "output": {
+              "id": 5001,
+              "tool": "delete_field",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_field\",\"deleted\":true}"
+              }
+            ]
           },
-          "content": [
-            {
-              "type": "text",
-              "text": "{\"id\":5001,\"tool\":\"delete_field\",\"deleted\":true}"
-            }
-          ]
+          "trust": "untrusted"
         }
       }
     }

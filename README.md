@@ -350,7 +350,8 @@ npm run check
 
 `npm run check` runs the whole gate: lint, typecheck, bundle and the committed-dist freshness check, the unit tests,
 conformance, docs drift and the pack check. CI calls the organisation's reusable plugin workflow, which runs the same
-gate and builds this site with `mkdocs build --strict`; the pack check is its own job, and the `ci` job needs both.
+gate and builds this site with `mkdocs build --strict`; the pack, docs and brand checks are their own jobs, and the
+`ci` job needs all four.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order for a new capability and the
 release steps.
 

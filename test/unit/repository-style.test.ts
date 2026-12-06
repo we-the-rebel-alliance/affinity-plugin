@@ -21,7 +21,10 @@ const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
 /** The standard's legacy words, in prose: a fenced block, a comment and inline code are removed first. */
 const APP = ["Jel", "ly"].join("")
 const LEGACY: readonly { readonly what: string; readonly pattern: RegExp }[] = [
-  { what: "an old repository path", pattern: /(?<!@)\bjoe-broadhead\/(?:opencode-[a-z0-9-]+|messaging|heyjelly-deploy|[a-z0-9-]+-plugin)\b/ },
+  {
+    what: "an old repository path",
+    pattern: new RegExp(`(?<!@)\\bjoe-broadhead/(?:opencode-[a-z0-9-]+|messaging|hey${APP.toLowerCase()}-deploy|[a-z0-9-]+-plugin)\\b`)
+  },
   { what: "an old package name", pattern: /(?<![\w/@])opencode-mem(?:ory)?\b/ },
   { what: "a package name outside code", pattern: /@joe-broadhead\/[a-z0-9-]+/ },
   { what: "the app's old name", pattern: new RegExp(`\\bhey[\\s-]*${APP}\\b`, "i") },
@@ -286,6 +289,7 @@ describe("the reusable workflows", () => {
     expect(brand?.["runs-on"]).toBe("boxd-public")
     expect(brand?.steps?.map((step) => step.run).filter((run) => run !== undefined)).toEqual(["bash scripts/brand-guard --self-test", "bash scripts/brand-guard"])
     expect(exists("scripts/brand-guard")).toBe(true)
+    expect(exists("scripts/brand-allowlist.json")).toBe(true)
   })
 
   test("docs publishes the built site to Pages with every action pinned, on a push to master", () => {
@@ -373,7 +377,8 @@ describe("the standard's links", () => {
 describe("the product names", () => {
   /** The words a standalone repository never carries, assembled so this test does not carry them either. */
   const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
-  const BRAND = new RegExp(`(^|[^a-z0-9])(?:${BRANDS.join("|")})s?([^a-z0-9]|$)`, "i")
+  const [first, second, compact] = BRANDS
+  const BRAND = new RegExp(`(?:${first}|${second})|(^|[^a-z0-9])${compact}s?([^a-z0-9]|$)`, "i")
   const SKIP = new Set([".git", "node_modules", ".venv", "site", "coverage", ".pack-test", "release", "dist"])
   const BINARY = /\.(?:png|woff2|tgz)$/
 
@@ -390,7 +395,7 @@ describe("the product names", () => {
   }
 
   test("appear nowhere in the source, docs, skills, tests, scripts or changelog", () => {
-    const hits = textFiles(".").filter((path) => BRAND.test(read(path)))
+    const hits = textFiles(".").filter((path) => BRAND.test(path) || BRAND.test(read(path)))
     expect(hits).toEqual([])
   })
 })
