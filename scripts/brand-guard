@@ -2,12 +2,13 @@
 # The repository's brand guard (Principle 4.5, principles#169).
 #
 # This plugin is a standalone repository: its prose, source, tests, skills, scripts and changelog name no product of
-# ours. The guard reads every tracked file and every file not yet added, except the built `dist/` bundle. The bundle
-# carries the contract's exported default sign-in brand until a later contract release removes it; that one occurrence
-# is the wave's listed waiting item, not an exception here. The organisation's repository check still reads it.
+# ours. The guard reads every tracked file and every file not yet added, and it reads the path as well as the bytes. It
+# leaves out the built `dist/` bundle: that carries the contract's exported default sign-in brand until a later
+# contract release removes it, and the organisation's repository check records that one waiting item.
 #
 #   scripts/brand-guard              check the tree
-#   scripts/brand-guard --self-test  prove the check fails on a planted name, then remove the plant
+#   scripts/brand-guard --self-test  prove the check catches mixed case, an underscored name, a NUL byte and a path,
+#                                    and leaves a benign word such as `prune` alone
 #
 # The names are assembled from fragments, so this file carries no banned name itself.
 
@@ -17,7 +18,9 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 v1="jel""ly"
 brand="to""qan"
 compact="ru""ne"
-pattern="(^|[^[:alnum:]_])(${v1}|${brand}|${compact}s?)([^[:alnum:]_]|$)"
+# An edge is any byte that is not a letter or a digit, so an underscored spelling matches too. `grep -i` holds the
+# case, and `grep -a` reads a file with a NUL byte instead of skipping it.
+pattern="(^|[^[:alnum:]])(${v1}|${brand}|${compact}s?)([^[:alnum:]]|$)"
 
 # Every tracked file and every file not yet added, except the built bundle and development directories.
 files() {
@@ -30,12 +33,25 @@ files() {
     done
 }
 
+# One file's path and bytes. It answers 0 when the file carries a name and 1 when it is clean.
+scan_one() {
+  local file="$1"
+  if printf '%s\n' "$file" | grep -Eiq -- "$pattern"; then
+    printf 'path: %s\n' "$file"
+    return 0
+  fi
+  if [[ -f "$repo_root/$file" ]] && grep -a -n -i -E -- "$pattern" "$repo_root/$file"; then
+    return 0
+  fi
+  return 1
+}
+
 # Every hit, one file and line each. It answers 0 when the tree is clean and 1 when a name is found.
 scan() {
   local file
   local found=0
   while IFS= read -r -d '' file; do
-    if grep -a -I -n -E -- "$pattern" "$repo_root/$file"; then
+    if scan_one "$file"; then
       found=1
     fi
   done < <(files)
@@ -43,14 +59,36 @@ scan() {
 }
 
 if [[ "${1:-}" == "--self-test" ]]; then
-  plant="$(mktemp "$repo_root/.brand-guard.XXXXXX")"
-  trap 'rm -f "$plant"' EXIT
-  printf '%s\n' "$brand" >"$plant"
-  if ! grep -a -I -n -E -- "$pattern" "$plant" >/dev/null; then
-    printf '%s\n' "brand-guard: the planted name was not found" >&2
+  plants="$(mktemp -d "$repo_root/.brand-guard.XXXXXX")"
+  trap 'rm -rf "$plants"' EXIT
+  title="Jel""ly"
+  mixed="$plants/mixed.txt"
+  underscored="$plants/underscored.txt"
+  nul="$plants/nul.bin"
+  plain="$plants/plain.txt"
+  path_plant="$plants/${brand}.txt"
+  printf '%s\n' "$title" >"$mixed"
+  printf '%s_host\n' "$brand" >"$underscored"
+  printf 'x\0%s\n' "$brand" >"$nul"
+  printf 'prune\n' >"$plain"
+  printf 'clean\n' >"$path_plant"
+
+  if scan >/dev/null 2>&1; then
+    printf '%s\n' "brand-guard: the self-test plants were not found" >&2
     exit 1
   fi
-  rm -f "$plant"
+  for file in "$mixed" "$underscored" "$nul" "$path_plant"; do
+    relative="${file#"$repo_root"/}"
+    if ! scan_one "$relative" >/dev/null 2>&1; then
+      printf 'brand-guard: the self-test did not catch %s\n' "$relative" >&2
+      exit 1
+    fi
+  done
+  if scan_one "${plain#"$repo_root"/}" >/dev/null 2>&1; then
+    printf 'brand-guard: the self-test caught the benign word prune\n' >&2
+    exit 1
+  fi
+  rm -rf "$plants"
   trap - EXIT
   printf '%s\n' "brand-guard: self-test passed"
   exit 0

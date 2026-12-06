@@ -286,7 +286,6 @@ describe("the reusable workflows", () => {
     expect(brand?.["runs-on"]).toBe("boxd-public")
     expect(brand?.steps?.map((step) => step.run).filter((run) => run !== undefined)).toEqual(["bash scripts/brand-guard --self-test", "bash scripts/brand-guard"])
     expect(exists("scripts/brand-guard")).toBe(true)
-    expect(exists("scripts/brand-allowlist.json")).toBe(true)
   })
 
   test("docs publishes the built site to Pages with every action pinned, on a push to master", () => {
@@ -374,7 +373,7 @@ describe("the standard's links", () => {
 describe("the product names", () => {
   /** The words a standalone repository never carries, assembled so this test does not carry them either. */
   const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
-  const BRAND = new RegExp(`\\b(?:${BRANDS.join("|")})\\b`, "i")
+  const BRAND = new RegExp(`(^|[^a-z0-9])(?:${BRANDS.join("|")})s?([^a-z0-9]|$)`, "i")
   const SKIP = new Set([".git", "node_modules", ".venv", "site", "coverage", ".pack-test", "release", "dist"])
   const BINARY = /\.(?:png|woff2|tgz)$/
 
