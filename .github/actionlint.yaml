@@ -1,0 +1,8 @@
+# The organisation's runner scale sets are labels actionlint cannot know. Declared here so the workflow lint accepts
+# them; it does not widen what a job may ask for.
+self-hosted-runner:
+  labels:
+    - boxd
+    - boxd-public
+    - boxd-windows
+    - boxd-deploy

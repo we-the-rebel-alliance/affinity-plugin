@@ -116,8 +116,8 @@ export interface EventsParts {
 /**
  * The page's input: the contract's own `events_list` schema, with the one selector this method adds.
  *
- * `list` chooses the source's events feed (the default) or its companies list snapshot. Everything else — `source`,
- * `cursor`, `since`, `limit`, `scope`, and the closed object — is the shared schema, spread here rather than copied.
+ * `list` chooses the source's events feed (the default) or its companies list snapshot. Everything else, `source`,
+ * `cursor`, `since`, `limit`, `scope`, and the closed object, is the shared schema, spread here rather than copied.
  */
 const INPUT = {
   ...EVENTS_LIST_INPUT_SCHEMA,

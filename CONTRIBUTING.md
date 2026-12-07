@@ -25,10 +25,11 @@ npm run check
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild, and the committed file must match (`git diff --exit-code dist/`) |
 | `npm test` | the unit tests: manifest, provider, events, probe, status, accounts, skills and refusals |
 | `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.4.1 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
+| `npx plugin-kit docs --check` | the generated README and docs sections match the manifest |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
 
 CI calls the organisation's reusable plugin workflow, which runs the same gate and builds this site with
-`mkdocs build --strict`; the pack check is its own job, and the `ci` job requires both.
+`mkdocs build --strict`; the pack, docs and brand checks are their own jobs, and the `ci` job requires all four.
 `dist/index.js` is committed, because OpenCode installs the package as it is: CI rebundles it, fails when the committed
 file differs, then packs the tarball and runs `plugin-kit check`.
 
@@ -48,7 +49,8 @@ pull request says what changed and why, the contract section it implements, the 
 
 A new method, source or option starts in `package.json` `capabilities`, then its handler in `src/handlers/`, then its
 tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability has tests, including its negative
-cases. Affinity's pass-through tools are classified in `methods` and never proxied by code here.
+cases. Affinity's read tools are pass-through rows in `methods`; every write-capable tool also declares an action,
+whose preview and commit handlers live in `src/handlers/actions.ts`.
 
 ## Fixtures
 

@@ -92,7 +92,7 @@ describe("the manifest", () => {
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
     expect(manifest.plugin.host).toEqual({ opencode: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toBe("0.0.5")
+    expect(pkg.version).toBe("0.0.0")
   })
 
   test("keeps the namespace line within the fixed budget", () => {
@@ -135,22 +135,81 @@ describe("the manifest", () => {
     }
   })
 
-  test("has 106 rows: 3 own and 103 pass-through, by class", () => {
-    expect(Object.keys(manifest.methods)).toHaveLength(106)
+  test("has 176 rows: 3 reads, 70 action wrappers and 103 pass-through tools", () => {
+    expect(Object.keys(manifest.methods)).toHaveLength(176)
     const counts: Record<string, number> = {}
     for (const [method, item] of Object.entries(manifest.methods)) {
       if (!method.startsWith("mcp:")) continue
       counts[item.class] = (counts[item.class] ?? 0) + 1
     }
     expect(counts).toEqual({ read: 68, write: 22, send: 1, share: 1, delete: 10, export: 1 })
+    expect(Object.keys(manifest.methods).filter((method) => method.startsWith("preview_") || method.startsWith("commit_"))).toHaveLength(70)
     expect(manifest.methods["status"]).toEqual({ class: "read", accounts: "none" })
     expect(manifest.methods["events_list"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user", "get_meetings", "search_all_companies"] })
     expect(manifest.methods["probe"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user"] })
   })
 
-  test("carries no plans, commits, effect, agent or pinned key", () => {
+  test("declares one working preview-and-commit action for each write-capable tool", () => {
+    const nonRead = recorded.filter((tool) => !tool.annotations.readOnlyHint)
+    const effect = (tool: string): string => {
+      const cls = classOf(tool, false)
+      if (cls === "send" || cls === "share") return "notify"
+      if (cls === "delete" || cls === "export") return "irreversible"
+      return "local"
+    }
+    expect(manifest.actions).toHaveLength(35)
+    expect(manifest.actions.map((action) => action.id)).toEqual(nonRead.map((tool) => `affinity.${tool.name.replaceAll("_", "-")}`))
+    for (const tool of nonRead) {
+      const action = manifest.actions.find((item) => item.id === `affinity.${tool.name.replaceAll("_", "-")}`)
+      expect(action, tool.name).toBeDefined()
+      if (action === undefined) continue
+      expect(action.effect, tool.name).toBe(effect(tool.name))
+      const base = tool.name.replace(/_token$/, "")
+      expect(action.preview, tool.name).toBe(`preview_${base}`)
+      expect(action.commit, tool.name).toBe(`commit_${base}`)
+      expect(manifest.methods[action.preview]).toMatchObject({ class: "read", plans: true, accounts: "optional", operations: [tool.name] })
+      expect(manifest.methods[action.commit]).toMatchObject({ class: classOf(tool.name, false), accounts: "optional", commits: action.preview, operations: [tool.name] })
+    }
+  })
+
+  test("gives every action input property a title, at every depth", () => {
+    const untitled = (schema: unknown, path = ""): string[] => {
+      if (Array.isArray(schema)) return schema.flatMap((value, index) => untitled(value, `${path}[${index}].`))
+      if (schema === null || typeof schema !== "object") return []
+      const record = schema as Record<string, unknown>
+      const found: string[] = []
+      const properties = record["properties"]
+      if (properties !== null && typeof properties === "object" && !Array.isArray(properties)) {
+        for (const [name, child] of Object.entries(properties)) {
+          if (
+            child === null ||
+            typeof child !== "object" ||
+            Array.isArray(child) ||
+            typeof (child as { title?: unknown }).title !== "string" ||
+            ((child as { title: string }).title ?? "").trim() === ""
+          ) {
+            found.push(`${path}properties.${name}`)
+          }
+          found.push(...untitled(child, `${path}properties.${name}.`))
+        }
+      }
+      for (const key of ["items", "anyOf", "oneOf", "allOf", "additionalProperties"]) {
+        if (record[key] !== undefined && record[key] !== false) found.push(...untitled(record[key], `${path}${key}.`))
+      }
+      return found
+    }
+    for (const action of manifest.actions) expect(untitled(action.input), action.id).toEqual([])
+  })
+
+  test("keeps every own method free of an agent or pinned shortcut and every pass-through row a vendor operation", () => {
     for (const [method, item] of Object.entries(manifest.methods)) {
-      for (const key of ["plans", "commits", "effect", "agent", "pinned"]) expect(item, `${method}.${key}`).not.toHaveProperty(key)
+      expect(item, `${method}.agent`).not.toHaveProperty("agent")
+      expect(item, `${method}.pinned`).not.toHaveProperty("pinned")
+      if (!method.startsWith("mcp:")) continue
+      expect(item.effect, `${method}.effect`).toBeUndefined()
+      expect(item.plans, `${method}.plans`).toBeUndefined()
+      expect(item.commits, `${method}.commits`).toBeUndefined()
+      expect(item.operations, method).toEqual([method.slice("mcp:".length)])
     }
   })
 
@@ -188,8 +247,7 @@ describe("the manifest", () => {
     })
   })
 
-  test("writes nothing as an action: every change is a pass-through vendor tool", () => {
-    expect(manifest.actions).toEqual([])
+  test("declares no bus event: the plugin makes no write of its own", () => {
     expect(manifest.events).toEqual({})
   })
 })

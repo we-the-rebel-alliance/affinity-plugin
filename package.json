@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/affinity-plugin",
-  "version": "0.0.5",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "description": "Affinity CRM for OpenCode: the firm's companies, people, deals, notes and meetings through its MCP tools",
@@ -874,6 +874,566 @@
         "operations": [
           "delete_field"
         ]
+      },
+      "preview_create_company": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_company"
+        ],
+        "plans": true
+      },
+      "commit_create_company": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_company"
+        ],
+        "commits": "preview_create_company"
+      },
+      "preview_send_feedback": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "send_feedback"
+        ],
+        "plans": true
+      },
+      "commit_send_feedback": {
+        "class": "send",
+        "accounts": "optional",
+        "operations": [
+          "send_feedback"
+        ],
+        "commits": "preview_send_feedback"
+      },
+      "preview_create_field": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_field"
+        ],
+        "plans": true
+      },
+      "commit_create_field": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_field"
+        ],
+        "commits": "preview_create_field"
+      },
+      "preview_create_list_field_dropdown_option": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_list_field_dropdown_option"
+        ],
+        "plans": true
+      },
+      "commit_create_list_field_dropdown_option": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_list_field_dropdown_option"
+        ],
+        "commits": "preview_create_list_field_dropdown_option"
+      },
+      "preview_create_interaction": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_interaction"
+        ],
+        "plans": true
+      },
+      "commit_create_interaction": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_interaction"
+        ],
+        "commits": "preview_create_interaction"
+      },
+      "preview_create_list": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_list"
+        ],
+        "plans": true
+      },
+      "commit_create_list": {
+        "class": "share",
+        "accounts": "optional",
+        "operations": [
+          "create_list"
+        ],
+        "commits": "preview_create_list"
+      },
+      "preview_create_list_entry": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_list_entry"
+        ],
+        "plans": true
+      },
+      "commit_create_list_entry": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_list_entry"
+        ],
+        "commits": "preview_create_list_entry"
+      },
+      "preview_create_note": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_note"
+        ],
+        "plans": true
+      },
+      "commit_create_note": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_note"
+        ],
+        "commits": "preview_create_note"
+      },
+      "preview_create_opportunity": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_opportunity"
+        ],
+        "plans": true
+      },
+      "commit_create_opportunity": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_opportunity"
+        ],
+        "commits": "preview_create_opportunity"
+      },
+      "preview_create_person": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_person"
+        ],
+        "plans": true
+      },
+      "commit_create_person": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_person"
+        ],
+        "commits": "preview_create_person"
+      },
+      "preview_create_reminder": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "create_reminder"
+        ],
+        "plans": true
+      },
+      "commit_create_reminder": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "create_reminder"
+        ],
+        "commits": "preview_create_reminder"
+      },
+      "preview_update_company": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_company"
+        ],
+        "plans": true
+      },
+      "commit_update_company": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_company"
+        ],
+        "commits": "preview_update_company"
+      },
+      "preview_delete_company": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_company"
+        ],
+        "plans": true
+      },
+      "commit_delete_company": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_company"
+        ],
+        "commits": "preview_delete_company"
+      },
+      "preview_merge_companies": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "merge_companies"
+        ],
+        "plans": true
+      },
+      "commit_merge_companies": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "merge_companies"
+        ],
+        "commits": "preview_merge_companies"
+      },
+      "preview_update_list_field_dropdown_option": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_list_field_dropdown_option"
+        ],
+        "plans": true
+      },
+      "commit_update_list_field_dropdown_option": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_list_field_dropdown_option"
+        ],
+        "commits": "preview_update_list_field_dropdown_option"
+      },
+      "preview_delete_list_field_dropdown_option": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_list_field_dropdown_option"
+        ],
+        "plans": true
+      },
+      "commit_delete_list_field_dropdown_option": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_list_field_dropdown_option"
+        ],
+        "commits": "preview_delete_list_field_dropdown_option"
+      },
+      "preview_delete_list_entries": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_list_entries"
+        ],
+        "plans": true
+      },
+      "commit_delete_list_entries": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_list_entries"
+        ],
+        "commits": "preview_delete_list_entries"
+      },
+      "preview_upsert_entity_field_values": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "upsert_entity_field_values"
+        ],
+        "plans": true
+      },
+      "commit_upsert_entity_field_values": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "upsert_entity_field_values"
+        ],
+        "commits": "preview_upsert_entity_field_values"
+      },
+      "preview_upsert_list_entry_field_values": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "upsert_list_entry_field_values"
+        ],
+        "plans": true
+      },
+      "commit_upsert_list_entry_field_values": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "upsert_list_entry_field_values"
+        ],
+        "commits": "preview_upsert_list_entry_field_values"
+      },
+      "preview_update_note": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_note"
+        ],
+        "plans": true
+      },
+      "commit_update_note": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_note"
+        ],
+        "commits": "preview_update_note"
+      },
+      "preview_delete_note": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_note"
+        ],
+        "plans": true
+      },
+      "commit_delete_note": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_note"
+        ],
+        "commits": "preview_delete_note"
+      },
+      "preview_update_opportunity": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_opportunity"
+        ],
+        "plans": true
+      },
+      "commit_update_opportunity": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_opportunity"
+        ],
+        "commits": "preview_update_opportunity"
+      },
+      "preview_delete_opportunity": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_opportunity"
+        ],
+        "plans": true
+      },
+      "commit_delete_opportunity": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_opportunity"
+        ],
+        "commits": "preview_delete_opportunity"
+      },
+      "preview_update_person": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_person"
+        ],
+        "plans": true
+      },
+      "commit_update_person": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_person"
+        ],
+        "commits": "preview_update_person"
+      },
+      "preview_delete_person": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_person"
+        ],
+        "plans": true
+      },
+      "commit_delete_person": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_person"
+        ],
+        "commits": "preview_delete_person"
+      },
+      "preview_merge_persons": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "merge_persons"
+        ],
+        "plans": true
+      },
+      "commit_merge_persons": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "merge_persons"
+        ],
+        "commits": "preview_merge_persons"
+      },
+      "preview_update_reminder": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_reminder"
+        ],
+        "plans": true
+      },
+      "commit_update_reminder": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_reminder"
+        ],
+        "commits": "preview_update_reminder"
+      },
+      "preview_delete_reminder": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_reminder"
+        ],
+        "plans": true
+      },
+      "commit_delete_reminder": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_reminder"
+        ],
+        "commits": "preview_delete_reminder"
+      },
+      "preview_issue_entity_files_upload": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "issue_entity_files_upload_token"
+        ],
+        "plans": true
+      },
+      "commit_issue_entity_files_upload": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "issue_entity_files_upload_token"
+        ],
+        "commits": "preview_issue_entity_files_upload"
+      },
+      "preview_issue_entity_files_download": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "issue_entity_files_download_token"
+        ],
+        "plans": true
+      },
+      "commit_issue_entity_files_download": {
+        "class": "export",
+        "accounts": "optional",
+        "operations": [
+          "issue_entity_files_download_token"
+        ],
+        "commits": "preview_issue_entity_files_download"
+      },
+      "preview_update_field": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "update_field"
+        ],
+        "plans": true
+      },
+      "commit_update_field": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "update_field"
+        ],
+        "commits": "preview_update_field"
+      },
+      "preview_apply_suggested_field_updates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "apply_suggested_field_updates"
+        ],
+        "plans": true
+      },
+      "commit_apply_suggested_field_updates": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "apply_suggested_field_updates"
+        ],
+        "commits": "preview_apply_suggested_field_updates"
+      },
+      "preview_dismiss_suggested_field_updates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "dismiss_suggested_field_updates"
+        ],
+        "plans": true
+      },
+      "commit_dismiss_suggested_field_updates": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "dismiss_suggested_field_updates"
+        ],
+        "commits": "preview_dismiss_suggested_field_updates"
+      },
+      "preview_suggest_field_updates": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "suggest_field_updates"
+        ],
+        "plans": true
+      },
+      "commit_suggest_field_updates": {
+        "class": "write",
+        "accounts": "optional",
+        "operations": [
+          "suggest_field_updates"
+        ],
+        "commits": "preview_suggest_field_updates"
+      },
+      "preview_delete_field": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "delete_field"
+        ],
+        "plans": true
+      },
+      "commit_delete_field": {
+        "class": "delete",
+        "accounts": "optional",
+        "operations": [
+          "delete_field"
+        ],
+        "commits": "preview_delete_field"
       }
     },
     "sources": [
@@ -941,7 +1501,1913 @@
         "maxBytes": 65536
       }
     ],
-    "actions": [],
+    "actions": [
+      {
+        "id": "affinity.create-company",
+        "effect": "local",
+        "preview": "preview_create_company",
+        "commit": "commit_create_company",
+        "input": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name"
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            },
+            "person_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "Create Company arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Company answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.send-feedback",
+        "effect": "notify",
+        "preview": "preview_send_feedback",
+        "commit": "commit_send_feedback",
+        "input": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "string",
+              "title": "Subject"
+            },
+            "body": {
+              "type": "string",
+              "title": "Body"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "subject",
+            "body"
+          ],
+          "title": "Send Feedback arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Send Feedback answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-field",
+        "effect": "local",
+        "preview": "preview_create_field",
+        "commit": "commit_create_field",
+        "input": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name"
+            },
+            "value_type": {
+              "title": "Value Type"
+            },
+            "entity_type": {
+              "title": "Entity Type"
+            },
+            "list_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "List Id"
+            },
+            "allows_multiple": {
+              "type": "boolean",
+              "title": "Allows Multiple"
+            },
+            "is_required": {
+              "type": "boolean",
+              "title": "Is Required"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "name",
+            "value_type",
+            "entity_type"
+          ],
+          "title": "Create Field arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Field answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-list-field-dropdown-option",
+        "effect": "local",
+        "preview": "preview_create_list_field_dropdown_option",
+        "commit": "commit_create_list_field_dropdown_option",
+        "input": {
+          "type": "object",
+          "properties": {
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "field_id": {
+              "title": "Field Id"
+            },
+            "option_type": {
+              "title": "Option Type"
+            },
+            "text": {
+              "type": "string",
+              "title": "Text"
+            },
+            "rank": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rank"
+            },
+            "color": {
+              "title": "Color"
+            },
+            "status_category": {
+              "title": "Status Category"
+            },
+            "win_rate": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Win Rate"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "list_id",
+            "field_id",
+            "option_type",
+            "text"
+          ],
+          "title": "Create List Field Dropdown Option arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create List Field Dropdown Option answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-interaction",
+        "effect": "local",
+        "preview": "preview_create_interaction",
+        "commit": "commit_create_interaction",
+        "input": {
+          "type": "object",
+          "properties": {
+            "interaction_type": {
+              "title": "Interaction Type"
+            },
+            "date": {
+              "type": "string",
+              "title": "Date"
+            },
+            "person_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "title": "Person Ids"
+            },
+            "content": {
+              "type": "string",
+              "title": "Content"
+            },
+            "direction": {
+              "title": "Direction"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "interaction_type",
+            "date",
+            "person_ids",
+            "content"
+          ],
+          "title": "Create Interaction arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Interaction answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-list",
+        "effect": "notify",
+        "preview": "preview_create_list",
+        "commit": "commit_create_list",
+        "input": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name"
+            },
+            "entity_type": {
+              "title": "Entity Type"
+            },
+            "is_public": {
+              "type": "boolean",
+              "title": "Is Public"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "name",
+            "entity_type"
+          ],
+          "title": "Create List arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create List answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-list-entry",
+        "effect": "local",
+        "preview": "preview_create_list_entry",
+        "commit": "commit_create_list_entry",
+        "input": {
+          "type": "object",
+          "properties": {
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "entity_id": {
+              "type": "integer",
+              "title": "Entity Id"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "list_id",
+            "entity_id"
+          ],
+          "title": "Create List Entry arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create List Entry answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-note",
+        "effect": "local",
+        "preview": "preview_create_note",
+        "commit": "commit_create_note",
+        "input": {
+          "type": "object",
+          "properties": {
+            "note_type": {
+              "title": "Note Type"
+            },
+            "content": {
+              "type": "string",
+              "title": "Content"
+            },
+            "person_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Ids"
+            },
+            "company_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Ids"
+            },
+            "opportunity_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Opportunity Ids"
+            },
+            "meeting_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Meeting Id"
+            },
+            "parent_note_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent Note Id"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "note_type",
+            "content"
+          ],
+          "title": "Create Note arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Note answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-opportunity",
+        "effect": "local",
+        "preview": "preview_create_opportunity",
+        "commit": "commit_create_opportunity",
+        "input": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Name"
+            },
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "company_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Ids"
+            },
+            "person_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "name",
+            "list_id"
+          ],
+          "title": "Create Opportunity arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Opportunity answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-person",
+        "effect": "local",
+        "preview": "preview_create_person",
+        "commit": "commit_create_person",
+        "input": {
+          "type": "object",
+          "properties": {
+            "first_name": {
+              "type": "string",
+              "title": "First Name"
+            },
+            "last_name": {
+              "type": "string",
+              "title": "Last Name"
+            },
+            "emails": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Emails"
+            },
+            "company_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "first_name",
+            "last_name",
+            "emails"
+          ],
+          "title": "Create Person arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Person answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.create-reminder",
+        "effect": "local",
+        "preview": "preview_create_reminder",
+        "commit": "commit_create_reminder",
+        "input": {
+          "type": "object",
+          "properties": {
+            "owner_id": {
+              "type": "integer",
+              "title": "Owner Id"
+            },
+            "reminder_type": {
+              "title": "Reminder Type"
+            },
+            "entity_id": {
+              "type": "integer",
+              "title": "Entity Id"
+            },
+            "entity_type": {
+              "title": "Entity Type"
+            },
+            "content": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Content"
+            },
+            "due_date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Date"
+            },
+            "reset_type": {
+              "title": "Reset Type"
+            },
+            "reminder_days": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reminder Days"
+            },
+            "is_completed": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Completed"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "owner_id",
+            "reminder_type",
+            "entity_id",
+            "entity_type"
+          ],
+          "title": "Create Reminder arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Create Reminder answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-company",
+        "effect": "local",
+        "preview": "preview_update_company",
+        "commit": "commit_update_company",
+        "input": {
+          "type": "object",
+          "properties": {
+            "company_id": {
+              "type": "integer",
+              "title": "Company Id"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            },
+            "domain": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            },
+            "person_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "company_id"
+          ],
+          "title": "Update Company arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Update Company answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-company",
+        "effect": "irreversible",
+        "preview": "preview_delete_company",
+        "commit": "commit_delete_company",
+        "input": {
+          "type": "object",
+          "properties": {
+            "company_ids": {
+              "title": "Company Ids"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "company_ids"
+          ],
+          "title": "Delete Company arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete Company answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.merge-companies",
+        "effect": "irreversible",
+        "preview": "preview_merge_companies",
+        "commit": "commit_merge_companies",
+        "input": {
+          "type": "object",
+          "properties": {
+            "primary_company_id": {
+              "type": "integer",
+              "title": "Primary Company Id"
+            },
+            "duplicate_company_id": {
+              "type": "integer",
+              "title": "Duplicate Company Id"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "primary_company_id",
+            "duplicate_company_id"
+          ],
+          "title": "Merge Companies arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Merge Companies answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-list-field-dropdown-option",
+        "effect": "local",
+        "preview": "preview_update_list_field_dropdown_option",
+        "commit": "commit_update_list_field_dropdown_option",
+        "input": {
+          "type": "object",
+          "properties": {
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "field_id": {
+              "title": "Field Id"
+            },
+            "dropdown_option_id": {
+              "type": "integer",
+              "title": "Dropdown Option Id"
+            },
+            "text": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Text"
+            },
+            "rank": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rank"
+            },
+            "color": {
+              "title": "Color"
+            },
+            "status_category": {
+              "title": "Status Category"
+            },
+            "win_rate": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Win Rate"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "list_id",
+            "field_id",
+            "dropdown_option_id"
+          ],
+          "title": "Update List Field Dropdown Option arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Update List Field Dropdown Option answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-list-field-dropdown-option",
+        "effect": "irreversible",
+        "preview": "preview_delete_list_field_dropdown_option",
+        "commit": "commit_delete_list_field_dropdown_option",
+        "input": {
+          "type": "object",
+          "properties": {
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "field_id": {
+              "title": "Field Id"
+            },
+            "dropdown_option_id": {
+              "type": "integer",
+              "title": "Dropdown Option Id"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "list_id",
+            "field_id",
+            "dropdown_option_id"
+          ],
+          "title": "Delete List Field Dropdown Option arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete List Field Dropdown Option answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-list-entries",
+        "effect": "irreversible",
+        "preview": "preview_delete_list_entries",
+        "commit": "commit_delete_list_entries",
+        "input": {
+          "type": "object",
+          "properties": {
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "list_entry_ids": {
+              "title": "List Entry Ids"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "list_id",
+            "list_entry_ids"
+          ],
+          "title": "Delete List Entries arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete List Entries answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.upsert-entity-field-values",
+        "effect": "local",
+        "preview": "preview_upsert_entity_field_values",
+        "commit": "commit_upsert_entity_field_values",
+        "input": {
+          "type": "object",
+          "properties": {
+            "entity_type": {
+              "title": "Entity Type"
+            },
+            "entity_id": {
+              "type": "integer",
+              "title": "Entity Id"
+            },
+            "upserts": {
+              "title": "Upserts"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "entity_type",
+            "entity_id",
+            "upserts"
+          ],
+          "title": "Upsert Entity Field Values arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Upsert Entity Field Values answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.upsert-list-entry-field-values",
+        "effect": "local",
+        "preview": "preview_upsert_list_entry_field_values",
+        "commit": "commit_upsert_list_entry_field_values",
+        "input": {
+          "type": "object",
+          "properties": {
+            "list_id": {
+              "type": "integer",
+              "title": "List Id"
+            },
+            "list_entry_id": {
+              "type": "integer",
+              "title": "List Entry Id"
+            },
+            "upserts": {
+              "title": "Upserts"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "list_id",
+            "list_entry_id",
+            "upserts"
+          ],
+          "title": "Upsert List Entry Field Values arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Upsert List Entry Field Values answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-note",
+        "effect": "local",
+        "preview": "preview_update_note",
+        "commit": "commit_update_note",
+        "input": {
+          "type": "object",
+          "properties": {
+            "note_id": {
+              "type": "integer",
+              "title": "Note Id"
+            },
+            "content": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Content"
+            },
+            "person_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Ids"
+            },
+            "company_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Ids"
+            },
+            "opportunity_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Opportunity Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "note_id"
+          ],
+          "title": "Update Note arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Update Note answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-note",
+        "effect": "irreversible",
+        "preview": "preview_delete_note",
+        "commit": "commit_delete_note",
+        "input": {
+          "type": "object",
+          "properties": {
+            "note_ids": {
+              "title": "Note Ids"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "note_ids"
+          ],
+          "title": "Delete Note arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete Note answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-opportunity",
+        "effect": "local",
+        "preview": "preview_update_opportunity",
+        "commit": "commit_update_opportunity",
+        "input": {
+          "type": "object",
+          "properties": {
+            "opportunity_id": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            },
+            "company_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Ids"
+            },
+            "person_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "opportunity_id"
+          ],
+          "title": "Update Opportunity arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Update Opportunity answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-opportunity",
+        "effect": "irreversible",
+        "preview": "preview_delete_opportunity",
+        "commit": "commit_delete_opportunity",
+        "input": {
+          "type": "object",
+          "properties": {
+            "opportunity_ids": {
+              "title": "Opportunity Ids"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "opportunity_ids"
+          ],
+          "title": "Delete Opportunity arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete Opportunity answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-person",
+        "effect": "local",
+        "preview": "preview_update_person",
+        "commit": "commit_update_person",
+        "input": {
+          "type": "object",
+          "properties": {
+            "person_id": {
+              "type": "integer",
+              "title": "Person Id"
+            },
+            "first_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "First Name"
+            },
+            "last_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Name"
+            },
+            "emails": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Emails"
+            },
+            "company_ids": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Ids"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "person_id"
+          ],
+          "title": "Update Person arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Update Person answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-person",
+        "effect": "irreversible",
+        "preview": "preview_delete_person",
+        "commit": "commit_delete_person",
+        "input": {
+          "type": "object",
+          "properties": {
+            "person_ids": {
+              "title": "Person Ids"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "person_ids"
+          ],
+          "title": "Delete Person arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete Person answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.merge-persons",
+        "effect": "irreversible",
+        "preview": "preview_merge_persons",
+        "commit": "commit_merge_persons",
+        "input": {
+          "type": "object",
+          "properties": {
+            "primary_person_id": {
+              "type": "integer",
+              "title": "Primary Person Id"
+            },
+            "duplicate_person_id": {
+              "type": "integer",
+              "title": "Duplicate Person Id"
+            },
+            "confirm": {
+              "type": "boolean",
+              "title": "Confirm"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "primary_person_id",
+            "duplicate_person_id"
+          ],
+          "title": "Merge Persons arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Merge Persons answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-reminder",
+        "effect": "local",
+        "preview": "preview_update_reminder",
+        "commit": "commit_update_reminder",
+        "input": {
+          "type": "object",
+          "properties": {
+            "reminder_id": {
+              "type": "integer",
+              "title": "Reminder Id"
+            },
+            "owner_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            },
+            "reminder_type": {
+              "title": "Reminder Type"
+            },
+            "content": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Content"
+            },
+            "due_date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Date"
+            },
+            "reset_type": {
+              "title": "Reset Type"
+            },
+            "reminder_days": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reminder Days"
+            },
+            "is_completed": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Completed"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "reminder_id"
+          ],
+          "title": "Update Reminder arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Update Reminder answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-reminder",
+        "effect": "irreversible",
+        "preview": "preview_delete_reminder",
+        "commit": "commit_delete_reminder",
+        "input": {
+          "type": "object",
+          "properties": {
+            "reminder_id": {
+              "type": "integer",
+              "title": "Reminder Id"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "reminder_id"
+          ],
+          "title": "Delete Reminder arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete Reminder answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.issue-entity-files-upload-token",
+        "effect": "local",
+        "preview": "preview_issue_entity_files_upload",
+        "commit": "commit_issue_entity_files_upload",
+        "input": {
+          "type": "object",
+          "properties": {
+            "entity_id": {
+              "type": "integer",
+              "title": "Entity Id"
+            },
+            "entity_type": {
+              "title": "Entity Type"
+            },
+            "filename": {
+              "type": "string",
+              "title": "Filename"
+            },
+            "filesize": {
+              "type": "integer",
+              "title": "Filesize"
+            },
+            "content_type": {
+              "type": "string",
+              "title": "Content Type"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "entity_id",
+            "entity_type",
+            "filename",
+            "filesize",
+            "content_type"
+          ],
+          "title": "Issue Entity Files Upload Token arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Issue Entity Files Upload Token answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.issue-entity-files-download-token",
+        "effect": "irreversible",
+        "preview": "preview_issue_entity_files_download",
+        "commit": "commit_issue_entity_files_download",
+        "input": {
+          "type": "object",
+          "properties": {
+            "file_id": {
+              "type": "integer",
+              "title": "File Id"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "file_id"
+          ],
+          "title": "Issue Entity Files Download Token arguments",
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "title": "Issue Entity Files Download Token answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.update-field",
+        "effect": "local",
+        "preview": "preview_update_field",
+        "commit": "commit_update_field",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "field_id": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Field Id",
+              "type": "string"
+            },
+            "list_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "List Id"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name"
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Description"
+            },
+            "clear_description": {
+              "default": false,
+              "title": "Clear Description",
+              "type": "boolean"
+            },
+            "is_required": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Is Required"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "field_id"
+          ],
+          "title": "Update Field arguments",
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "title": "Update Field answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.apply-suggested-field-updates",
+        "effect": "local",
+        "preview": "preview_apply_suggested_field_updates",
+        "commit": "commit_apply_suggested_field_updates",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "suggested_field_update_id": {
+              "format": "uuid",
+              "title": "Suggested Field Update Id",
+              "type": "string"
+            },
+            "accept": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Accept"
+            },
+            "accept_all": {
+              "default": false,
+              "title": "Accept All",
+              "type": "boolean"
+            },
+            "reject": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Reject"
+            },
+            "edits": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Edits"
+            },
+            "confirm": {
+              "default": false,
+              "title": "Confirm",
+              "type": "boolean"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "suggested_field_update_id"
+          ],
+          "title": "Apply Suggested Field Updates arguments",
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "title": "Apply Suggested Field Updates answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.dismiss-suggested-field-updates",
+        "effect": "local",
+        "preview": "preview_dismiss_suggested_field_updates",
+        "commit": "commit_dismiss_suggested_field_updates",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "suggested_field_update_id": {
+              "format": "uuid",
+              "title": "Suggested Field Update Id",
+              "type": "string"
+            },
+            "confirm": {
+              "default": false,
+              "title": "Confirm",
+              "type": "boolean"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "suggested_field_update_id"
+          ],
+          "title": "Dismiss Suggested Field Updates arguments",
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "title": "Dismiss Suggested Field Updates answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.suggest-field-updates",
+        "effect": "local",
+        "preview": "preview_suggest_field_updates",
+        "commit": "commit_suggest_field_updates",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "note_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Note Id"
+            },
+            "meeting_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Meeting Id"
+            },
+            "note_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Note Url"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "title": "Suggest Field Updates arguments",
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "title": "Suggest Field Updates answer",
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "affinity.delete-field",
+        "effect": "irreversible",
+        "preview": "preview_delete_field",
+        "commit": "commit_delete_field",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "field_id": {
+              "pattern": "^field-[1-9][0-9]*$",
+              "title": "Field Id",
+              "type": "string"
+            },
+            "list_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "List Id"
+            },
+            "confirm": {
+              "default": false,
+              "title": "Confirm",
+              "type": "boolean"
+            },
+            "account": {
+              "type": "string",
+              "title": "Account",
+              "description": "The account alias, such as work; omit it when the plugin has one account."
+            }
+          },
+          "required": [
+            "field_id"
+          ],
+          "title": "Delete Field arguments",
+          "type": "object"
+        },
+        "output": {
+          "type": "object",
+          "title": "Delete Field answer",
+          "additionalProperties": true
+        }
+      }
+    ],
     "events": {}
   }
 }

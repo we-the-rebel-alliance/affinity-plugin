@@ -1,5 +1,5 @@
 /**
- * The built bundle in the real OpenCode 2.4.1 host (the kit's `createHost`): its id, its namespace, its three tools,
+ * The built bundle in the real OpenCode 2.4.1 host (the kit's `createHost`): its id, its namespace, every own method,
  * its RPC methods, its per-alias access rules and a status that validates.
  *
  * The kit's T1 is the hard gate and runs the same host; this test keeps a fast, readable proof beside it, and it is the
@@ -30,18 +30,24 @@ describe("the plugin on OpenCode 2.4.1", () => {
     expect(host.namespace).toEqual({ name: "affinity", description: manifest.plugin.summary })
   })
 
-  test("registers exactly its own three methods as tools, and every one in Code Mode", () => {
-    expect(host.tools.map((tool) => tool.id).sort()).toEqual(["affinity_events_list", "affinity_probe", "affinity_status"])
+  test("registers exactly its own methods as tools, and every one in Code Mode", () => {
+    const own = Object.keys(manifest.methods)
+      .filter((method) => !method.startsWith("mcp:"))
+      .sort()
+    expect(host.tools.map((tool) => tool.id).sort()).toEqual(own.map((method) => `affinity_${method}`))
     for (const tool of host.tools) {
       expect(tool.namespace).toBe("affinity")
-      expect(tool.permission).toMatch(/^affinity\.(events_list|probe|status)$/)
+      expect(tool.permission).toBe(`affinity.${String(tool.id).slice("affinity_".length)}`)
       expect(tool.codemode).not.toBe(false)
     }
   })
 
-  test("registers the same three methods over RPC, with no bus event", () => {
+  test("registers the same methods over RPC, with no bus event", () => {
+    const own = Object.keys(manifest.methods)
+      .filter((method) => !method.startsWith("mcp:"))
+      .sort()
     expect(host.rpc?.id).toBe("affinity")
-    expect([...(host.rpc?.methods ?? [])].sort()).toEqual(["events_list", "probe", "status"])
+    expect([...(host.rpc?.methods ?? [])].sort()).toEqual(own)
     expect(host.rpc?.events).toEqual([])
   })
 
@@ -51,7 +57,7 @@ describe("the plugin on OpenCode 2.4.1", () => {
     if (!answer.ok) return
     const status = answer.output as { name: string; version: string; host: unknown; state: string; accounts: { alias: string; state: string }[]; nextStep: string | null }
     expect(status.name).toBe("affinity")
-    expect(status.version).toBe("0.0.5")
+    expect(status.version).toBe("0.0.0")
     expect(status.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
     // No Affinity sign-in exists in this host: the honest state is "sign in", and a host that is still connecting says ready.
     expect(["ready", "needs_sign_in"]).toContain(status.state)

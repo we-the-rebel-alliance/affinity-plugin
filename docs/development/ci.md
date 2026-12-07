@@ -7,14 +7,16 @@ reviewed, and every action it runs is pinned by commit there.
 ## The required check
 
 `ci` is the one required check. The calling job is `plugin`, because a called workflow's checks report as
-`<caller> / <callee>`, and the ruleset needs a check named exactly `ci`. The `ci` job needs `plugin` and `pack`, so a
-failed job fails `ci` as well.
+`<caller> / <callee>`, and the ruleset needs a check named exactly `ci`. The `ci` job needs `plugin`, `pack`, `docs`
+and `brand`, so any failed job fails `ci` as well.
 
 | Job | Runs |
 | --- | --- |
 | `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.4.1, and its own `ci` aggregate |
 | `pack` | `npm run test:pack`, the one step of the local gate the reusable `check` does not run |
-| `ci` | passes only when `plugin` and `pack` passed |
+| `docs` | `mkdocs build --strict`, then proves the built site carries its OpenMono and Inter faces and asks no font host |
+| `brand` | `bash scripts/brand-guard --self-test` and `bash scripts/brand-guard`, so no product brand enters the tree |
+| `ci` | passes only when `plugin`, `pack`, `docs` and `brand` passed |
 
 The workflow also runs on `merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a
 superseded pull request run but never a push to `master`.
@@ -27,8 +29,10 @@ The gate is the same one a person runs locally with `npm ci --ignore-scripts && 
 - `release` calls the reusable plugin release on a tag `v*`. It checks that the tag is on `master` and names
   `package.json`'s version, runs `plugin-kit check --json` on the committed `dist/`, packs the tarball, writes bare-name
   `SHA256SUMS`, checks the files against it, and creates a non-draft GitHub Release. See [Release](release.md).
-- `docs` calls the reusable docs publish on a push to `master` and from a manual run. Every trigger builds the site
-  strictly; only a push to `master` publishes it to GitHub Pages, so a manual run from another branch builds and stops.
+- `docs` has a `build` job and a `deploy` job, both on `boxd-public`. A push to `master` that touches `docs/**`,
+  `mkdocs.yml` or `README.md`, and a manual run, build the site strictly; the `build` job installs the pinned docs
+  requirements, runs `mkdocs build --strict`, and uploads the Pages artefact. Only a push to `master` deploys it to
+  GitHub Pages, so a manual run from another branch builds and stops. Every Pages action is pinned to a full commit.
   The master turns Pages on; until then the site is not served.
 
 ## Pull requests

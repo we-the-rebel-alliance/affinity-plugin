@@ -694,11 +694,1649 @@
       }
     }
   },
+  "actions": [
+    {
+      "id": "affinity.create-company",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "name": "<redacted:personal>"
+          },
+          "changes": [
+            "Run Affinity's create company in the work account's shared CRM. A later write can change it back.",
+            "name: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_company",
+              "name": "<redacted:personal>"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_company\",\"name\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.send-feedback",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "subject": "example",
+            "body": "example"
+          },
+          "changes": [
+            "Run Affinity's send feedback in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "subject: example",
+            "body: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "sent": true,
+              "subject": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"sent\":true,\"subject\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-field",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "name": "<redacted:personal>",
+            "value_type": "example",
+            "entity_type": "example"
+          },
+          "changes": [
+            "Run Affinity's create field in the work account's shared CRM. A later write can change it back.",
+            "name: example",
+            "value_type: example",
+            "entity_type: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_field",
+              "name": "<redacted:personal>",
+              "value_type": "example",
+              "entity_type": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_field\",\"name\":\"example\",\"value_type\":\"example\",\"entity_type\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-list-field-dropdown-option",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "list_id": 1,
+            "field_id": "example",
+            "option_type": "example",
+            "text": "example"
+          },
+          "changes": [
+            "Run Affinity's create list field dropdown option in the work account's shared CRM. A later write can change it back.",
+            "list_id: 1",
+            "field_id: example",
+            "option_type: example",
+            "text: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_list_field_dropdown_option",
+              "list_id": 1,
+              "field_id": "example",
+              "option_type": "example",
+              "text": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"option_type\":\"example\",\"text\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-interaction",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "interaction_type": "example",
+            "date": "example",
+            "person_ids": [
+              1
+            ],
+            "content": "example"
+          },
+          "changes": [
+            "Run Affinity's create interaction in the work account's shared CRM. A later write can change it back.",
+            "interaction_type: example",
+            "date: example",
+            "person_ids: [1]",
+            "content: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_interaction",
+              "interaction_type": "example",
+              "date": "example",
+              "person_ids": [
+                1
+              ],
+              "content": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_interaction\",\"interaction_type\":\"example\",\"date\":\"example\",\"person_ids\":[1],\"content\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-list",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "name": "<redacted:personal>",
+            "entity_type": "example"
+          },
+          "changes": [
+            "Run Affinity's create list in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "name: example",
+            "entity_type: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_list",
+              "name": "<redacted:personal>",
+              "entity_type": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_list\",\"name\":\"example\",\"entity_type\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-list-entry",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "list_id": 1,
+            "entity_id": 1
+          },
+          "changes": [
+            "Run Affinity's create list entry in the work account's shared CRM. A later write can change it back.",
+            "list_id: 1",
+            "entity_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_list_entry",
+              "list_id": 1,
+              "entity_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_list_entry\",\"list_id\":1,\"entity_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-note",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "note_type": "example",
+            "content": "example"
+          },
+          "changes": [
+            "Run Affinity's create note in the work account's shared CRM. A later write can change it back.",
+            "note_type: example",
+            "content: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_note",
+              "note_type": "example",
+              "content": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_note\",\"note_type\":\"example\",\"content\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-opportunity",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "name": "<redacted:personal>",
+            "list_id": 1
+          },
+          "changes": [
+            "Run Affinity's create opportunity in the work account's shared CRM. A later write can change it back.",
+            "name: example",
+            "list_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_opportunity",
+              "name": "<redacted:personal>",
+              "list_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_opportunity\",\"name\":\"example\",\"list_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-person",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "first_name": "<redacted:personal>",
+            "last_name": "example",
+            "emails": [
+              "example"
+            ]
+          },
+          "changes": [
+            "Run Affinity's create person in the work account's shared CRM. A later write can change it back.",
+            "first_name: example",
+            "last_name: example",
+            "emails: [\"example\"]"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_person",
+              "first_name": "<redacted:personal>",
+              "last_name": "example",
+              "emails": [
+                "example"
+              ]
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_person\",\"first_name\":\"example\",\"last_name\":\"example\",\"emails\":[\"example\"]}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.create-reminder",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "owner_id": 1,
+            "reminder_type": "example",
+            "entity_id": 1,
+            "entity_type": "example"
+          },
+          "changes": [
+            "Run Affinity's create reminder in the work account's shared CRM. A later write can change it back.",
+            "owner_id: 1",
+            "reminder_type: example",
+            "entity_id: 1",
+            "entity_type: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "create_reminder",
+              "owner_id": 1,
+              "reminder_type": "example",
+              "entity_id": 1,
+              "entity_type": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"create_reminder\",\"owner_id\":1,\"reminder_type\":\"example\",\"entity_id\":1,\"entity_type\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-company",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "company_id": 1
+          },
+          "changes": [
+            "Run Affinity's update company in the work account's shared CRM. A later write can change it back.",
+            "company_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_company",
+              "company_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_company\",\"company_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-company",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "company_ids": "example",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's delete company in the work account's shared CRM. This cannot be undone.",
+            "company_ids: example",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_company",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_company\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.merge-companies",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "primary_company_id": 1,
+            "duplicate_company_id": 1,
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's merge companies in the work account's shared CRM. This cannot be undone.",
+            "primary_company_id: 1",
+            "duplicate_company_id: 1",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "merge_companies",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"merge_companies\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-list-field-dropdown-option",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "list_id": 1,
+            "field_id": "example",
+            "dropdown_option_id": 1
+          },
+          "changes": [
+            "Run Affinity's update list field dropdown option in the work account's shared CRM. A later write can change it back.",
+            "list_id: 1",
+            "field_id: example",
+            "dropdown_option_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_list_field_dropdown_option",
+              "list_id": 1,
+              "field_id": "example",
+              "dropdown_option_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"dropdown_option_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-list-field-dropdown-option",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "list_id": 1,
+            "field_id": "example",
+            "dropdown_option_id": 1
+          },
+          "changes": [
+            "Run Affinity's delete list field dropdown option in the work account's shared CRM. This cannot be undone.",
+            "list_id: 1",
+            "field_id: example",
+            "dropdown_option_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_list_field_dropdown_option",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_list_field_dropdown_option\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-list-entries",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "list_id": 1,
+            "list_entry_ids": "example",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's delete list entries in the work account's shared CRM. This cannot be undone.",
+            "list_id: 1",
+            "list_entry_ids: example",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_list_entries",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_list_entries\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.upsert-entity-field-values",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "entity_type": "example",
+            "entity_id": 1,
+            "upserts": "example"
+          },
+          "changes": [
+            "Run Affinity's upsert entity field values in the work account's shared CRM. A later write can change it back.",
+            "entity_type: example",
+            "entity_id: 1",
+            "upserts: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "upsert_entity_field_values",
+              "entity_type": "example",
+              "entity_id": 1,
+              "upserts": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"upsert_entity_field_values\",\"entity_type\":\"example\",\"entity_id\":1,\"upserts\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.upsert-list-entry-field-values",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "list_id": 1,
+            "list_entry_id": 1,
+            "upserts": "example"
+          },
+          "changes": [
+            "Run Affinity's upsert list entry field values in the work account's shared CRM. A later write can change it back.",
+            "list_id: 1",
+            "list_entry_id: 1",
+            "upserts: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "upsert_list_entry_field_values",
+              "list_id": 1,
+              "list_entry_id": 1,
+              "upserts": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"upsert_list_entry_field_values\",\"list_id\":1,\"list_entry_id\":1,\"upserts\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-note",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "note_id": 1
+          },
+          "changes": [
+            "Run Affinity's update note in the work account's shared CRM. A later write can change it back.",
+            "note_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_note",
+              "note_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_note\",\"note_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-note",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "note_ids": "example",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's delete note in the work account's shared CRM. This cannot be undone.",
+            "note_ids: example",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_note",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_note\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-opportunity",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "opportunity_id": 1
+          },
+          "changes": [
+            "Run Affinity's update opportunity in the work account's shared CRM. A later write can change it back.",
+            "opportunity_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_opportunity",
+              "opportunity_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_opportunity\",\"opportunity_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-opportunity",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "opportunity_ids": "example",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's delete opportunity in the work account's shared CRM. This cannot be undone.",
+            "opportunity_ids: example",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_opportunity",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_opportunity\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-person",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "person_id": 1
+          },
+          "changes": [
+            "Run Affinity's update person in the work account's shared CRM. A later write can change it back.",
+            "person_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_person",
+              "person_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_person\",\"person_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-person",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "person_ids": "example",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's delete person in the work account's shared CRM. This cannot be undone.",
+            "person_ids: example",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_person",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_person\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.merge-persons",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "primary_person_id": 1,
+            "duplicate_person_id": 1,
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's merge persons in the work account's shared CRM. This cannot be undone.",
+            "primary_person_id: 1",
+            "duplicate_person_id: 1",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "merge_persons",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"merge_persons\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-reminder",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "reminder_id": 1
+          },
+          "changes": [
+            "Run Affinity's update reminder in the work account's shared CRM. A later write can change it back.",
+            "reminder_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_reminder",
+              "reminder_id": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_reminder\",\"reminder_id\":1}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-reminder",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "reminder_id": 1
+          },
+          "changes": [
+            "Run Affinity's delete reminder in the work account's shared CRM. This cannot be undone.",
+            "reminder_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_reminder",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_reminder\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.issue-entity-files-upload-token",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "entity_id": 1,
+            "entity_type": "example",
+            "filename": "example",
+            "filesize": 1,
+            "content_type": "example"
+          },
+          "changes": [
+            "Run Affinity's issue entity files upload token in the work account's shared CRM. A later write can change it back.",
+            "entity_id: 1",
+            "entity_type: example",
+            "filename: example",
+            "filesize: 1",
+            "content_type: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "url": "https://api.affinity.co/files/example",
+              "token": "<redacted:secret>"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"url\":\"https://api.affinity.co/files/example\",\"token\":\"upload-example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.issue-entity-files-download-token",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "file_id": 1
+          },
+          "changes": [
+            "Run Affinity's issue entity files download token in the work account's shared CRM. This cannot be undone.",
+            "file_id: 1"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "url": "https://api.affinity.co/files/example",
+              "expiresAt": "2026-12-01T00:00:00Z"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"url\":\"https://api.affinity.co/files/example\",\"expiresAt\":\"2026-12-01T00:00:00Z\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.update-field",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "field_id": "example"
+          },
+          "changes": [
+            "Run Affinity's update field in the work account's shared CRM. A later write can change it back.",
+            "field_id: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "update_field",
+              "field_id": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"update_field\",\"field_id\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.apply-suggested-field-updates",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's apply suggested field updates in the work account's shared CRM. A later write can change it back.",
+            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "apply_suggested_field_updates",
+              "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+              "confirm": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"apply_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.dismiss-suggested-field-updates",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's dismiss suggested field updates in the work account's shared CRM. A later write can change it back.",
+            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "dismiss_suggested_field_updates",
+              "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+              "confirm": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"dismiss_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.suggest-field-updates",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "note_id": 1,
+            "meeting_id": 1,
+            "note_url": "example"
+          },
+          "changes": [
+            "Run Affinity's suggest field updates in the work account's shared CRM. A later write can change it back.",
+            "note_id: 1",
+            "meeting_id: 1",
+            "note_url: example"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "suggest_field_updates",
+              "note_id": 1,
+              "meeting_id": 1,
+              "note_url": "example"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"suggest_field_updates\",\"note_id\":1,\"meeting_id\":1,\"note_url\":\"example\"}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    {
+      "id": "affinity.delete-field",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "field_id": "field-1",
+            "confirm": true
+          },
+          "changes": [
+            "Run Affinity's delete field in the work account's shared CRM. This cannot be undone.",
+            "field_id: field-1",
+            "confirm: true"
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "output": {
+            "output": {
+              "id": 5001,
+              "tool": "delete_field",
+              "deleted": true
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":5001,\"tool\":\"delete_field\",\"deleted\":true}"
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    }
+  ],
+  "rpc": {
+    "inputs": {
+      "preview_create_company": {
+        "name": "<redacted:personal>"
+      },
+      "preview_send_feedback": {
+        "subject": "example",
+        "body": "example"
+      },
+      "preview_create_field": {
+        "name": "<redacted:personal>",
+        "value_type": "example",
+        "entity_type": "example"
+      },
+      "preview_create_list_field_dropdown_option": {
+        "list_id": 1,
+        "field_id": "example",
+        "option_type": "example",
+        "text": "example"
+      },
+      "preview_create_interaction": {
+        "interaction_type": "example",
+        "date": "example",
+        "person_ids": [
+          1
+        ],
+        "content": "example"
+      },
+      "preview_create_list": {
+        "name": "<redacted:personal>",
+        "entity_type": "example"
+      },
+      "preview_create_list_entry": {
+        "list_id": 1,
+        "entity_id": 1
+      },
+      "preview_create_note": {
+        "note_type": "example",
+        "content": "example"
+      },
+      "preview_create_opportunity": {
+        "name": "<redacted:personal>",
+        "list_id": 1
+      },
+      "preview_create_person": {
+        "first_name": "<redacted:personal>",
+        "last_name": "example",
+        "emails": [
+          "example"
+        ]
+      },
+      "preview_create_reminder": {
+        "owner_id": 1,
+        "reminder_type": "example",
+        "entity_id": 1,
+        "entity_type": "example"
+      },
+      "preview_update_company": {
+        "company_id": 1
+      },
+      "preview_delete_company": {
+        "company_ids": "example"
+      },
+      "preview_merge_companies": {
+        "primary_company_id": 1,
+        "duplicate_company_id": 1
+      },
+      "preview_update_list_field_dropdown_option": {
+        "list_id": 1,
+        "field_id": "example",
+        "dropdown_option_id": 1
+      },
+      "preview_delete_list_field_dropdown_option": {
+        "list_id": 1,
+        "field_id": "example",
+        "dropdown_option_id": 1
+      },
+      "preview_delete_list_entries": {
+        "list_id": 1,
+        "list_entry_ids": "example"
+      },
+      "preview_upsert_entity_field_values": {
+        "entity_type": "example",
+        "entity_id": 1,
+        "upserts": "example"
+      },
+      "preview_upsert_list_entry_field_values": {
+        "list_id": 1,
+        "list_entry_id": 1,
+        "upserts": "example"
+      },
+      "preview_update_note": {
+        "note_id": 1
+      },
+      "preview_delete_note": {
+        "note_ids": "example"
+      },
+      "preview_update_opportunity": {
+        "opportunity_id": 1
+      },
+      "preview_delete_opportunity": {
+        "opportunity_ids": "example"
+      },
+      "preview_update_person": {
+        "person_id": 1
+      },
+      "preview_delete_person": {
+        "person_ids": "example"
+      },
+      "preview_merge_persons": {
+        "primary_person_id": 1,
+        "duplicate_person_id": 1
+      },
+      "preview_update_reminder": {
+        "reminder_id": 1
+      },
+      "preview_delete_reminder": {
+        "reminder_id": 1
+      },
+      "preview_issue_entity_files_upload": {
+        "entity_id": 1,
+        "entity_type": "example",
+        "filename": "example",
+        "filesize": 1,
+        "content_type": "example"
+      },
+      "preview_issue_entity_files_download": {
+        "file_id": 1
+      },
+      "preview_update_field": {
+        "field_id": "example"
+      },
+      "preview_apply_suggested_field_updates": {
+        "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "preview_dismiss_suggested_field_updates": {
+        "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "preview_suggest_field_updates": {
+        "note_id": 1,
+        "meeting_id": 1,
+        "note_url": "example"
+      },
+      "preview_delete_field": {
+        "field_id": "field-1"
+      }
+    }
+  },
+  "grants": {
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAWUChrK8nw2hR0H00xLy5DkHyKnCc/X9akK09HVmy0+s=\n-----END PUBLIC KEY-----\n",
+    "cases": [
+      {
+        "name": "valid",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzExIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2FmZmluaXR5LXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImRpZ2VzdCI6InNoYTI1Njo4NWEwZGIyNzBmZjQ2NmNmZGUwZTJiYjE0NDAwZWZlMmQwMjdiYzVjY2EzOTQ3MmM5MWYxMWMwNTk3ZDFjOWFjIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJhZmZpbml0eV9kZWxldGVfbm90ZV92YWxpZF8xIiwiY2ZtIjp0cnVlfQ.PGJnnpVOkd0CQ8w8Kcu_ci7hUb692nucElWZDNF0t_tktsYg5IloPnjnsLlh3x035urJJG4-EjV6gOpN5qF-CA",
+        "input": {
+          "planId": "plan_fixture_delete_note_1"
+        },
+        "request": {
+          "act": "affinity.delete-note",
+          "actions": {
+            "affinity.delete-note": "required"
+          },
+          "audience": "@we-the-rebel-alliance/affinity-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "affinity.delete-note",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "name": "wrong-audience",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzExIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImRpZ2VzdCI6InNoYTI1Njo4NWEwZGIyNzBmZjQ2NmNmZGUwZTJiYjE0NDAwZWZlMmQwMjdiYzVjY2EzOTQ3MmM5MWYxMWMwNTk3ZDFjOWFjIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJhZmZpbml0eV9kZWxldGVfbm90ZV93cm9uZ19hdWRfMSIsImNmbSI6dHJ1ZX0.p3Xi-zsmSrifW_P4g_o4h6Wh3Wfc6fQ1YLAtwOjGv_VIKGRK45XSmCYrp7c0Zqy3eoO-vIvESogv3KqpgMz9BQ",
+        "input": {
+          "planId": "plan_fixture_delete_note_1"
+        },
+        "request": {
+          "act": "affinity.delete-note",
+          "actions": {
+            "affinity.delete-note": "required"
+          },
+          "audience": "@we-the-rebel-alliance/affinity-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "affinity.delete-note",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_AUDIENCE_MISMATCH"
+        }
+      },
+      {
+        "name": "digest-mismatch",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzExIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2FmZmluaXR5LXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImRpZ2VzdCI6InNoYTI1Njo1OGJlNWMwZDJhYjM2MGRhNGQzZjE5YjNiNjJkZDFkZGY4OWE2MmRlNzQzNzZiODYxOTdkOGExNWI1ZWM5ZGNmIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJhZmZpbml0eV9kZWxldGVfbm90ZV9kaWdlc3RfMSIsImNmbSI6dHJ1ZX0.8pALMs7DsKB24FjBlSefy-2pFHCU-tzXAU--MkRTYIfFvBjvx62KSu61Jw_VMZwvo_02T1egcsgRfNzpNuQiDQ",
+        "input": {
+          "planId": "plan_fixture_delete_note_1"
+        },
+        "request": {
+          "act": "affinity.delete-note",
+          "actions": {
+            "affinity.delete-note": "required"
+          },
+          "audience": "@we-the-rebel-alliance/affinity-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "affinity.delete-note",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_DIGEST_MISMATCH"
+        }
+      },
+      {
+        "name": "expired",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzExIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2FmZmluaXR5LXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImRpZ2VzdCI6InNoYTI1Njo4NWEwZGIyNzBmZjQ2NmNmZGUwZTJiYjE0NDAwZWZlMmQwMjdiYzVjY2EzOTQ3MmM5MWYxMWMwNTk3ZDFjOWFjIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwMDYwLCJqdGkiOiJhZmZpbml0eV9kZWxldGVfbm90ZV9leHBpcmVkXzEiLCJjZm0iOnRydWV9.r9xXevj4SXGPv8_u9QqwO7qCwQRIceDUECGGL9Gf_oMmSD92Yt8ZjtABVzROw-dI4zATboV6QFdJh6glcIS9Dw",
+        "input": {
+          "planId": "plan_fixture_delete_note_1"
+        },
+        "request": {
+          "act": "affinity.delete-note",
+          "actions": {
+            "affinity.delete-note": "required"
+          },
+          "audience": "@we-the-rebel-alliance/affinity-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "affinity.delete-note",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_EXPIRED"
+        }
+      },
+      {
+        "name": "replayed",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzExIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2FmZmluaXR5LXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJhZmZpbml0eS5kZWxldGUtbm90ZSIsImRpZ2VzdCI6InNoYTI1Njo4NWEwZGIyNzBmZjQ2NmNmZGUwZTJiYjE0NDAwZWZlMmQwMjdiYzVjY2EzOTQ3MmM5MWYxMWMwNTk3ZDFjOWFjIiwibWFuaWZlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsImlhdCI6MTc5OTk5OTk5NSwiZXhwIjoxODAwMDAwMDU1LCJqdGkiOiJhZmZpbml0eV9kZWxldGVfbm90ZV92YWxpZF8xIiwiY2ZtIjp0cnVlfQ.PGJnnpVOkd0CQ8w8Kcu_ci7hUb692nucElWZDNF0t_tktsYg5IloPnjnsLlh3x035urJJG4-EjV6gOpN5qF-CA",
+        "input": {
+          "planId": "plan_fixture_delete_note_1"
+        },
+        "request": {
+          "act": "affinity.delete-note",
+          "actions": {
+            "affinity.delete-note": "required"
+          },
+          "audience": "@we-the-rebel-alliance/affinity-plugin",
+          "consumer": "consumer:fixture",
+          "capability": "affinity.delete-note",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "now": 1800000000
+        },
+        "store": {
+          "used": [
+            "affinity_delete_note_valid_1"
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_REPLAYED"
+        }
+      }
+    ]
+  },
   "events": {
     "emitted": [],
     "status": {
       "name": "affinity",
-      "version": "0.0.5",
+      "version": "0.0.0",
       "host": {
         "version": "2.4.1",
         "range": ">=2.4.1 <2.5.0",

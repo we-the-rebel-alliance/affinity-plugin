@@ -3,7 +3,8 @@ name: release
 # A tag v<package.json version> on a master commit whose CI passed creates the GitHub Release through the organisation's
 # reusable plugin release, pinned to the commit it reviewed. It checks that the tag is on the default branch and names
 # the package's version, runs `plugin-kit check --json` on the committed dist/, packs the tarball, writes bare-filename
-# SHA256SUMS, checks the files against it, and publishes a non-draft Release. Nothing is published to npm.
+# SHA256SUMS, checks the files against it (`sha256sum -c SHA256SUMS`), and publishes a non-draft Release. Nothing is
+# published to npm.
 #
 # Only the owner decides a release; an agent never pushes a tag on its own.
 

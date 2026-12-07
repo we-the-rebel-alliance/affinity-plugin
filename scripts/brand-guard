@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# The repository's brand guard (Principle 4.5, principles#169).
+#
+# This plugin is a standalone repository: its prose, source, tests, skills, scripts and changelog name no product of
+# ours. The guard reads every tracked file and every file not yet added, and it reads the path as well as the bytes. It
+# leaves out the built `dist/` bundle: that carries the contract's exported default sign-in brand until a later
+# contract release removes it, and the organisation's repository check records that one waiting item.
+#
+#   bash scripts/brand-guard              check the tree
+#   bash scripts/brand-guard --self-test  prove the check catches mixed case, an underscored name, a prefixed or camel
+#                                          case name, a NUL byte and a path, and leaves a benign word such as `prune`
+#                                          alone; prove the allowlist refuses a malformed file and an exception
+#
+# The names are assembled from fragments, so this file carries no banned name itself.
+
+set -Eeuo pipefail
+
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+v1="jel""ly"
+brand="to""qan"
+compact="ru""ne"
+# The two full names match anywhere, so a prefixed or camel-case compound fails. The compact four-letter name is
+# bounded by a byte that is not a letter or a digit, so an ordinary word such as `prune` passes. `grep -i` holds the
+# case, and `grep -a` reads a file with a NUL byte instead of skipping it.
+pattern="(${v1}|${brand})|(^|[^[:alnum:]])${compact}s?([^[:alnum:]]|$)"
+
+# The allowlist is empty, but it is read and validated: a malformed file, or any exception, fails the guard.
+validate_allowlist() {
+  local file="$1"
+  [[ -f "$file" ]] || return 0
+  node - "$file" <<'NODE'
+const fs = require("node:fs")
+let value
+try {
+  value = JSON.parse(fs.readFileSync(process.argv[2], "utf8"))
+} catch {
+  process.exit(1)
+}
+if (value === null || typeof value !== "object" || Array.isArray(value)) process.exit(1)
+for (const key of ["allowed", "removeIn"]) {
+  if (value[key] === null || typeof value[key] !== "object" || Array.isArray(value[key])) process.exit(1)
+}
+if (Object.keys(value.allowed).length > 0) process.exit(2)
+NODE
+}
+
+# Every tracked file and every file not yet added, except the built bundle and development directories.
+files() {
+  git -C "$repo_root" ls-files -z --cached --others --exclude-standard |
+    while IFS= read -r -d '' file; do
+      case "$file" in
+        dist/* | node_modules/* | .git/* | .venv/* | site/* | coverage/* | release/* | .pack-test/*) continue ;;
+      esac
+      printf '%s\0' "$file"
+    done
+}
+
+# One file's path and bytes. It answers 0 when the file carries a name and 1 when it is clean.
+scan_one() {
+  local file="$1"
+  if printf '%s\n' "$file" | grep -Eiq -- "$pattern"; then
+    printf 'path: %s\n' "$file"
+    return 0
+  fi
+  if [[ -f "$repo_root/$file" ]] && grep -a -n -i -E -H -- "$pattern" "$repo_root/$file" | tr '\000' ' '; then
+    return 0
+  fi
+  return 1
+}
+
+# Every hit, one file and line each. It answers 0 when the tree is clean and 1 when a name is found.
+scan() {
+  local file
+  local found=0
+  while IFS= read -r -d '' file; do
+    if scan_one "$file"; then
+      found=1
+    fi
+  done < <(files)
+  return "$found"
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  plants="$(mktemp -d "$repo_root/.brand-guard.XXXXXX")"
+  trap 'rm -rf "$plants"' EXIT
+  title="Jel""ly"
+  mixed="$plants/mixed.txt"
+  underscored="$plants/underscored.txt"
+  prefixed="$plants/prefixed.txt"
+  camel="$plants/camel.txt"
+  nul="$plants/nul.bin"
+  plain="$plants/plain.txt"
+  path_plant="$plants/${brand}.txt"
+  malformed="$plants/allowlist-malformed.json"
+  exception="$plants/allowlist-exception.json"
+  printf '%s\n' "$title" >"$mixed"
+  printf '%s_host\n' "$brand" >"$underscored"
+  printf 'hey%s-deploy\n' "$v1" >"$prefixed"
+  printf '%sApp\n' "$brand" >"$camel"
+  printf 'x\0%s\n' "$brand" >"$nul"
+  printf 'prune\n' >"$plain"
+  printf 'clean\n' >"$path_plant"
+  printf '{}\n' >"$malformed"
+  printf '{"removeIn":{},"allowed":{"a.txt":["%s"]}}\n' "$brand" >"$exception"
+
+  if scan >/dev/null 2>&1; then
+    printf '%s\n' "brand-guard: the self-test plants were not found" >&2
+    exit 1
+  fi
+  for file in "$mixed" "$underscored" "$prefixed" "$camel" "$nul" "$path_plant"; do
+    relative="${file#"$repo_root"/}"
+    if ! scan_one "$relative" >/dev/null 2>&1; then
+      printf 'brand-guard: the self-test did not catch %s\n' "$relative" >&2
+      exit 1
+    fi
+  done
+  if scan_one "${plain#"$repo_root"/}" >/dev/null 2>&1; then
+    printf 'brand-guard: the self-test caught the benign word prune\n' >&2
+    exit 1
+  fi
+  if validate_allowlist "$repo_root/scripts/brand-allowlist.json" >/dev/null 2>&1; then :; else
+    printf '%s\n' "brand-guard: the committed allowlist does not validate" >&2
+    exit 1
+  fi
+  if validate_allowlist "$malformed" >/dev/null 2>&1; then
+    printf '%s\n' "brand-guard: the self-test accepted a malformed allowlist" >&2
+    exit 1
+  fi
+  if validate_allowlist "$exception" >/dev/null 2>&1; then
+    printf '%s\n' "brand-guard: the self-test accepted an allowlist exception" >&2
+    exit 1
+  fi
+  rm -rf "$plants"
+  trap - EXIT
+  printf '%s\n' "brand-guard: self-test passed"
+  exit 0
+fi
+
+if ! validate_allowlist "$repo_root/scripts/brand-allowlist.json"; then
+  printf '%s\n' "brand-guard: scripts/brand-allowlist.json is malformed or holds an exception" >&2
+  exit 1
+fi
+if ! scan; then
+  printf '%s\n' "brand-guard: a product name is in the tree" >&2
+  exit 1
+fi
+printf '%s\n' "brand-guard: clean"

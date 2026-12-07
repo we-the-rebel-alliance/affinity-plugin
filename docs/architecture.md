@@ -1,7 +1,8 @@
 # Architecture
 
 One `register` call wires the plugin's methods through the contract's doors (agent tool, Code Mode and RPC). Affinity's
-own tools stay Affinity's: the manifest declares them and the plugin writes no pass-through tool.
+own tools stay Affinity's: the manifest declares them, and the plugin's only code around a write is the action's
+preview and commit wrapper, never a copy of the vendor's input or answer.
 
 ## Layers
 
@@ -13,7 +14,7 @@ own tools stay Affinity's: the manifest declares them and the plugin writes no p
 | `src/skills.ts`           | reads every `skills/<id>/SKILL.md`, parses its YAML frontmatter (including `>` and `|` block scalars), checks it and registers it with `ctx.skill.transform` |
 | `src/provider/index.ts`   | the only place the endpoint is named; `ctx.tool.list()` and `tool.execute` per alias; the contract's error codes |
 | `src/provider/answers.ts` | Affinity's API v2 field names; the readers for meetings, whoami and companies                                    |
-| `src/handlers/`           | `status`, `events_list`, `probe`, and the one handler table                                                      |
+| `src/handlers/`           | `status`, `events_list`, `probe`, the action preview and commit handlers, and the one handler table                 |
 
 `dist/index.js` is committed: OpenCode installs the package as it is, so the bundle ships with the source, and
 `npm run check` rebundles it and fails when the committed file is stale.
@@ -40,6 +41,7 @@ page.
 ## Pass-through tools and the account
 
 Every one of Affinity's 103 tools is an explicit `mcp:<tool>` row, with `accounts: "none"` and `operations: ["<tool>"]`.
+Each write-capable tool also has a `preview_<tool>` read and a `commit_<tool>` wrapper, plus its `capabilities.actions` row.
 That is the contract's reading (§5, §6): the account an MCP tool runs as is the server that carries it, not a field in
 its input. The register refuses a handler for an `mcp:` method, and the vendor owns the tool's input. The plugin's own
 methods take `account` and resolve it through the contract's `accounts` module.
