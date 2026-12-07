@@ -2,7 +2,7 @@
 
 ## 0.0.0 (2026-12-06)
 
-The wave release restarts the plugin at 0.0.0 on plugin-contract v0.1.1. No change below breaks an install.
+The wave release restarts the plugin at 0.0.0 on plugin-contract v0.4.0. No change below breaks an install.
 
 - Every write-capable Affinity tool is a declared action, `affinity.<tool>`, with a preview that writes nothing and a
   commit that runs the vendor tool once under the plan the person confirmed. Every action input property has a title,
@@ -12,6 +12,9 @@ The wave release restarts the plugin at 0.0.0 on plugin-contract v0.1.1. No chan
 - The source, docs, skills, tests and changelog carry no product brand; the built entry still carries the contract's
   exported default sign-in brand until a later contract release removes it.
 - `package.json`, the lockfile and the docs name version 0.0.0.
+- The contract pin moves to `plugin-contract` v0.4.0, commit `842ab9885458dc39c6264066802e19542062bbd2`, over
+  `git+https://`: `package.json`, the lockfile, `NOTICE`, `README.md`, `docs/reference/contract.md`,
+  `CONTRIBUTING.md` and `docs/development/testing.md` name it, and `dist/index.js` is rebuilt from it.
 
 ## 0.0.5 (2026-12-02)
 
