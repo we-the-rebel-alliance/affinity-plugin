@@ -156,6 +156,19 @@ describe("the contract", () => {
     expect(run).toContain("deploy")
   })
 
+  test("names the same tag and commit in every page that carries the pin", () => {
+    const pin = contractPin()
+    expect(pin.tag).toMatch(/^v\d+\.\d+\.\d+$/)
+    expect(pin.digest).toMatch(/^[0-9a-f]{40}$/)
+    const pages = ["README.md", "docs/reference/contract.md", "CONTRIBUTING.md", "docs/development/testing.md"]
+    for (const path of pages) {
+      expect(read(path), path).toContain(pin.tag)
+      expect(read(path), path).toContain(pin.digest)
+    }
+    // The README's Publishes line names the conformance report's contract version, without the commit.
+    expect(contractLines(readme).find((line) => line.label === "Publishes")?.text ?? "").toContain(pin.tag)
+  })
+
   test("says the same in full on the docs site, under Reference", () => {
     expect(exists("docs/reference/contract.md")).toBe(true)
     expect(read("mkdocs.yml")).toContain("Contract: reference/contract.md")

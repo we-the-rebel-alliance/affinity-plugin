@@ -3,8 +3,8 @@
 #
 # This plugin is a standalone repository: its prose, source, tests, skills, scripts and changelog name no product of
 # ours. The guard reads every tracked file and every file not yet added, and it reads the path as well as the bytes. It
-# leaves out the built `dist/` bundle: that carries the contract's exported default sign-in brand until a later
-# contract release removes it, and the organisation's repository check records that one waiting item.
+# leaves out the built `dist/` bundle, which the unit gate and the organisation's repository check read instead, so this
+# script tests only the files a person writes.
 #
 #   bash scripts/brand-guard              check the tree
 #   bash scripts/brand-guard --self-test  prove the check catches mixed case, an underscored name, a prefixed or camel
