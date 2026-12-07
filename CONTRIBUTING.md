@@ -35,8 +35,8 @@ file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0`, and
-`package-lock.json` resolves it to `842ab9885458dc39c6264066802e19542062bbd2`. Move the pin to the contract's next
+`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.1`, and
+`package-lock.json` resolves it to `ae5b758c92cc6652d8738ce130b766026cfbbabd`. Move the pin to the contract's next
 release tag; never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.

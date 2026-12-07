@@ -2,19 +2,21 @@
 
 ## 0.0.0 (2026-12-06)
 
-The wave release restarts the plugin at 0.0.0 on plugin-contract v0.4.0. No change below breaks an install.
+The wave release restarts the plugin at 0.0.0 on plugin-contract v0.4.1. No change below breaks an install.
 
 - Every write-capable Affinity tool is a declared action, `affinity.<tool>`, with a preview that writes nothing and a
   commit that runs the vendor tool once under the plan the person confirmed. Every action input property has a title,
   at every depth, and each effect says what the change reaches: `local`, `notify` or `irreversible`.
 - The docs site sets code in OpenMono 1.001 and text in Inter 4.1, both self-hosted, pinned by SHA-256 and licensed
   under the SIL Open Font License 1.1. The theme's font loader is off, so a reader's browser asks no font host.
-- The source, docs, skills, tests and changelog carry no product brand; the built entry still carries the contract's
-  exported default sign-in brand until a later contract release removes it.
+- The source, docs, skills, tests, changelog and the built entry carry no product brand: plugin-contract v0.4.1
+  removes the default sign-in brand it used to export.
 - `package.json`, the lockfile and the docs name version 0.0.0.
-- The contract pin moves to `plugin-contract` v0.4.0, commit `842ab9885458dc39c6264066802e19542062bbd2`, over
+- The contract pin moves to `plugin-contract` v0.4.1, commit `ae5b758c92cc6652d8738ce130b766026cfbbabd`, over
   `git+https://`: `package.json`, the lockfile, `NOTICE`, `README.md`, `docs/reference/contract.md`,
-  `CONTRIBUTING.md` and `docs/development/testing.md` name it, and `dist/index.js` is rebuilt from it.
+  `CONTRIBUTING.md` and `docs/development/testing.md` name it, and `dist/index.js` is rebuilt from it. This release
+  attaches the Standard Schema validator to RPC output schemas, drops the default sign-in brand, and writes `none` rather
+  than an em dash in generated tables.
 
 ## 0.0.5 (2026-12-02)
 
