@@ -49,7 +49,7 @@ src/provider/answers.ts  Affinity's field names; the meetings, whoami and compan
 src/handlers/            status, events_list, probe, the action preview/commit handlers, and the one handler table
 test/unit                the manifest, provider, events, probe, status, accounts, skills, refusals and repository style
 test/conformance         the real handlers over a fake Affinity transport, recorded into fixtures/conformance.json
-test/host                the built bundle in the real OpenCode 2.4.1 host: its skills list, the declared actions through `act`, and `events_list` over the real RPC door
+test/host                the real OpenCode 2.4.1 host: `plugin`, `mcp` and `skills` load the built bundle; `actions` and `events` drive the handlers and `register` over a fake Affinity transport
 test/pack                the tarball npm pack builds
 skills/                  affinity (reads) and affinity-write (changes)
 docs/                    the MkDocs site: getting started, guides, reference and development
