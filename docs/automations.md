@@ -7,7 +7,7 @@ truth for what has been read.
 <!-- generated:automations -->
 | Source | Method | Provider floor | Suggested | Signals |
 |---|---|---|---|---|
-| `affinity.meetings` | `tools.affinity.events_list` | — | 2 min | — |
+| `affinity.meetings` | `tools.affinity.events_list` | none | 2 min | none |
 <!-- /generated:automations -->
 
 ## Collecting meetings

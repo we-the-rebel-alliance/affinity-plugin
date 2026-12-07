@@ -7,7 +7,7 @@ is the same schema the plugin validates.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all runs every method, ask-changes asks before a change, read-only runs reads only. |
-| `accounts` | object | — | One profile per account alias, such as work or personal. Each alias signs in to its own Affinity MCP server, affinity or affinity-<alias>. |
+| `accounts` | object | none | One profile per account alias, such as work or personal. Each alias signs in to its own Affinity MCP server, affinity or affinity-<alias>. |
 | `allowUntestedHost` | boolean | `false` | Start on an OpenCode release outside the tested range instead of refusing with HOST_UNTESTED. |
 <!-- /generated:configuration -->
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # The repository's brand guard (Principle 4.5, principles#169).
 #
-# This plugin is a standalone repository: its prose, source, tests, skills, scripts and changelog name no product of
-# ours. The guard reads every tracked file and every file not yet added, and it reads the path as well as the bytes. It
-# leaves out the built `dist/` bundle: that carries the contract's exported default sign-in brand until a later
-# contract release removes it, and the organisation's repository check records that one waiting item.
+# This plugin is a standalone repository: its prose, source, tests, skills, scripts, changelog and built bundle name no
+# product of ours. The guard reads every tracked file and every file not yet added, the built `dist/` bundle included,
+# and it reads the path as well as the bytes.
 #
 #   bash scripts/brand-guard              check the tree
 #   bash scripts/brand-guard --self-test  prove the check catches mixed case, an underscored name, a prefixed or camel
@@ -44,12 +43,12 @@ if (Object.keys(value.allowed).length > 0) process.exit(2)
 NODE
 }
 
-# Every tracked file and every file not yet added, except the built bundle and development directories.
+# Every tracked file and every file not yet added, except the development directories.
 files() {
   git -C "$repo_root" ls-files -z --cached --others --exclude-standard |
     while IFS= read -r -d '' file; do
       case "$file" in
-        dist/* | node_modules/* | .git/* | .venv/* | site/* | coverage/* | release/* | .pack-test/*) continue ;;
+        node_modules/* | .git/* | .venv/* | site/* | coverage/* | release/* | .pack-test/*) continue ;;
       esac
       printf '%s\0' "$file"
     done

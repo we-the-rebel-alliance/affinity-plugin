@@ -156,6 +156,19 @@ describe("the contract", () => {
     expect(run).toContain("deploy")
   })
 
+  test("names the same tag and commit in every page that carries the pin", () => {
+    const pin = contractPin()
+    expect(pin.tag).toMatch(/^v\d+\.\d+\.\d+$/)
+    expect(pin.digest).toMatch(/^[0-9a-f]{40}$/)
+    const pages = ["README.md", "docs/reference/contract.md", "CONTRIBUTING.md", "docs/development/testing.md"]
+    for (const path of pages) {
+      expect(read(path), path).toContain(pin.tag)
+      expect(read(path), path).toContain(pin.digest)
+    }
+    // The README's Publishes line names the conformance report's contract version, without the commit.
+    expect(contractLines(readme).find((line) => line.label === "Publishes")?.text ?? "").toContain(pin.tag)
+  })
+
   test("says the same in full on the docs site, under Reference", () => {
     expect(exists("docs/reference/contract.md")).toBe(true)
     expect(read("mkdocs.yml")).toContain("Contract: reference/contract.md")
@@ -163,6 +176,8 @@ describe("the contract", () => {
       expect(section(page(), label).trim(), `${label} says something`).not.toBe("")
     }
     const pin = contractPin()
+    expect(section(page(), "Publishes")).toContain(pin.tag)
+    expect(section(page(), "Consumes")).toContain(pin.tag)
     expect(page()).toContain(pin.digest)
     for (const artefact of [".tgz", "conformance.json", "SHA256SUMS"]) expect(page()).toContain(artefact)
     expect(page()).toContain("mcp.affinity.co")
@@ -379,7 +394,7 @@ describe("the product names", () => {
   const BRANDS = [["jel", "ly"].join(""), ["to", "qan"].join(""), ["ru", "ne"].join("")]
   const [first, second, compact] = BRANDS
   const BRAND = new RegExp(`(?:${first}|${second})|(^|[^a-z0-9])${compact}s?([^a-z0-9]|$)`, "i")
-  const SKIP = new Set([".git", "node_modules", ".venv", "site", "coverage", ".pack-test", "release", "dist"])
+  const SKIP = new Set([".git", "node_modules", ".venv", "site", "coverage", ".pack-test", "release"])
   const BINARY = /\.(?:png|woff2|tgz)$/
 
   /** Every tracked-looking text file below a directory, relative to the repository root. */
@@ -394,7 +409,7 @@ describe("the product names", () => {
     return found
   }
 
-  test("appear nowhere in the source, docs, skills, tests, scripts or changelog", () => {
+  test("appear nowhere in the tree, the built bundle included", () => {
     const hits = textFiles(".").filter((path) => BRAND.test(path) || BRAND.test(read(path)))
     expect(hits).toEqual([])
   })

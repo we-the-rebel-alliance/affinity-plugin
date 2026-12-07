@@ -1,0 +1,101 @@
+/**
+ * `events_list` over OpenCode 2.4.1's real RPC door, with the fake Affinity transport the conformance suite uses.
+ *
+ * The page schema carries `pattern` keywords, and OpenCode 2.4.1 refuses to encode an RPC answer against a schema it
+ * does not trust. `plugin-contract` v0.4.1 attaches its Standard Schema validator to every RPC output schema, so the
+ * page crosses the door. This test drives the call to a successful page, so a contract below v0.4.1 fails here with
+ * `rpc.invalid_output` rather than passing on the refusal paths alone.
+ */
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { Plugin } from "@opencode/plugin"
+import type { OpenCode as OpenCodeSdk } from "@opencode/sdk"
+import type { PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
+import { accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { register } from "@we-the-rebel-alliance/plugin-contract/register"
+import { afterAll, beforeAll, describe, expect, test } from "vitest"
+import { createHandlers } from "../../src/handlers/index.ts"
+import { manifest } from "../../src/manifest.ts"
+import { createProvider } from "../../src/provider/index.ts"
+import { fakeContext, NOW } from "../conformance/fake.ts"
+
+const OPTIONS = { access: "all", accounts: { work: {}, personal: {} } }
+const plan = accountsOf(manifest, OPTIONS)
+if (!plan.ok) throw new Error(plan.problems.join("; "))
+const PROFILES = plan.value.accounts
+const OPEN: readonly PermissionRule[] = [{ action: "*", resource: "*", effect: "allow" }]
+
+type Host = OpenCodeSdk.Interface
+type RpcCall = (input: unknown, options?: { readonly location?: { readonly directory: string } }) => Promise<unknown>
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function waitFor<T>(read: () => Promise<T | undefined>, label: string, timeout = 10_000): Promise<T> {
+  const start = Date.now()
+  for (;;) {
+    const value = await read()
+    if (value !== undefined) return value
+    if (Date.now() - start > timeout) throw new Error(`timed out waiting for ${label}`)
+    await sleep(25)
+  }
+}
+
+let directory: string
+let opencode: Host
+const previousDataHome = process.env["XDG_DATA_HOME"]
+
+beforeAll(async () => {
+  directory = await mkdtemp(join(tmpdir(), "affinity-events-"))
+  process.env["XDG_DATA_HOME"] = join(directory, "data")
+  const provider = createProvider(fakeContext().ctx)
+  const plugin = Plugin.define({
+    id: "affinity",
+    async setup(ctx) {
+      const wrapped = Object.assign(Object.create(ctx), { options: OPTIONS }) as typeof ctx
+      const registration = await register(wrapped, manifest, createHandlers({ provider, hostVersion: ctx.app.version, accountProblems: [], profiles: PROFILES, now: () => NOW }))
+      return () => registration.dispose()
+    }
+  })
+  const { OpenCode } = await import("@opencode/sdk")
+  opencode = await OpenCode.create({ plugins: [plugin], log: { level: "error", emit: () => {} } })
+  await opencode.sessions.create({ location: { directory }, agent: "build" })
+  const first = (await opencode.sessions.list({ location: { directory } })).data[0]
+  if (first === undefined) throw new Error("the host created no session to activate")
+  await opencode.sessions.prompt({ sessionID: first.id, text: "activate", delivery: "queue" })
+  await waitFor(async () => {
+    const list = await opencode.plugin.list({ location: { directory } })
+    return list.data.some((entry: { id: string }) => entry.id === "affinity") ? true : undefined
+  }, "the plugin to be active")
+}, 90_000)
+
+afterAll(async () => {
+  await opencode?.close().catch(() => undefined)
+  if (previousDataHome === undefined) delete process.env["XDG_DATA_HOME"]
+  else process.env["XDG_DATA_HOME"] = previousDataHome
+  if (directory !== undefined) await rm(directory, { recursive: true, force: true })
+})
+
+describe("events_list over the OpenCode 2.4.1 RPC door", () => {
+  test("answers a page that crosses the door, against the page schema's pattern keywords", { timeout: 60_000 }, async () => {
+    const definition = { id: "affinity", methods: { events_list: { input: { type: "object" }, output: { type: "object" } } }, events: {} }
+    const client = opencode.rpc(definition as never) as unknown as Record<string, RpcCall>
+    const created = await opencode.sessions.create({ location: { directory }, agent: "build", permissions: OPEN })
+    try {
+      const call = client["events_list"]
+      if (call === undefined) throw new Error("the host has no events_list RPC method")
+      const answer = (await call({ sessionID: created.id, input: { source: "affinity", account: "work", since: "2026-11-01T00:00:00Z" } }, { location: { directory } })) as {
+        readonly source?: string
+        readonly account?: string
+        readonly events?: readonly unknown[]
+        readonly trust?: string
+      }
+      expect(answer.source).toBe("affinity")
+      expect(answer.account).toBe("work")
+      expect(answer.trust).toBe("untrusted")
+      expect((answer.events ?? []).length).toBeGreaterThan(0)
+    } finally {
+      await opencode.sessions.remove({ sessionID: created.id }).catch(() => undefined)
+    }
+  })
+})

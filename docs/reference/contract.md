@@ -26,7 +26,7 @@ A release is a tag `vX.Y.Z` on `master`, and the release workflow creates one Gi
 
 - the npm tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz`, whose plugin manifest is schema version `1`
   (`capabilities.version`) and whose host range is the OpenCode plugin API `>=2.4.1 <2.5.0`;
-- `conformance.json`, the plugin-contract conformance report, for plugin-contract v0.4.0;
+- `conformance.json`, the plugin-contract conformance report, for plugin-contract v0.4.1;
 - `SHA256SUMS`, the SHA-256 digest of the tarball and the report.
 
 Nothing is published to npm. A consumer installs the tarball from the GitHub Release, or pins the tag
@@ -34,8 +34,8 @@ Nothing is published to npm. A consumer installs the tarball from the GitHub Rel
 
 ## Consumes
 
-- [`plugin-contract`](https://github.com/we-the-rebel-alliance/plugin-contract) at tag `v0.4.0`, commit
-  `842ab9885458dc39c6264066802e19542062bbd2`: its manifest schema, its account and register helpers, its error codes,
+- [`plugin-contract`](https://github.com/we-the-rebel-alliance/plugin-contract) at tag `v0.4.1`, commit
+  `ae5b758c92cc6652d8738ce130b766026cfbbabd`: its manifest schema, its account and register helpers, its error codes,
   its source and output schemas and its conformance suite. The plugin imports only its published subpaths and copies
   none of its code.
 - OpenCode's plugin API at `2.4.1`: `@opencode/plugin`, `@opencode/client` and `@opencode/sdk`, pinned by exact version
