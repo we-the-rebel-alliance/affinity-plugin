@@ -1,7 +1,7 @@
 /**
  * The repository style, as `how-we-work/repository-style.md` states it: the README's sections and contract, the docs
- * site and its job, and no legacy word in prose. `scripts/repository-check` checks the same rules from outside; this
- * test keeps them true between runs, so a pull request that breaks one fails the repository's own gate.
+ * site and its job, the workflow that publishes it, the OpenCode release the plugin runs on, and no legacy word in
+ * prose. This test keeps them true on every pull request, so a page that drifts from the manifest fails the gate.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -219,6 +219,23 @@ describe("the docs site", () => {
     expect(config).toMatch(/^\s+- tables$/m)
   })
 
+  test("names every relative link on every page, and each one resolves", () => {
+    const pages = markdownFiles("docs")
+    expect(pages.length).toBeGreaterThan(0)
+    const broken: string[] = []
+    for (const page of pages) {
+      const text = read(page)
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`\n]*`/g, "")
+      for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        const target = localTarget(match[1] ?? "")
+        if (target === undefined) continue
+        if (!exists(join(dirname(page), target))) broken.push(`${page}: ${target}`)
+      }
+    }
+    expect(broken).toEqual([])
+  })
+
   test("pins every requirement with ==", () => {
     const requirements = read("docs/requirements.txt")
       .split(/\r?\n/)
@@ -328,6 +345,43 @@ describe("the reusable workflows", () => {
     }
     expect(workflow.on?.push?.branches).toEqual(["master"])
     expect(workflow.on?.workflow_dispatch).toBeDefined()
+  })
+
+  test("docs publishes with the runner's CA bundle, so the Pages actions trust its TLS", () => {
+    const workflow = parseYaml(read(".github/workflows/docs.yml")) as { readonly env?: Record<string, string> }
+    expect(workflow.env?.["NODE_EXTRA_CA_CERTS"]).toBe("/etc/ssl/certs/ca-certificates.crt")
+  })
+})
+
+describe("the OpenCode release", () => {
+  /** The plugin's tested release, and the host range its manifest names. */
+  const pkg = JSON.parse(read("package.json")) as {
+    readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } }
+  }
+  const host = pkg.capabilities.plugin.host
+  const tested = host.tested[0] ?? ""
+
+  /** Every page whose prose names the host it runs on, and the workflow that installs it. */
+  const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "vitest.config.ts", ...markdownFiles("docs")]
+  /** A release number written where a page names the host: `OpenCode 2.4.5`, `the real 2.4.5 host`, `at 2.4.5`. */
+  const NAMED = /(?:OpenCode|host|real|at)\s+`?(2\.\d+\.\d+)`?/g
+
+  test("names the tested release wherever a page names the one it runs on", () => {
+    expect(tested).toMatch(/^2\.\d+\.\d+$/)
+    const stale: string[] = []
+    for (const path of pages) {
+      const text = read(path).replace(/```[\s\S]*?```/g, "")
+      for (const match of text.matchAll(NAMED)) {
+        if (match[1] !== tested) stale.push(`${path}: ${match[0]}`)
+      }
+    }
+    expect(stale).toEqual([])
+  })
+
+  test("states the range in the README and the manifest, once each", () => {
+    expect(read("README.md")).toContain(host.opencode)
+    expect(read("docs/reference/contract.md")).toContain(host.opencode)
+    expect(read("docs/getting-started/installation.md")).toContain(host.opencode)
   })
 })
 

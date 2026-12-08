@@ -20,7 +20,7 @@ import { manifest, version } from "../manifest.ts"
 import type { Provider, ServerState } from "../provider/index.ts"
 
 /** What the status handler needs, taken from what setup already built. */
-export interface StatusParts {
+interface StatusParts {
   readonly provider: Provider
   /** `ctx.app.version`, read once in setup. */
   readonly hostVersion: string

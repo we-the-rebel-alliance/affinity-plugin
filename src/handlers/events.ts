@@ -53,28 +53,26 @@ import { type MethodCall, type MethodHandler, RegisterError, refusal } from "@we
 import { PACKAGE } from "../manifest.ts"
 import { COMPANIES_LIST, companyItems, LIST_CAP, type MeetingFacts, readCompanies, readCurrentUser, readMeetingsPage } from "../provider/answers.ts"
 import type { Provider, ToolResult } from "../provider/index.ts"
-import { ownerOf } from "./probe.ts"
+import { ownerOf, SOURCE } from "./probe.ts"
 
-/** The source id every event and both snapshots name. */
-export const SOURCE = "affinity"
 /** The most bytes of JSON one page holds: the descriptor's `maxBytes`. */
 export const MAX_BYTES = 65_536
 /** The cost unit the descriptor names: one Affinity call, against the firm's monthly quota. */
-export const COST_UNIT = "call"
+const COST_UNIT = "call"
 
 /** A meeting is listed once it started this long ago. */
 export const SETTLE_MS = 3_600_000
 const DAY_MS = 86_400_000
 /** How far back a listing reads, by choice, to bound the quota. */
-export const READ_BACK_DAYS = 90
+const READ_BACK_DAYS = 90
 /** A cursor older than this many days restarts at READ_BACK_DAYS; the margin keeps one restart from answering twice. */
-export const EXPIRE_DAYS = 100
+const EXPIRE_DAYS = 100
 /** The index lag and clock skew the late feed absorbs: a generation owns what was added up to this long before it. */
-export const MARGIN_MS = 10 * 60_000
+const MARGIN_MS = 10 * 60_000
 /** The most calls one listing makes, whatever it finds: the cursor carries on from where it stopped. */
-export const MAX_CALLS = 10
+const MAX_CALLS = 10
 /** Pages one slice may take before it is read again at half its span. */
-export const ATTEMPT_PAGES = 5
+const ATTEMPT_PAGES = 5
 /** Meetings per get_meetings page: Affinity's most. */
 const PAGE_SIZE = 100
 /** The main feed's first span, and the late feed's widest: the late feed asks for its whole reach at once. */
@@ -93,7 +91,7 @@ const AFTER_ALL = "~"
 /** A position before every id at its start time: the empty string sorts before any digit string. */
 const BEFORE_ALL = ""
 /** How long a page's owner and matching address are kept, so a listing costs no identity call every time. */
-export const IDENTITY_TTL_MS = 15 * 60_000
+const IDENTITY_TTL_MS = 15 * 60_000
 
 const fail = (code: "INPUT_INVALID" | "SOURCE_UNKNOWN" | "CURSOR_INVALID" | "UNAVAILABLE" | "SCHEMA_VIOLATION", message: string, next: string) =>
   new RegisterError(refusal(code, message, next))
@@ -107,7 +105,7 @@ interface CachedIdentity extends Identity {
 }
 
 /** What the events handlers share: the provider, the clock, and the per-alias identity cache. */
-export interface EventsParts {
+interface EventsParts {
   readonly provider: Provider
   /** The clock; tests fix it. */
   readonly now: () => number

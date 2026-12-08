@@ -23,13 +23,13 @@ export const COMPANIES_LIST = "companies"
 export const LIST_CAP = 50
 
 /** An answer of one vendor tool: its structured output, its text, or both. */
-export interface Answer {
+interface Answer {
   readonly output?: unknown
   readonly content?: unknown
 }
 
 /** A person Affinity names on a meeting: their Affinity person id, and their name when Affinity gives one. */
-export interface MeetingPerson {
+interface MeetingPerson {
   readonly role: "organizer" | "creator" | "attendee"
   readonly id: string
   readonly name?: string
@@ -51,7 +51,7 @@ export interface MeetingFacts {
 }
 
 /** A get_meetings page: its meetings, and the cursor of the next page when Affinity has one. */
-export interface MeetingsPage {
+interface MeetingsPage {
   readonly meetings: readonly MeetingFacts[]
   readonly next?: string
 }
@@ -67,14 +67,14 @@ export interface CurrentUser {
 }
 
 /** One company, as the list shows it: Affinity's id, the name, and the primary domain when Affinity gives one. */
-export interface CompanyFacts {
+interface CompanyFacts {
   readonly id: string
   readonly name: string
   readonly domain?: string
 }
 
 /** One row of the contract's `list` output. */
-export interface CompanyItem {
+interface CompanyItem {
   readonly id: string
   readonly text: string
   readonly note?: string
@@ -83,7 +83,7 @@ export interface CompanyItem {
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** The text of a tool result, or its output when that is already text. */
-export function resultText(result: Answer): string {
+function resultText(result: Answer): string {
   if (typeof result.output === "string") return result.output
   if (typeof result.content === "string") return result.content
   if (Array.isArray(result.content)) {

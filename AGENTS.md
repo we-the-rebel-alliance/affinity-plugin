@@ -49,7 +49,7 @@ src/provider/answers.ts  Affinity's field names; the meetings, whoami and compan
 src/handlers/            status, events_list, probe, the action preview/commit handlers, and the one handler table
 test/unit                the manifest, provider, events, probe, status, accounts, skills, refusals and repository style
 test/conformance         the real handlers over a fake Affinity transport, recorded into fixtures/conformance.json
-test/host                the real OpenCode 2.4.1 host: `plugin`, `mcp` and `skills` load the built bundle; `actions` and `events` drive the handlers and `register` over a fake Affinity transport
+test/host                the real OpenCode 2.4.5 host: `plugin`, `mcp` and `skills` load the built bundle; `actions` and `events` drive the handlers and `register` over a fake Affinity transport
 test/pack                the tarball npm pack builds
 skills/                  affinity (reads) and affinity-write (changes)
 docs/                    the MkDocs site: getting started, guides, reference and development
@@ -73,7 +73,7 @@ mkdocs.yml               the site's Material theme and nav
 7. **No secrets anywhere:** code, fixtures, docs or logs. Fixtures use invented people on `example.test`.
 8. **Greenfield:** no compatibility code, legacy paths, deprecated aliases or dead code. Delete rather than deprecate.
 9. **One provider endpoint**, named once in `src/provider/`.
-10. **Public OpenCode API only** (`@opencode/plugin` 2.4.1); the kit's forbidden list is final.
+10. **Public OpenCode API only** (`@opencode/plugin` 2.4.5); the kit's forbidden list is final.
 
 ## Contract wiring
 

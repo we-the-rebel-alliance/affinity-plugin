@@ -77,8 +77,9 @@ describe("the manifest", () => {
   })
 
   test("has no script npm runs while preparing a git dependency, and a bundle script", () => {
-    // npm prepares a git dependency that has any of these by running `npm install` inside it, which fails in OpenCode
-    // 2.4.1 ("git dep preparation failed"). The built entry is committed instead, and `bundle` is a plain script.
+    // npm prepares a git dependency that has any of these by running `npm install` inside it, which fails when OpenCode
+    // installs the package ("git dep preparation failed"). The built entry is committed instead, and `bundle` is a
+    // plain script.
     for (const name of ["build", "prepack", "prepare", "preinstall", "install", "postinstall"]) expect(pkg.scripts).not.toHaveProperty(name)
     expect(typeof pkg.scripts["bundle"]).toBe("string")
     expect(pkg.scripts["check"]).toContain("npm run bundle")

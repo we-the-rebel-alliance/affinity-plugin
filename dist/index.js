@@ -20994,7 +20994,6 @@ function probeHandler(provider) {
 }
 
 // src/handlers/events.ts
-var SOURCE3 = "affinity";
 var MAX_BYTES2 = 65536;
 var COST_UNIT = "call";
 var SETTLE_MS = 36e5;
@@ -21024,7 +21023,7 @@ var SNAPSHOT_OUTPUT = {
   additionalProperties: false,
   required: ["source", "account", "data", "asOf", "trust"],
   properties: {
-    source: { type: "string", enum: [SOURCE3] },
+    source: { type: "string", enum: [SOURCE2] },
     account: { type: "string" },
     data: { type: "object" },
     asOf: { type: "string" },
@@ -21032,7 +21031,7 @@ var SNAPSHOT_OUTPUT = {
   }
 };
 var OUTPUT = { anyOf: [PAGE_SCHEMA, SNAPSHOT_OUTPUT] };
-var bindingOf = (account) => ({ plugin: "affinity", source: SOURCE3, account });
+var bindingOf = (account) => ({ plugin: "affinity", source: SOURCE2, account });
 var keyOf = (meeting) => ({ t: meeting.time, i: meeting.id });
 var compare = (a, b) => {
   if (a.t !== b.t) return a.t - b.t;
@@ -21102,7 +21101,7 @@ var inSlice = (meeting, slice) => compare(keyOf(meeting), slice.from) > 0 && com
 var actorsOf = (meeting) => meeting.people.map((person) => ({ role: person.role, id: `affinity:person/${person.id}`, ...person.name ? { name: person.name } : {} }));
 function toEvent(account, meeting) {
   return makeEvent({
-    source: SOURCE3,
+    source: SOURCE2,
     account,
     external_id: meeting.id,
     kind: "meeting",
@@ -21136,7 +21135,7 @@ async function listEvents(parts, cache2, input, call) {
   const parsed = parseEventsListInput(input);
   if (!parsed.ok) throw fail("INPUT_INVALID", `The events_list input is invalid: ${parsed.problems.join("; ")}`, "Pass only source, since, cursor and limit.");
   const request = parsed.value;
-  if (request.source !== void 0 && request.source !== SOURCE3) throw fail("SOURCE_UNKNOWN", "This plugin lists one source, affinity", 'Leave source out, or pass "affinity".');
+  if (request.source !== void 0 && request.source !== SOURCE2) throw fail("SOURCE_UNKNOWN", "This plugin lists one source, affinity", 'Leave source out, or pass "affinity".');
   const account = call.account;
   const now = parts.now();
   const given = request.cursor === void 0 ? void 0 : stateOf(request.cursor, account);
@@ -21232,7 +21231,7 @@ async function listEvents(parts, cache2, input, call) {
     }
   }
   const more = stopped || latePending() || mainPending();
-  return eventsListResult({ source: SOURCE3, account, owner: identity.owner }, page, encodeState(account, state), more, {
+  return eventsListResult({ source: SOURCE2, account, owner: identity.owner }, page, encodeState(account, state), more, {
     refused,
     ...gap === void 0 ? {} : { gap },
     cost: { units: [{ per: COST_UNIT, count: listing.calls + read.calls }] },
@@ -21243,7 +21242,7 @@ async function listEvents(parts, cache2, input, call) {
 async function companiesSnapshot(parts, input, call) {
   if (input["list"] !== COMPANIES_LIST)
     throw fail("SOURCE_UNKNOWN", `A list read names "${COMPANIES_LIST}", not "${String(input["list"] ?? "")}"`, `Pass "list" as "${COMPANIES_LIST}".`);
-  if (input["source"] !== void 0 && input["source"] !== SOURCE3) throw fail("SOURCE_UNKNOWN", "This plugin reads one source, affinity", 'Leave source out, or pass "affinity".');
+  if (input["source"] !== void 0 && input["source"] !== SOURCE2) throw fail("SOURCE_UNKNOWN", "This plugin reads one source, affinity", 'Leave source out, or pass "affinity".');
   for (const key of ["since", "cursor", "limit"]) {
     if (input[key] !== void 0) throw fail("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.");
   }
@@ -21261,7 +21260,7 @@ async function companiesSnapshot(parts, input, call) {
     );
   }
   return {
-    source: SOURCE3,
+    source: SOURCE2,
     account: call.account,
     data,
     asOf: new Date(parts.now()).toISOString(),

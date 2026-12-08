@@ -15,7 +15,7 @@ import { probeHandler } from "./probe.ts"
 import { statusHandler } from "./status.ts"
 
 /** What the table needs, from what setup already built. */
-export interface HandlerParts {
+interface HandlerParts {
   readonly provider: Provider
   /** `ctx.app.version`, read once in setup. */
   readonly hostVersion: string

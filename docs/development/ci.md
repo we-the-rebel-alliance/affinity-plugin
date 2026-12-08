@@ -12,7 +12,7 @@ and `brand`, so any failed job fails `ci` as well.
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.4.1, and its own `ci` aggregate |
+| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.4.5, and its own `ci` aggregate |
 | `pack` | `npm run test:pack`, the one step of the local gate the reusable `check` does not run |
 | `docs` | `mkdocs build --strict`, then proves the built site carries its OpenMono and Inter faces and asks no font host |
 | `brand` | `bash scripts/brand-guard --self-test` and `bash scripts/brand-guard`, so no product brand enters the tree |
@@ -33,7 +33,9 @@ The gate is the same one a person runs locally with `npm ci --ignore-scripts && 
   `mkdocs.yml` or `README.md`, and a manual run, build the site strictly; the `build` job installs the pinned docs
   requirements, runs `mkdocs build --strict`, and uploads the Pages artefact. Only a push to `master` deploys it to
   GitHub Pages, so a manual run from another branch builds and stops. Every Pages action is pinned to a full commit.
-  The master turns Pages on; until then the site is not served.
+  The workflow sets `NODE_EXTRA_CA_CERTS` to the runner's CA bundle, because `actions/configure-pages`,
+  `upload-pages-artifact` and `deploy-pages` are Node actions and the runner intercepts TLS. The master turns Pages on;
+  until then the site is not served.
 
 ## Pull requests
 

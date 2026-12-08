@@ -6,7 +6,7 @@
  * cross-spawn 7.0.0 to 7.0.6 carries GHSA-ghv9-86vm-4v8m (CVE-2026-137199, command injection on Windows when spawning
  * batch files); 7.1.0 is the first release past it, and the manifest asks for 7.1.2.
  */
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, test } from "vitest"
@@ -45,6 +45,34 @@ function entries(lockfile: Lockfile, name: string): { readonly path: string; rea
     return settled === name && entry.version !== undefined ? [{ path, version: entry.version }] : []
   })
 }
+
+describe("the devDependencies", () => {
+  interface Manifest {
+    readonly devDependencies?: Record<string, string>
+  }
+
+  /** Every `@opencode/*` package the sources, tests and scripts import, by package name. */
+  function imported(): Set<string> {
+    const found = new Set<string>()
+    const files = ["src", "test", "scripts"].flatMap((directory) =>
+      readdirSync(join(ROOT, directory), { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && /\.(?:ts|mjs)$/.test(entry.name))
+        .map((entry) => join(entry.parentPath, entry.name))
+    )
+    for (const file of files) {
+      for (const match of readFileSync(file, "utf8").matchAll(/["'](@opencode\/[a-z-]+)(?:\/[^"']*)?["']/g)) {
+        if (match[1] !== undefined) found.add(match[1])
+      }
+    }
+    return found
+  }
+
+  test("name every @opencode package the repository imports, and no other", () => {
+    const pkg = read("package.json") as Manifest
+    const declared = Object.keys(pkg.devDependencies ?? {}).filter((name) => name.startsWith("@opencode/"))
+    expect([...imported()].sort()).toEqual([...declared].sort())
+  })
+})
 
 describe("the lockfile", () => {
   test("resolves no cross-spawn below 7.1.0, the first release past GHSA-ghv9-86vm-4v8m", () => {
