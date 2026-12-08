@@ -1,5 +1,5 @@
 /**
- * The built bundle's accounts on the real OpenCode 2.4.1 host, in an empty project with an isolated HOME and XDG
+ * The built bundle's accounts on the real OpenCode 2.4.5 host, in an empty project with an isolated HOME and XDG
  * directories.
  *
  * The mechanism is `mcp`, so every account is one server the host itself lists: `affinity` for `default` and
@@ -70,7 +70,7 @@ async function registered(options: Readonly<Record<string, unknown>>): Promise<s
   const host = await OpenCode.create({
     plugins: [withOptions(loaded.default, options)],
     config: { directory: project },
-    app: { name: "opencode", version: "2.4.1" },
+    app: { name: "opencode", version: "2.4.5" },
     log: { level: "error", emit: () => undefined }
   })
   try {
@@ -94,7 +94,7 @@ async function registered(options: Readonly<Record<string, unknown>>): Promise<s
   }
 }
 
-describe("the built plugin's accounts on OpenCode 2.4.1", () => {
+describe("the built plugin's accounts on OpenCode 2.4.5", () => {
   test("registers the default server as affinity when no accounts are configured", async () => {
     expect(await registered({})).toEqual(["affinity"])
   }, 60_000)

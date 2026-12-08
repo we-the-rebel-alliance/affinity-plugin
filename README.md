@@ -29,11 +29,11 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
   manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.4.1 <2.5.0`, its `conformance.json`
-  report for plugin-contract v0.4.1, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  report for plugin-contract v0.4.3, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.4.1`, commit
-  `ae5b758c92cc6652d8738ce130b766026cfbbabd`, for its manifest schema, accounts, register and conformance suite;
-  OpenCode's plugin API `2.4.1` (`@opencode/plugin`, `@opencode/client` and `@opencode/sdk`), locked by version and
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.4.3`, commit
+  `a1c2ddc6f4337d061285081cb70a884ce8891f90`, for its manifest schema, accounts, register and conformance suite;
+  OpenCode's plugin API `2.4.5` (`@opencode/plugin`, `@opencode/client` and `@opencode/sdk`), locked by version and
   integrity digest in `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the
   person signs in to through OpenCode.
 - **Run by:** the OpenCode hosts that install it, the managed host and a person's OpenCode, from the tagged tarball;
@@ -57,7 +57,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.3
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -332,7 +332,7 @@ Every failure reads `CODE: What happened. Next step: What to do.`
 | `INPUT_INVALID` | the input does not match the method's schema |
 | `SOURCE_UNKNOWN` | the plugin declares no such source |
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
-| `PERMISSION_DENIED` | the person's grant does not cover the call |
+| `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
 | `PLAN_USED` | the plan was already used by an earlier commit |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |

@@ -75,7 +75,7 @@ function handlersFor(options: Parameters<typeof fakeContext>[0] = {}) {
     handlers: named(
       createHandlers({
         provider: createProvider(fake.ctx),
-        hostVersion: "2.4.1",
+        hostVersion: "2.4.5",
         accountProblems: [],
         profiles: PROFILES,
         now: () => options.now ?? NOW

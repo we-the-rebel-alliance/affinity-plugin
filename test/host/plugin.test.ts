@@ -1,11 +1,12 @@
 /**
- * The built bundle in the real OpenCode 2.4.1 host (the kit's `createHost`): its id, its namespace, every own method,
+ * The built bundle in the real OpenCode 2.4.5 host (the kit's `createHost`): its id, its namespace, every own method,
  * its RPC methods, its per-alias access rules and a status that validates.
  *
  * The kit's T1 is the hard gate and runs the same host; this test keeps a fast, readable proof beside it, and it is the
  * one place a test asserts what a person's agent actually sees.
  */
 
+import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { evaluate } from "@we-the-rebel-alliance/plugin-contract/access"
@@ -14,15 +15,18 @@ import { afterAll, describe, expect, test } from "vitest"
 import { manifest } from "../../src/manifest.ts"
 
 const DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
+
+/** The version this checkout builds, so a bump changes one line. */
+const PACKAGE_VERSION = (JSON.parse(readFileSync(join(DIRECTORY, "package.json"), "utf8")) as { version: string }).version
 const OPTIONS = { access: "all", accounts: { work: {}, personal: {} } }
 const OPEN = [{ action: "*", resource: "*", effect: "allow" as const }]
 
-const host = await createHost({ directory: DIRECTORY, version: "2.4.1", pluginId: "affinity", options: OPTIONS })
+const host = await createHost({ directory: DIRECTORY, version: "2.4.5", pluginId: "affinity", options: OPTIONS })
 afterAll(async () => {
   await host.close()
 })
 
-describe("the plugin on OpenCode 2.4.1", () => {
+describe("the plugin on OpenCode 2.4.5", () => {
   test("loads under its manifest's name and namespace", () => {
     expect(host.failure).toBeUndefined()
     expect(host.refusal).toBeUndefined()
@@ -57,8 +61,8 @@ describe("the plugin on OpenCode 2.4.1", () => {
     if (!answer.ok) return
     const status = answer.output as { name: string; version: string; host: unknown; state: string; accounts: { alias: string; state: string }[]; nextStep: string | null }
     expect(status.name).toBe("affinity")
-    expect(status.version).toBe("0.0.0")
-    expect(status.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+    expect(status.version).toBe(PACKAGE_VERSION)
+    expect(status.host).toEqual({ version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
     // No Affinity sign-in exists in this host: the honest state is "sign in", and a host that is still connecting says ready.
     expect(["ready", "needs_sign_in"]).toContain(status.state)
     expect(status.accounts.map((account) => account.alias)).toEqual(["work", "personal"])
@@ -91,7 +95,7 @@ describe("the plugin on OpenCode 2.4.1", () => {
     expect(evaluate(rules, "affinity-work_create_company", "*")).toBe("allow")
     expect(evaluate(rules, "affinity-personal_delete_company", "*")).toBe("allow")
 
-    const readOnly = await createHost({ directory: DIRECTORY, version: "2.4.1", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
+    const readOnly = await createHost({ directory: DIRECTORY, version: "2.4.5", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
     try {
       const held = readOnly.agents.find((agent) => agent.id === "build")?.permissions ?? []
       expect(evaluate(held, "affinity.events_list", "*")).toBe("allow")

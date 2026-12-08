@@ -11,6 +11,9 @@ import type { Provider, ServerState } from "../../src/provider/index.ts"
 import { named } from "../support/handlers.ts"
 import { callOf, profiles } from "./helpers.ts"
 
+/** The version this checkout builds, so a bump changes one line. */
+const PACKAGE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version
+
 /** One line of the plugin's event log, as these tests read it. */
 interface EventLine {
   readonly type: string
@@ -62,7 +65,7 @@ describe("the account event envelope", () => {
 
   test("writes one needs-sign-in event per account, and nothing when the state repeats", async () => {
     const state: { value: ServerState["state"] } = { value: "needs_auth" }
-    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.4.1", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.4.5", accountProblems: [], profiles: profiles() })).status
 
     await status.run({}, callOf("work"))
     const written = events(data)
@@ -71,7 +74,7 @@ describe("the account event envelope", () => {
       ["account.needs_sign_in.v1", "personal", "needs_sign_in"]
     ])
     // The source carries the installed version, so the log says which release wrote it.
-    expect(written[0]?.source).toBe("plugin://affinity/0.0.0/local")
+    expect(written[0]?.source).toBe(`plugin://affinity/${PACKAGE_VERSION}/local`)
 
     await status.run({}, callOf("work"))
     expect(events(data)).toHaveLength(2)
@@ -79,7 +82,7 @@ describe("the account event envelope", () => {
 
   test("writes one sign-out event when a ready account starts to need a sign-in", async () => {
     const state: { value: ServerState["state"] } = { value: "connected" }
-    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.4.1", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.4.5", accountProblems: [], profiles: profiles() })).status
 
     await status.run({}, callOf("work"))
     expect(events(data).map(tuple)).toEqual([

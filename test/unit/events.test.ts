@@ -201,7 +201,7 @@ describe("the meetings page", () => {
   test("refreshes the identity after its time to live", async () => {
     let now = NOW
     const transport = fakeContext()
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.1", accountProblems: [], profiles: profiles(), now: () => now })
+    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.5", accountProblems: [], profiles: profiles(), now: () => now })
     await table.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))
     now += 16 * 60_000
     await table.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))
