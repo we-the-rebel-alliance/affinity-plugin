@@ -69,7 +69,7 @@ describe("the refusals", () => {
 
   test("a probed answer that names no organisation", async () => {
     const transport = fakeContext({ unreadableUser: "{}" })
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.1", accountProblems: [], profiles: profiles() })
+    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.5", accountProblems: [], profiles: profiles() })
     await refusal(() => table.probe.run({}, callOf("work")), "UNAVAILABLE")
   })
 

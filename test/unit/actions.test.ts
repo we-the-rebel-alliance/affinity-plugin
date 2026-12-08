@@ -34,7 +34,7 @@ function fakeProvider(): { readonly provider: Provider; readonly calls: Call[] }
 }
 
 function tableFor(provider: Provider): HandlerTable {
-  return createHandlers({ provider, hostVersion: "2.4.1", accountProblems: [], profiles: profiles(), now: () => 0 })
+  return createHandlers({ provider, hostVersion: "2.4.5", accountProblems: [], profiles: profiles(), now: () => 0 })
 }
 
 /** One declared handler, or the error a test must not hide. */

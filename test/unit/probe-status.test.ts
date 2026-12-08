@@ -1,12 +1,16 @@
 /**
  * `probe` and `status` (contract §11): the owner a probe reads, and one state per alias without a provider call.
  */
+import { readFileSync } from "node:fs"
 import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { PROBE_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/events"
 import { describe, expect, test } from "vitest"
 import { createProvider } from "../../src/provider/index.ts"
 import { fakeContext } from "../conformance/fake.ts"
 import { callOf, handlersFor, profiles, refusalOf, tableFor } from "./helpers.ts"
+
+/** The version this checkout builds, so a bump changes one line. */
+const PACKAGE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version
 
 /** The probe answer, and the status answer, as the tests read them. */
 type ProbeAnswer = { source: string; account: string; owner: { id: string; label: string }; scopes?: string[]; trust: string }
@@ -47,7 +51,7 @@ describe("probe", () => {
 
   test("refuses an answer that names no organisation, user and address", async () => {
     const transport = fakeContext({ unreadableUser: JSON.stringify({ user: { id: 77 } }) })
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.1", accountProblems: [], profiles: profiles() })
+    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.5", accountProblems: [], profiles: profiles() })
     const message = await refusalOf(() => table.probe.run({}, callOf("work")))
     expect(message).toMatch(/^UNAVAILABLE: /)
     expect(message).toContain("get_current_user")
@@ -67,8 +71,8 @@ describe("status", () => {
     expect(STATUS_SCHEMA).toBeDefined()
     expect(answer).toMatchObject({
       name: "affinity",
-      version: "0.0.0",
-      host: { version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] },
+      version: PACKAGE_VERSION,
+      host: { version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] },
       state: "ready",
       accounts: [
         { alias: "work", state: "ready" },
@@ -124,7 +128,7 @@ describe("status", () => {
     const transport = fakeContext()
     const table = tableFor({
       provider: createProvider(transport.ctx),
-      hostVersion: "2.4.1",
+      hostVersion: "2.4.5",
       accountProblems: ["the accounts option could not be read: https://example.test/x?token=abcdefghijklmnop"],
       profiles: profiles()
     })
@@ -135,7 +139,7 @@ describe("status", () => {
 
   test("lists no account when the options could not be read", async () => {
     const transport = fakeContext()
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.1", accountProblems: ["capabilities.options.accounts: bad"], profiles: [] })
+    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.4.5", accountProblems: ["capabilities.options.accounts: bad"], profiles: [] })
     const answer = (await table.status.run({}, callOf("work"))) as StatusAnswer
     expect(answer).toMatchObject({ state: "error", accounts: [] })
   })

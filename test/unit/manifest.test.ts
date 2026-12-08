@@ -90,9 +90,9 @@ describe("the manifest", () => {
     expect(manifest.version).toBe(1)
     expect(manifest.plugin.name).toBe("affinity")
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
-    expect(manifest.plugin.host).toEqual({ opencode: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+    expect(manifest.plugin.host).toEqual({ opencode: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toBe("0.0.0")
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/)
   })
 
   test("keeps the namespace line within the fixed budget", () => {

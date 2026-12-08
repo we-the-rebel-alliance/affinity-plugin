@@ -240,7 +240,7 @@ interface Job {
 }
 
 /** The commit of `we-the-rebel-alliance/.github` the reusable workflows are pinned to. */
-const REUSABLE = "494b0603415be54b4028b4c33e4f64b1a3d98266"
+const REUSABLE = "9845d9676dc7424f09171cec82ebefa97e77b88a"
 
 /** A reusable workflow at that commit. */
 const reusable = (name: string): string => `we-the-rebel-alliance/.github/.github/workflows/${name}@${REUSABLE}`
@@ -368,12 +368,13 @@ describe("the package", () => {
     }
   })
 
-  test("is 0.0.0, the wave reset, in the manifest, the lockfile and the changelog", () => {
-    expect(pkg.version).toBe("0.0.0")
-    expect(lock.version).toBe("0.0.0")
-    expect(lock.packages?.[""]?.version).toBe("0.0.0")
+  test("names the package version in the manifest, the lockfile and the changelog", () => {
+    const version = pkg.version ?? ""
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(lock.version).toBe(version)
+    expect(lock.packages?.[""]?.version).toBe(version)
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])
-    expect(read("CHANGELOG.md")).toMatch(/^## 0\.0\.0 \(\d{4}-\d{2}-\d{2}\)$/m)
+    expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## ${version.replaceAll(".", "\\.")} \\(\\d{4}-\\d{2}-\\d{2}\\)$`, "m"))
   })
 })
 

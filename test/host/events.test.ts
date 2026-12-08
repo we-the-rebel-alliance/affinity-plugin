@@ -1,7 +1,7 @@
 /**
- * `events_list` over OpenCode 2.4.1's real RPC door, with the fake Affinity transport the conformance suite uses.
+ * `events_list` over OpenCode 2.4.5's real RPC door, with the fake Affinity transport the conformance suite uses.
  *
- * The page schema carries `pattern` keywords, and OpenCode 2.4.1 refuses to encode an RPC answer against a schema it
+ * The page schema carries `pattern` keywords, and OpenCode 2.4.5 refuses to encode an RPC answer against a schema it
  * does not trust. `plugin-contract` v0.4.1 attaches its Standard Schema validator to every RPC output schema, so the
  * page crosses the door. This test drives the call to a successful page, so a contract below v0.4.1 fails here with
  * `rpc.invalid_output` rather than passing on the refusal paths alone.
@@ -76,7 +76,7 @@ afterAll(async () => {
   if (directory !== undefined) await rm(directory, { recursive: true, force: true })
 })
 
-describe("events_list over the OpenCode 2.4.1 RPC door", () => {
+describe("events_list over the OpenCode 2.4.5 RPC door", () => {
   test("answers a page that crosses the door, against the page schema's pattern keywords", { timeout: 60_000 }, async () => {
     const definition = { id: "affinity", methods: { events_list: { input: { type: "object" }, output: { type: "object" } } }, events: {} }
     const client = opencode.rpc(definition as never) as unknown as Record<string, RpcCall>
