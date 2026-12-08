@@ -10,7 +10,7 @@ import { type MethodHandler, RegisterError, refusal } from "@we-the-rebel-allian
 import { type CurrentUser, readCurrentUser } from "../provider/answers.ts"
 import type { Provider } from "../provider/index.ts"
 
-/** The one source every page and probe names. */
+/** The one source every page, probe and cursor names. `events_list` imports it, so the id is written once. */
 export const SOURCE = "affinity"
 /** The most characters an owner label may take. */
 const LABEL_MAX = 200

@@ -86,5 +86,5 @@ The plugin installs no `ctx.tool.hook` and declares no bus event: it makes no wr
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test/unit`        | the manifest against the recorded 103-tool list, the provider's names and error codes, the meetings page and its cursor, probe, status, accounts, the skills loader and every refusal's shape |
 | `test/conformance` | the real handlers over a fake Affinity transport for `work` and `personal`, recorded into `fixtures/conformance.json`                                                                    |
-| `test/host`        | the built bundle in the real OpenCode 2.4.1 host: id, namespace, tools, RPC, status, the access rules, and the skills list in an empty project                                           |
+| `test/host`        | the built bundle in the real OpenCode 2.4.5 host: id, namespace, tools, RPC, status, the access rules, and the skills list in an empty project                                           |
 | `test/pack`        | the tarball `npm pack` builds, and that its entry loads                                                                                                                                  |

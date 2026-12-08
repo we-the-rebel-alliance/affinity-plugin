@@ -38,8 +38,9 @@ Nothing is published to npm. A consumer installs the tarball from the GitHub Rel
   `a1c2ddc6f4337d061285081cb70a884ce8891f90`: its manifest schema, its account and register helpers, its error codes,
   its source and output schemas and its conformance suite. The plugin imports only its published subpaths and copies
   none of its code.
-- OpenCode's plugin API at `2.4.1`: `@opencode/plugin`, `@opencode/client` and `@opencode/sdk`, pinned by exact version
-  and integrity digest in `package-lock.json`. The plugin uses no other OpenCode surface.
+- OpenCode's plugin API at `2.4.5`: `@opencode/plugin` and `@opencode/sdk`, pinned by exact version and integrity digest
+  in `package-lock.json`; `@opencode/client` arrives with both as their own dependency. The plugin uses no other OpenCode
+  surface.
 - Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, reached through OpenCode's tool and MCP domains. The
   person signs in to each alias's server through OpenCode; the plugin never holds the credential.
 

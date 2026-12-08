@@ -9,7 +9,7 @@ import { accountName } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { mcpServerUrl } from "./provider/index.ts"
 
 /** The plugin's name, as every derived id, server and action spells it. */
-export const PLUGIN_NAME = "affinity"
+const PLUGIN_NAME = "affinity"
 
 /**
  * The scopes Affinity's sign-in challenge asks for: changes, reads and a refresh token. Pinned so that a changed or
@@ -19,7 +19,7 @@ export const PLUGIN_NAME = "affinity"
 export const OAUTH_SCOPE = "mcp mcp.read offline_access"
 
 /** One alias's profile, from `options.accounts.<alias>`. */
-export interface AffinityProfile {
+interface AffinityProfile {
   /** The client ID of the organisation's own Public OAuth app in Affinity, a UUID. */
   readonly clientId?: string
 }

@@ -33,9 +33,9 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   published to npm.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.4.3`, commit
   `a1c2ddc6f4337d061285081cb70a884ce8891f90`, for its manifest schema, accounts, register and conformance suite;
-  OpenCode's plugin API `2.4.5` (`@opencode/plugin`, `@opencode/client` and `@opencode/sdk`), locked by version and
-  integrity digest in `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the
-  person signs in to through OpenCode.
+  OpenCode's plugin API `2.4.5` (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in
+  `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to
+  through OpenCode.
 - **Run by:** the OpenCode hosts that install it, the managed host and a person's OpenCode, from the tagged tarball;
   not `deploy`.
 
@@ -348,7 +348,7 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` runs the whole gate: lint, typecheck, bundle and the committed-dist freshness check, the unit tests,
+`npm run check` runs the whole gate: lint, typecheck, bundle and the committed-dist freshness check, every test,
 conformance, docs drift and the pack check. CI calls the organisation's reusable plugin workflow, which runs the same
 gate and builds this site with `mkdocs build --strict`; the pack, docs and brand checks are their own jobs, and the
 `ci` job needs all four.

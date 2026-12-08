@@ -11,7 +11,7 @@ import { type FakeOptions, fakeContext, NOW } from "../conformance/fake.ts"
 import { named, type TestHandlers } from "../support/handlers.ts"
 
 /** The two aliases every test uses. */
-export const ACCOUNTS = { work: {}, personal: {} }
+const ACCOUNTS = { work: {}, personal: {} }
 
 /** The profiles, through the contract's own reader. */
 export function profiles() {
