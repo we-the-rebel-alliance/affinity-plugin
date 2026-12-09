@@ -25,12 +25,12 @@ export const NOW = Date.parse("2026-11-13T12:00:00.000Z")
 /** A fake API key, assembled at runtime: the file itself holds no credential. */
 const FAKE_KEY = `sk-${"conform"}${"ance4"}${"Kq7Tz"}${"2Lm9Rp"}${"4Vw8Bn"}${"3Cd6Fg"}`
 /** A meeting title that holds the fake key, refused for a secret rather than listed. */
-export const SECRET_TITLE = `Handover notes ${FAKE_KEY}`
+const SECRET_TITLE = `Handover notes ${FAKE_KEY}`
 /** A company whose name holds the fake key, left out of the list. */
-export const SECRET_COMPANY = `Northwind ${FAKE_KEY}`
+const SECRET_COMPANY = `Northwind ${FAKE_KEY}`
 
 /** One alias's whoami answer: the shapes `get_current_user` returns. */
-export function whoami(tenant: number, tenantName: string, user: number, first: string, last: string, email: string, scopes: readonly string[]) {
+function whoami(tenant: number, tenantName: string, user: number, first: string, last: string, email: string, scopes: readonly string[]) {
   return {
     tenant: { id: tenant, name: tenantName, subdomain: tenantName.toLowerCase().replaceAll(" ", "-") },
     user: { id: user, firstName: first, lastName: last, emailAddress: email },
@@ -39,15 +39,15 @@ export function whoami(tenant: number, tenantName: string, user: number, first: 
 }
 
 /** The `work` alias: an example firm and the person signed in to it. */
-export const WORK_USER = whoami(4821, "Example Ventures", 77, "Pilot", "Owner", "pilot.owner@example.com", ["mcp", "mcp.read", "offline_access"])
+const WORK_USER = whoami(4821, "Example Ventures", 77, "Pilot", "Owner", "pilot.owner@example.com", ["mcp", "mcp.read", "offline_access"])
 /** The `personal` alias: a second, read-only sign-in. */
-export const PERSONAL_USER = whoami(9001, "Owner Family Office", 88, "Pilot", "Owner", "pilot@example.com", ["mcp.read"])
+const PERSONAL_USER = whoami(9001, "Owner Family Office", 88, "Pilot", "Owner", "pilot@example.com", ["mcp.read"])
 
 /** A person Affinity matched: an id and an address, and no name, so the recording carries no personal data. */
 const person = (id: number, email: string) => ({ person: { id, primaryEmailAddress: email } })
 
 /** The `work` meetings, in Affinity's answer shape. A colleague's meeting and a secret-bearing title are not listed. */
-export const WORK_MEETINGS = [
+const WORK_MEETINGS = [
   {
     id: 1000,
     title: "Quarterly LP update",
@@ -132,7 +132,7 @@ export const WORK_MEETINGS = [
 ]
 
 /** The `personal` alias's one meeting. */
-export const PERSONAL_MEETINGS = [
+const PERSONAL_MEETINGS = [
   {
     id: 2000,
     title: "Weekend planning",
@@ -146,7 +146,7 @@ export const PERSONAL_MEETINGS = [
 ]
 
 /** The companies page `search_all_companies` answers: one secret-bearing name and one nameless entry are left out. */
-export const COMPANIES = {
+const COMPANIES = {
   data: [
     { id: 2001, name: "Northwind Robotics", domain: "northwind.example.test" },
     { id: 2002, name: "Harbour Capital", domain: "harbour.example.test" },
@@ -156,10 +156,8 @@ export const COMPANIES = {
   pagination: { prevUrl: null, nextUrl: null }
 }
 
-/** How the fake answers: its page size, a failure for one tool, unreadable text, the clock, and the calls it saw. */
+/** How the fake answers: a failure for one tool, unreadable text, the clock and the state each alias reports. */
 export interface FakeOptions {
-  /** Meetings per page, below what the caller asks. */
-  readonly pageSize?: number | undefined
   /** Affinity's own failure text for one tool, thrown as a `Tool.Error` without a cause. */
   readonly fail?: { readonly tool: string; readonly message: string } | undefined
   /** `get_meetings` answers this text instead of a page. */
@@ -170,8 +168,6 @@ export interface FakeOptions {
   readonly unreadableUser?: string | undefined
   /** The clock: a meeting added after it does not exist yet. */
   readonly now?: number | undefined
-  /** Every call, in order: the alias, the vendor tool, its input, and the request id the answer carried. */
-  readonly calls?: { readonly alias: string; readonly tool: string; readonly input: Record<string, unknown>; readonly requestId: string }[] | undefined
   /** The server state each alias reports; `connected` by default. */
   readonly state?: "connected" | "pending" | "needs_auth" | "failed" | "disabled" | "missing" | undefined
   /** The meetings each alias answers, in Affinity's shape; the built-in invented sets by default. */
@@ -179,7 +175,7 @@ export interface FakeOptions {
 }
 
 /** One recorded call: the alias, the vendor tool, its input and the request id. */
-export interface FakeCall {
+interface FakeCall {
   readonly alias: string
   readonly tool: string
   readonly input: Record<string, unknown>
@@ -187,7 +183,7 @@ export interface FakeCall {
 }
 
 /** What one provider call answered: the tool's result, as OpenCode's executor returns it. */
-export interface FakeAnswer {
+interface FakeAnswer {
   readonly output: unknown
   readonly content?: readonly { readonly type: "text"; readonly text: string }[]
 }
@@ -195,7 +191,7 @@ export interface FakeAnswer {
 const MEETING_KEYS = /^(startTime|createdAt)(>=|<=|>|<)(\S+Z)$/
 
 /** The meeting a filter's text keeps: Affinity's filter language, `a & b`, with disjuncts joined by ` | `. */
-export function matcher(filter: unknown): (meeting: Record<string, unknown>) => boolean {
+function matcher(filter: unknown): (meeting: Record<string, unknown>) => boolean {
   const text = String(filter)
   const disjuncts = (text.includes(" | ") ? text.split(" | ").map((part) => /^\((.*)\)$/.exec(part)?.[1]) : [text]).map((part) =>
     part?.split(" & ").map((condition) => MEETING_KEYS.exec(condition))
@@ -213,7 +209,7 @@ function meetingsAnswer(meetings: readonly Record<string, unknown>[], input: Rec
   const clock = options.now ?? NOW
   const matching = meetings.filter((meeting) => Date.parse(String(meeting["createdAt"])) <= clock && passes(meeting))
   matching.sort((left, right) => Date.parse(String(right["startTime"])) - Date.parse(String(left["startTime"])))
-  const size = Math.min(Number(input["limit"] ?? 100), options.pageSize ?? 100)
+  const size = Math.min(Number(input["limit"] ?? 100), 100)
   const offset =
     input["cursor"] === undefined
       ? 0

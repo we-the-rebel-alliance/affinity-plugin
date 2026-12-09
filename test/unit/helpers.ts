@@ -25,18 +25,8 @@ export function tableFor(parts: Parameters<typeof createHandlers>[0]): TestHandl
   return named(createHandlers(parts))
 }
 
-/** A bus that records what it emitted, and answers as the host does. */
-export function recordingBus(): Bus & { readonly emitted: { readonly event: string; readonly data: unknown }[] } {
-  const emitted: { event: string; data: unknown }[] = []
-  return {
-    name: "affinity",
-    emitted,
-    async emit(event, data) {
-      emitted.push({ event, data })
-      return { ok: true }
-    }
-  }
-}
+/** The bus the plugin never writes to: its manifest declares no event. */
+const bus: Bus = { name: "affinity", emit: async () => ({ ok: true }) }
 
 /** One handler call, as the register makes it. */
 export function callOf(
@@ -44,7 +34,6 @@ export function callOf(
   options: {
     readonly signal?: AbortSignal
     readonly unguarded?: () => Promise<{ readonly ok: true; readonly agents: readonly string[] } | { readonly ok: false; readonly error: string }>
-    readonly bus?: Bus
   } = {}
 ): MethodCall {
   return {
@@ -55,7 +44,7 @@ export function callOf(
     signal: options.signal ?? new AbortController().signal,
     progress: async () => undefined,
     account,
-    bus: options.bus ?? recordingBus(),
+    bus,
     unguardedAgents: options.unguarded ?? (async () => ({ ok: true as const, agents: [] })),
     door: "rpc"
   }
@@ -87,5 +76,3 @@ export async function refusalOf(run: () => Promise<unknown>): Promise<string> {
   }
   throw new Error("the call answered instead of refusing")
 }
-
-export { NOW }

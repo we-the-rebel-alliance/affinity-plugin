@@ -34,8 +34,8 @@ The gate is the same one a person runs locally with `npm ci --ignore-scripts && 
   requirements, runs `mkdocs build --strict`, and uploads the Pages artefact. Only a push to `master` deploys it to
   GitHub Pages, so a manual run from another branch builds and stops. Every Pages action is pinned to a full commit.
   The workflow sets `NODE_EXTRA_CA_CERTS` to the runner's CA bundle, because `actions/configure-pages`,
-  `upload-pages-artifact` and `deploy-pages` are Node actions and the runner intercepts TLS. The master turns Pages on;
-  until then the site is not served.
+  `upload-pages-artifact` and `deploy-pages` are Node actions and the runner intercepts TLS. The `docs` workflow publishes
+  the site to GitHub Pages from `master`.
 
 ## Pull requests
 

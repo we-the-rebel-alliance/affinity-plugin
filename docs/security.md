@@ -3,8 +3,9 @@
 ## What leaves the machine
 
 The plugin calls Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, with the OAuth token OpenCode holds for
-the alias's server. Nothing goes anywhere else: the plugin has no other endpoint, no telemetry and no runtime
-dependency.
+the alias's server. Nothing goes anywhere else: the plugin has no other endpoint and no runtime dependency. It sends no
+telemetry off the machine; the contract's account-state events go to a local log under the harness data directory, and
+nothing reads them back.
 
 A read sends what the call needs and nothing more:
 
@@ -29,7 +30,8 @@ other scope, and the scope is pinned in code rather than copied from a challenge
   JWTs and token-shaped words are replaced.
 - A refusal carries Affinity's own message for the failure, redacted the same way; the redacted message is all a
   refusal carries.
-- No token, cookie, password or connection string is ever written to status, an answer or a log.
+- No token, cookie, password or connection string is ever written to status, an answer or a log. The account-state event
+  records an alias's state and a redacted reason, never a credential.
 - A meeting whose title holds a credential is refused (`refused[]`, reason `secret`) rather than delivered, and a
   company whose name or domain holds one is left out of the list. Affinity's own answers are screened by the contract's
   detector, not by a copy of it.
