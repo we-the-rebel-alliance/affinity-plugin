@@ -29,10 +29,10 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
   manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.4.1 <2.5.0`, its `conformance.json`
-  report for plugin-contract v0.4.3, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  report for plugin-contract v0.5.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.4.3`, commit
-  `a1c2ddc6f4337d061285081cb70a884ce8891f90`, for its manifest schema, accounts, register and conformance suite;
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.5.0`, commit
+  `998140ecede77730e394dbde4dbdbc5fdb253557`, for its manifest schema, accounts, register and conformance suite;
   OpenCode's plugin API `2.4.5` (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in
   `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to
   through OpenCode.

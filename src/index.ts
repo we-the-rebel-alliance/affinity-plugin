@@ -13,7 +13,7 @@ import { accountsOf, registerAccounts } from "@we-the-rebel-alliance/plugin-cont
 import { assertHost, register } from "@we-the-rebel-alliance/plugin-contract/register"
 import { profileOf, serverConfig } from "./accounts.ts"
 import { createHandlers } from "./handlers/index.ts"
-import { manifest } from "./manifest.ts"
+import { manifest, version } from "./manifest.ts"
 import { createProvider } from "./provider/index.ts"
 import { readSkills, registerSkills } from "./skills.ts"
 
@@ -38,7 +38,8 @@ export default Plugin.define({
         hostVersion: ctx.app.version,
         accountProblems: [...accounts.problems, ...(plan.ok ? [] : plan.problems)],
         profiles: plan.ok ? plan.value.accounts : []
-      })
+      }),
+      { telemetry: { version } }
     )
     const skillRegistration = await registerSkills(ctx, skills)
     return async () => {
