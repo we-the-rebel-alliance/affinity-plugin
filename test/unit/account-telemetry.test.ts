@@ -18,7 +18,7 @@ const PACKAGE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", i
 interface EventLine {
   readonly type: string
   readonly source: string
-  readonly data: Record<string, { readonly value: unknown }>
+  readonly data: Record<string, unknown>
 }
 
 /** The events the plugin wrote to the log under one data root, in the order it wrote them. */
@@ -32,7 +32,7 @@ function events(data: string): EventLine[] {
 
 /** A status tuple of one event: its type, its alias and the new state. */
 function tuple(event: EventLine): [string, unknown, unknown] {
-  return [event.type, event.data["account"]?.value, event.data["state"]?.value]
+  return [event.type, event.data["account"], event.data["state"]]
 }
 
 /** A provider whose alias state the test moves, so one recorder sees both a change and a repeat. */
@@ -70,11 +70,11 @@ describe("the account event envelope", () => {
     await status.run({}, callOf("work"))
     const written = events(data)
     expect(written.map(tuple)).toEqual([
-      ["account.needs_sign_in.v1", "work", "needs_sign_in"],
-      ["account.needs_sign_in.v1", "personal", "needs_sign_in"]
+      ["account.needs_sign_in@1", "work", "needs_sign_in"],
+      ["account.needs_sign_in@1", "personal", "needs_sign_in"]
     ])
     // The source carries the installed version, so the log says which release wrote it.
-    expect(written[0]?.source).toBe(`plugin://affinity/${PACKAGE_VERSION}/local`)
+    expect(written[0]?.source).toBe(`plugin://affinity/${PACKAGE_VERSION}`)
 
     await status.run({}, callOf("work"))
     expect(events(data)).toHaveLength(2)
@@ -86,15 +86,15 @@ describe("the account event envelope", () => {
 
     await status.run({}, callOf("work"))
     expect(events(data).map(tuple)).toEqual([
-      ["account.signed_in.v1", "work", "ready"],
-      ["account.signed_in.v1", "personal", "ready"]
+      ["account.signed_in@1", "work", "ready"],
+      ["account.signed_in@1", "personal", "ready"]
     ])
 
     state.value = "needs_auth"
     await status.run({}, callOf("work"))
     expect(events(data).slice(2).map(tuple)).toEqual([
-      ["account.signed_out.v1", "work", "needs_sign_in"],
-      ["account.signed_out.v1", "personal", "needs_sign_in"]
+      ["account.signed_out@1", "work", "needs_sign_in"],
+      ["account.signed_out@1", "personal", "needs_sign_in"]
     ])
   })
 })
