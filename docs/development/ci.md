@@ -1,22 +1,23 @@
 # CI
 
-Every check runs on the organisation's own runners: the `boxd-public` scale set for this public repository. The gate is
-the organisation's reusable plugin workflow in `we-the-rebel-alliance/.github`, pinned to the commit this repository
-reviewed, and every action it runs is pinned by commit there.
+Every check runs on the organisation's own runners: the `boxd-public` scale set for this public repository. The gates are
+the organisation's reusable plugin workflow and repository check in `we-the-rebel-alliance/.github`, run from `master`,
+and every action they run is pinned by commit there.
 
 ## The required check
 
 `ci` is the one required check. The calling job is `plugin`, because a called workflow's checks report as
-`<caller> / <callee>`, and the ruleset needs a check named exactly `ci`. The `ci` job needs `plugin`, `pack`, `docs`
-and `brand`, so any failed job fails `ci` as well.
+`<caller> / <callee>`, and the ruleset needs a check named exactly `ci`. The `ci` job needs `plugin`, `pack`, `docs`,
+`brand` and `repo-check`, so any failed job fails `ci` as well.
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.4.5, and its own `ci` aggregate |
+| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.5.1, and its own `ci` aggregate |
 | `pack` | `npm run test:pack`, the one step of the local gate the reusable `check` does not run |
 | `docs` | `mkdocs build --strict`, then proves the built site carries its OpenMono and Inter faces and asks no font host |
 | `brand` | `bash scripts/brand-guard --self-test` and `bash scripts/brand-guard`, so no product brand enters the tree |
-| `ci` | passes only when `plugin`, `pack`, `docs` and `brand` passed |
+| `repo-check` | the reusable repository check: the organisation's repository standard against this checkout |
+| `ci` | passes only when `plugin`, `pack`, `docs`, `brand` and `repo-check` passed |
 
 The workflow also runs on `merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a
 superseded pull request run but never a push to `master`.
@@ -26,9 +27,10 @@ The gate is the same one a person runs locally with `npm ci --ignore-scripts && 
 
 ## The other workflows
 
-- `release` calls the reusable plugin release on a tag `v*`. It checks that the tag is on `master` and names
-  `package.json`'s version, runs `plugin-kit check --json` on the committed `dist/`, packs the tarball, writes bare-name
-  `SHA256SUMS`, checks the files against it, and creates a non-draft GitHub Release. See [Release](release.md).
+- `release` calls the reusable plugin release on a tag `v*`, pinned to the commit this repository reviewed. It checks
+  that the tag is on `master` and names `package.json`'s version, runs `plugin-kit check --json` on the committed
+  `dist/`, packs the tarball, writes bare-name `SHA256SUMS`, checks the files against it, and creates a non-draft GitHub
+  Release. See [Release](release.md).
 - `docs` has a `build` job and a `deploy` job, both on `boxd-public`. A push to `master` that touches `docs/**`,
   `mkdocs.yml` or `README.md`, and a manual run, build the site strictly; the `build` job installs the pinned docs
   requirements, runs `mkdocs build --strict`, and uploads the Pages artefact. Only a push to `master` deploys it to

@@ -1,6 +1,6 @@
 # Installation
 
-You need OpenCode `>=2.4.1 <2.5.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
+You need OpenCode `>=2.4.5 <2.6.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
 the built entry is committed, so the install needs no build step.
 
 ## Add the plugin

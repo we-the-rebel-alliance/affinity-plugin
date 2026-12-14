@@ -1,8 +1,9 @@
 /**
  * The declared actions through the real register and the contract's `act`: a preview answers the plan the register
- * minted, a host-signed grant commits it once, a second commit is `PLAN_USED`, an unknown plan is `PLAN_INVALID`, and a
- * confirmation-gated delete carries `confirm: true` to the vendor tool. The vendor transport is a fake provider, so no
- * Affinity account is needed; the permission gate, the plan store and the grant verifier are the real ones.
+ * minted, a host-signed grant commits it once, a repeated commit of that completed plan returns the first result without
+ * running the vendor tool again, an unknown plan is `PLAN_INVALID`, and a confirmation-gated delete carries
+ * `confirm: true` to the vendor tool. The vendor transport is a fake provider, so no Affinity account is needed; the
+ * permission gate, the plan store and the grant verifier are the real ones.
  */
 import { generateKeyPairSync } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
@@ -203,6 +204,7 @@ describe("act over register and the real host", () => {
     expect(commit.result).toMatchObject({ trust: "untrusted", output: { output: { tool: "create_company", name: "Northwind" } } })
     expect(vendorCalls.at(-1)).toEqual({ alias: "work", tool: "create_company", input: { name: "Northwind" } })
 
+    const callsAfterCommit = vendorCalls.length
     const again = await act(host, {
       installed,
       action,
@@ -212,8 +214,10 @@ describe("act over register and the real host", () => {
       planId,
       grantToken: tokenFor(planId, action, "affinity.commit_create_company")
     })
-    expect(again.ok).toBe(false)
-    if (!again.ok) expect(again.failure.code).toBe("PLAN_USED")
+    // A completed planId is replay-safe: the register answers the first result and never reaches the vendor tool again.
+    expect(again.ok).toBe(true)
+    if (again.ok && again.phase === "commit") expect(again.result).toEqual(commit.result)
+    expect(vendorCalls).toHaveLength(callsAfterCommit)
 
     const unknown = await act(host, {
       installed,

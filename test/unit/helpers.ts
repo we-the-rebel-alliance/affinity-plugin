@@ -70,7 +70,7 @@ export function handlersFor(options: FakeOptions = {}): { readonly calls: Return
     handlers: named(
       createHandlers({
         provider: createProvider(fake.ctx),
-        hostVersion: "2.4.5",
+        hostVersion: "2.5.1",
         accountProblems: [],
         profiles: profiles(),
         now: () => options.now ?? NOW

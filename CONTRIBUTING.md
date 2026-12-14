@@ -24,19 +24,20 @@ npm run check
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild, and the committed file must match (`git diff --exit-code dist/`) |
 | `npm test` | every suite: the unit tests (manifest, provider, events, probe, status, accounts, skills, refusals), the conformance fixture and the host tests |
-| `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.4.5 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
+| `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.5.1 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
 | `npx plugin-kit docs --check` | the generated README and docs sections match the manifest |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
 
 CI calls the organisation's reusable plugin workflow, which runs the same gate and builds this site with
-`mkdocs build --strict`; the pack, docs and brand checks are their own jobs, and the `ci` job requires all four.
+`mkdocs build --strict`; the pack, docs, brand and repository checks are their own jobs, and the `ci` job requires all
+five.
 `dist/index.js` is committed, because OpenCode installs the package as it is: CI rebundles it, fails when the committed
 file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.5.0`, and
-`package-lock.json` resolves it to `998140ecede77730e394dbde4dbdbc5fdb253557`. Move the pin to the contract's next
+`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0`, and
+`package-lock.json` resolves it to `b3af392c48abf670a85706b13230af0db119d63e`. Move the pin to the contract's next
 release tag; never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.

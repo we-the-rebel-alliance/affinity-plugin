@@ -91,7 +91,7 @@ describe("the manifest", () => {
     expect(manifest.version).toBe(1)
     expect(manifest.plugin.name).toBe("affinity")
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
-    expect(manifest.plugin.host).toEqual({ opencode: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
+    expect(manifest.plugin.host).toEqual({ opencode: ">=2.4.5 <2.6.0", tested: ["2.5.1"] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
     expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/)
   })

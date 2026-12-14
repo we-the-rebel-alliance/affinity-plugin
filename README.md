@@ -1,9 +1,40 @@
 # Affinity plugin for OpenCode
 
+<!-- header:start -->
+<!-- header:meta {"title":"Affinity","tagline_1":"Affinity CRM in OpenCode.","tagline_2":"Meetings, companies and 103 tools.","strip":"plugin-contract \u00b7 MCP \u00b7 OpenMono docs","licence":"MIT","lang":"TypeScript","has_release":true} -->
+
+<div align="center">
+
 [![ci](https://github.com/we-the-rebel-alliance/affinity-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/affinity-plugin/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/docs-we--the--rebel--alliance.github.io%2Faffinity--plugin-blue)](https://we-the-rebel-alliance.github.io/affinity-plugin/)
-[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/affinity-plugin?logo=github)](https://github.com/we-the-rebel-alliance/affinity-plugin/releases/latest)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg)](https://we-the-rebel-alliance.github.io/affinity-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/affinity-plugin?include_prereleases&label=release&logo=github)](https://github.com/we-the-rebel-alliance/affinity-plugin/releases)
+[![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
+[![runtime](https://img.shields.io/badge/runtime-TypeScript-orange.svg)](#development)
+
+</div>
+
+```text
+    _     __  __ _       _ _
+   / \   / _|/ _(_)_ __ (_) |_ _   _
+  / _ \ | |_| |_| | '_ \| | __| | | |
+ / ___ \|  _|  _| | | | | | |_| |_| |
+/_/   \_\_| |_| |_|_| |_|_|\__|\__, |
+                               |___/
+
+   Affinity CRM in OpenCode.
+   Meetings, companies and 103 tools.
+```
+
+<div align="center">
+
+**Affinity CRM in OpenCode. Meetings, companies and 103 tools.**
+plugin-contract · MCP · OpenMono docs
+
+[Docs](https://we-the-rebel-alliance.github.io/affinity-plugin/) · [Quickstart](#30-second-start) · [Contract](docs/reference/contract.md) · [Development](#development) · [Security](https://github.com/we-the-rebel-alliance/affinity-plugin/security/policy)
+
+</div>
+
+<!-- header:end -->
 
 Affinity is a CRM for venture and private-capital firms: companies, people, deals held in lists, notes, meetings and
 relationship paths. This plugin connects OpenCode to your firm's Affinity through Affinity's hosted MCP server, so an
@@ -28,12 +59,12 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   permission rules, which OpenCode holds; the plugin standard, schemas or conformance suite, which `plugin-contract`
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
-  manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.4.1 <2.5.0`, its `conformance.json`
-  report for plugin-contract v0.5.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.4.5 <2.6.0`, its `conformance.json`
+  report for plugin-contract v0.6.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.5.0`, commit
-  `998140ecede77730e394dbde4dbdbc5fdb253557`, for its manifest schema, accounts, register and conformance suite;
-  OpenCode's plugin API `2.4.5` (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.6.0`, commit
+  `b3af392c48abf670a85706b13230af0db119d63e`, for its manifest schema, accounts, register and conformance suite;
+  OpenCode's plugin API `2.5.1` (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in
   `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to
   through OpenCode.
 - **Run by:** the OpenCode hosts that install it, the managed host and a person's OpenCode, from the tagged tarball;
@@ -334,7 +365,7 @@ Every failure reads `CODE: What happened. Next step: What to do.`
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
-| `PLAN_USED` | the plan was already used by an earlier commit |
+| `PLAN_USED` | the plan is already in flight or failed after starting |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |
 | `HOST_UNTESTED` | OpenCode is outside the plugin's tested range |
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |
@@ -350,8 +381,8 @@ npm run check
 
 `npm run check` runs the whole gate: lint, typecheck, bundle and the committed-dist freshness check, every test,
 conformance, docs drift and the pack check. CI calls the organisation's reusable plugin workflow, which runs the same
-gate and builds this site with `mkdocs build --strict`; the pack, docs and brand checks are their own jobs, and the
-`ci` job needs all four.
+gate and builds this site with `mkdocs build --strict`; the pack, docs, brand and repository checks are their own jobs,
+and the `ci` job needs all five.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the pull request rules, the manifest-first order for a new capability and the
 release steps.
 
