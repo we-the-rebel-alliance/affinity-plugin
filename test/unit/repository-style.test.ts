@@ -283,7 +283,7 @@ describe("the reusable workflows", () => {
     const workflow = parseYaml(read(".github/workflows/ci.yml")) as { readonly jobs?: Record<string, Job> }
     const check = workflow.jobs?.["repo-check"]
     expect(check?.uses).toBe(reusable("reusable-repository-check.yml"))
-    expect(check?.with).toEqual({ runner: "boxd-public" })
+    expect(check?.with).toEqual({ runner: "boxd-public", kind: "plugin" })
     expect(check?.["runs-on"]).toBeUndefined()
   })
 

@@ -20,8 +20,9 @@ No change below breaks an install.
 - **The organisation baseline:** `AGENTS.md` carries the managed `## Organisation baseline` block within its 120-line
   budget and names no `2.4.x` literal, and `LICENSE` names the alliance as the copyright holder. The README managed
   header is rendered by `repo-check`, which CI now runs as its own job through the reusable repository check.
-- `package.json`, `package-lock.json`, the built `dist/index.js`, `NOTICE`, `fixtures/conformance.json` and this
-  changelog name version 0.0.4.
+- `package.json`, `package-lock.json`, the built `dist/index.js`, `fixtures/conformance.json` and this
+  changelog name version 0.0.4; `NOTICE` updates the bundled `@we-the-rebel-alliance/plugin-contract` attribution to
+  `0.6.0`.
 
 ## 0.0.3 (2026-12-08)
 
