@@ -1,10 +1,10 @@
 name: ci
 
-# The gate is the organisation's reusable plugin CI, pinned to the commit it reviewed. Its `check` job runs lint,
-# typecheck, the committed bundle the sources produce, the tests, `plugin-kit check` and the generated docs check;
-# `actionlint` checks every workflow; `install` proves the pushed commit installs in OpenCode 2.4.5. The pack check,
-# the strict docs build, the self-hosted faces and the brand guard are this repository's own jobs, because the reusable
-# `check` does not run them.
+# The gate is the organisation's reusable plugin CI, run from master. Its `check` job runs lint, typecheck, the committed
+# bundle the sources produce, the tests, `plugin-kit check` and the generated docs check; `actionlint` checks every
+# workflow; `install` proves the pushed commit installs in OpenCode 2.5.1. The pack check, the strict docs build, the
+# self-hosted faces, the brand guard and the organisation's repository check are this repository's own jobs, because the
+# reusable `check` does not run them.
 #
 # A called workflow's checks report as `<caller> / <callee>` (`plugin / check`, `plugin / ci`), and the organisation's
 # ruleset requires a check named exactly `ci`. So the calling job is `plugin`, and the `ci` job here aggregates it and
@@ -37,10 +37,11 @@ concurrency:
 jobs:
   plugin:
     name: plugin
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master
     with:
       runner: boxd-public
       install: true
+      opencode-version: "2.5.1"
 
   pack:
     name: pack
@@ -102,10 +103,17 @@ jobs:
       - run: bash scripts/brand-guard --self-test
       - run: bash scripts/brand-guard
 
+  repo-check:
+    name: repo-check
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master
+    with:
+      runner: boxd-public
+      kind: plugin
+
   ci:
     name: ci
     if: always()
-    needs: [plugin, pack, docs, brand]
+    needs: [plugin, pack, docs, brand, repo-check]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:

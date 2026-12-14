@@ -140,7 +140,7 @@ describe("the contract", () => {
     const publishes = text.get("Publishes") ?? ""
     for (const artefact of [".tgz", "conformance.json", "SHA256SUMS"]) expect(publishes).toContain(artefact)
     expect(publishes).toContain("capabilities.version")
-    expect(publishes).toContain(">=2.4.1 <2.5.0")
+    expect(publishes).toContain(">=2.4.5 <2.6.0")
 
     const pin = contractPin()
     const consumes = text.get("Consumes") ?? ""
@@ -256,14 +256,14 @@ interface Job {
   readonly steps?: readonly { readonly run?: string; readonly uses?: string }[]
 }
 
-/** The commit of `we-the-rebel-alliance/.github` the reusable workflows are pinned to. */
-const REUSABLE = "9845d9676dc7424f09171cec82ebefa97e77b88a"
+/** The organisation's reusable workflows, each at the ref this repository runs it from. */
+const reusable = (name: string): string => `we-the-rebel-alliance/.github/.github/workflows/${name}@master`
 
-/** A reusable workflow at that commit. */
-const reusable = (name: string): string => `we-the-rebel-alliance/.github/.github/workflows/${name}@${REUSABLE}`
+/** The commit of `we-the-rebel-alliance/.github` the release workflow is pinned to. */
+const RELEASE = "df619fa03ec7fcd69cf0c415170edc204c6418b9"
 
 describe("the reusable workflows", () => {
-  test("CI calls the reusable plugin CI on the public runner, install included", () => {
+  test("CI calls the reusable plugin CI on the public runner, install included, on the tested host", () => {
     const workflow = parseYaml(read(".github/workflows/ci.yml")) as {
       readonly on?: { readonly merge_group?: unknown; readonly push?: { readonly branches?: readonly string[] } }
       readonly concurrency?: { readonly group?: string; readonly "cancel-in-progress"?: string }
@@ -271,12 +271,20 @@ describe("the reusable workflows", () => {
     }
     const plugin = workflow.jobs?.["plugin"]
     expect(plugin?.uses).toBe(reusable("reusable-plugin-ci.yml"))
-    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true })
+    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.5.1" })
     expect(plugin?.["runs-on"]).toBeUndefined()
     expect(workflow.on?.push?.branches).toEqual(["master"])
     expect(workflow.on?.merge_group).toBeDefined()
     expect(workflow.concurrency?.group).toBe("ci-${{ github.workflow }}-${{ github.ref }}")
     expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.ref != 'refs/heads/master' }}")
+  })
+
+  test("CI runs the organisation's repository check on the public runner", () => {
+    const workflow = parseYaml(read(".github/workflows/ci.yml")) as { readonly jobs?: Record<string, Job> }
+    const check = workflow.jobs?.["repo-check"]
+    expect(check?.uses).toBe(reusable("reusable-repository-check.yml"))
+    expect(check?.with).toEqual({ runner: "boxd-public", kind: "plugin" })
+    expect(check?.["runs-on"]).toBeUndefined()
   })
 
   test("the pack check stays its own job, because the reusable check does not run it", () => {
@@ -290,7 +298,7 @@ describe("the reusable workflows", () => {
     const workflow = parseYaml(read(".github/workflows/ci.yml")) as { readonly jobs?: Record<string, Job> }
     const ci = workflow.jobs?.["ci"]
     expect(ci?.if).toBe("always()")
-    expect(ci?.needs).toEqual(["plugin", "pack", "docs", "brand"])
+    expect(ci?.needs).toEqual(["plugin", "pack", "docs", "brand", "repo-check"])
     expect(ci?.["runs-on"]).toBe("boxd-public")
   })
 
@@ -300,7 +308,7 @@ describe("the reusable workflows", () => {
       readonly jobs?: Record<string, Job>
     }
     const release = workflow.jobs?.["release"]
-    expect(release?.uses).toBe(reusable("reusable-plugin-release.yml"))
+    expect(release?.uses).toBe(`we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@${RELEASE}`)
     expect(release?.with).toEqual({ runner: "boxd-public" })
     expect(release?.permissions?.["contents"]).toBe("write")
     expect(workflow.on?.push?.tags).toEqual(["v*"])
@@ -363,7 +371,7 @@ describe("the OpenCode release", () => {
 
   /** Every page whose prose names the host it runs on, and the workflow that installs it. */
   const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "vitest.config.ts", ...markdownFiles("docs")]
-  /** A release number written where a page names the host: `OpenCode 2.4.5`, `the real 2.4.5 host`, `at 2.4.5`. */
+  /** A release number written where a page names the host: `OpenCode 2.5.1`, `the real 2.5.1 host`, `at 2.5.1`. */
   const NAMED = /(?:OpenCode|host|real|at)\s+`?(2\.\d+\.\d+)`?/g
 
   test("names the tested release wherever a page names the one it runs on", () => {
@@ -487,7 +495,10 @@ describe("the legacy words", () => {
   })
 
   test("and neither does an issue, decision or pull request number in the README", () => {
-    const lines = prose(read("README.md")).split(/\r?\n/)
+    // A link destination such as `#30-second-start` is an anchor, not a number a person reads in the prose.
+    const lines = prose(read("README.md"))
+      .replace(/\]\([^)\s]*\)/g, "]")
+      .split(/\r?\n/)
     const hits = lines.flatMap((line, index) => (/#\d+/.test(line) || /\bD\d{3,4}\b/.test(line) ? [`README.md:${index + 1}`] : []))
     expect(hits).toEqual([])
   })

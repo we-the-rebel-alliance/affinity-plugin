@@ -18,6 +18,7 @@ const PACKAGE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", i
 interface EventLine {
   readonly type: string
   readonly source: string
+  readonly traceparent?: string
   readonly data: Record<string, unknown>
 }
 
@@ -65,7 +66,7 @@ describe("the account event envelope", () => {
 
   test("writes one needs-sign-in event per account, and nothing when the state repeats", async () => {
     const state: { value: ServerState["state"] } = { value: "needs_auth" }
-    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.4.5", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })).status
 
     await status.run({}, callOf("work"))
     const written = events(data)
@@ -82,7 +83,7 @@ describe("the account event envelope", () => {
 
   test("writes one sign-out event when a ready account starts to need a sign-in", async () => {
     const state: { value: ServerState["state"] } = { value: "connected" }
-    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.4.5", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })).status
 
     await status.run({}, callOf("work"))
     expect(events(data).map(tuple)).toEqual([
@@ -96,5 +97,16 @@ describe("the account event envelope", () => {
       ["account.signed_out@1", "work", "needs_sign_in"],
       ["account.signed_out@1", "personal", "needs_sign_in"]
     ])
+  })
+
+  test("continues the call's trace onto every account event", async () => {
+    const status = named(createHandlers({ provider: providerIn({ value: "needs_auth" }), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })).status
+    const call = callOf("work")
+
+    await status.run({}, call)
+    const written = events(data)
+    expect(written).toHaveLength(2)
+    // The W3C traceparent the call carried survives onto the record, so the collector sees one trace, not a new root.
+    expect(written.map((event) => event.traceparent)).toEqual([call.traceparent, call.traceparent])
   })
 })
