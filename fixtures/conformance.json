@@ -1,7 +1,7 @@
 {
   "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport: two mcp accounts, work and personal, the meetings source's pages and the companies snapshot. No live call is made. Every organisation, person, address, meeting and company is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
   "plugin": "@we-the-rebel-alliance/affinity-plugin",
-  "namespace": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
+  "namespace": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback asks first and is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
   "accounts": {
     "real": false,
     "aliases": [
@@ -2336,7 +2336,7 @@
     "emitted": [],
     "status": {
       "name": "affinity",
-      "version": "0.0.5",
+      "version": "0.0.6",
       "host": {
         "version": "2.5.1",
         "range": ">=2.4.5 <2.6.0",

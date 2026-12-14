@@ -21,7 +21,8 @@ Reads run. A change reaches the firm's shared CRM, so `options.access` sets the 
 | `read-only`     | run   | are off   |
 
 The same ceiling covers the plugin's own methods and Affinity's pass-through tools, which are classified one by one: 68
-read, 22 write, 1 send, 1 share, 10 delete and 1 export. See [Writing changes](../guides/changes.md).
+read, 22 write, 1 send, 1 share, 10 delete and 1 export. One tool asks first even at `all`: `send_feedback` carries
+`effect: "ask"`, so a person approves every feedback send. See [Writing changes](../guides/changes.md).
 
 ## Two accounts
 

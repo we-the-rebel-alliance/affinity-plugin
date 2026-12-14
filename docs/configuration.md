@@ -15,12 +15,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.5" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in with `/connect`. Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.5", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -28,7 +28,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.5",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6",
       "options": {
         "accounts": {
           "work": {},
@@ -48,7 +48,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.5",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -64,14 +64,15 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.5",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]
 }
 ```
 
-A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer.
+A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer. `send_feedback`
+is narrowed to `effect: "ask"` in the manifest, so it asks at `all` as well and cannot run silently.
 
 ## An untested OpenCode release
 

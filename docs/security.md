@@ -39,8 +39,8 @@ other scope, and the scope is pinned in code rather than copied from a challenge
 - It never holds a credential: the vendor's server does, and OpenCode keys the OAuth per server.
 - It never reads another alias's data: every call names one server, and a cursor is bound to its account.
 - It never widens access: `options.access` is the ceiling, and no method can raise it.
-- It never sends anything to a recipient: a send is Affinity's own `send_feedback`, classified `send`, and offered only
-  when the user asks for it.
+- It never sends anything to a recipient: a send is Affinity's own `send_feedback`, classified `send` and narrowed to
+  `effect: "ask"`, so a person approves it first and it is offered only when the user asks for it.
 - It never renders or follows untrusted text: provider text is data, and a title cannot choose the next tool.
 
 ## Reporting a vulnerability

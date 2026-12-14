@@ -94,6 +94,8 @@ describe("the plugin on OpenCode 2.5.1", () => {
     expect(evaluate(rules, "affinity.events_list", "*")).toBe("allow")
     expect(evaluate(rules, "affinity-work_create_company", "*")).toBe("allow")
     expect(evaluate(rules, "affinity-personal_delete_company", "*")).toBe("allow")
+    // Decision 0060: send_feedback asks even at access all, so the tool cannot run on the agent's own initiative.
+    expect(evaluate(rules, "affinity-work_send_feedback", "*")).toBe("ask")
 
     const readOnly = await createHost({ directory: DIRECTORY, version: "2.5.1", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
     try {

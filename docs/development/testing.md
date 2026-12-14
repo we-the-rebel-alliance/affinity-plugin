@@ -23,7 +23,7 @@ npm run check
 
 | Suite | Proves |
 | --- | --- |
-| `test/unit` | the manifest against the recorded 103-tool list, the provider's names and error codes, the meetings page and its cursor, probe, status, accounts, the skills loader and every refusal's shape |
+| `test/unit` | the manifest against the recorded 103-tool list, the provider's names and error codes, the meetings page and its cursor, probe, status, accounts, the access policy that makes `send_feedback` ask, the skills loader and every refusal's shape |
 | `test/conformance` | the real handlers over a fake Affinity transport for `work` and `personal`, recorded into `fixtures/conformance.json` |
 | `test/host` | the real OpenCode 2.5.1 host: `plugin`, `mcp` and `skills` load the built bundle for its id, namespace, tools, RPC, status, access rules and skills list; `actions` and `events` drive the handlers and `register` over a fake Affinity transport, through `act` and the real RPC door |
 | `test/pack` | the tarball `npm pack` builds, and that its entry loads |

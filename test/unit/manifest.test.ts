@@ -207,7 +207,8 @@ describe("the manifest", () => {
       expect(item, `${method}.agent`).not.toHaveProperty("agent")
       expect(item, `${method}.pinned`).not.toHaveProperty("pinned")
       if (!method.startsWith("mcp:")) continue
-      expect(item.effect, `${method}.effect`).toBeUndefined()
+      // Decision 0060: send_feedback is the one pass-through tool whose method narrows the access setting to ask.
+      expect(item.effect, `${method}.effect`).toBe(method === "mcp:send_feedback" ? "ask" : undefined)
       expect(item.plans, `${method}.plans`).toBeUndefined()
       expect(item.commits, `${method}.commits`).toBeUndefined()
       expect(item.operations, method).toEqual([method.slice("mcp:".length)])
@@ -224,6 +225,7 @@ describe("the manifest", () => {
     expect(manifest.methods["mcp:create_field"]?.class).toBe("write")
     expect(manifest.methods["mcp:delete_field"]?.class).toBe("delete")
     expect(manifest.methods["mcp:send_feedback"]?.class).toBe("send")
+    expect(manifest.methods["mcp:send_feedback"]?.effect).toBe("ask")
   })
 
   test("declares two sources whose operations their method also declares", () => {

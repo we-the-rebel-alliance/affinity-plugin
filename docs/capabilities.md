@@ -273,6 +273,9 @@ here: Affinity's server owns its input and its answer, and the plugin only class
 before it runs. The 70 `preview_*` and `commit_*` wrapper rows do have handlers, in `src/handlers/actions.ts`. A tool
 Affinity adds later is not a method until someone classifies it, so it stays out of agent prompts.
 
+One row narrows the access setting: `mcp:send_feedback` carries `effect: "ask"`, so the host asks a person to approve a
+feedback send at `all` and at `ask-changes`, and refuses it at `read-only`. No other row declares an effect.
+
 `probe` reads who is signed in for an alias, from one `get_current_user` call: the owner is
 `affinity:user:<id>`, labelled with the person's name and organisation, plus the sign-in's scopes. It reads no content.
 

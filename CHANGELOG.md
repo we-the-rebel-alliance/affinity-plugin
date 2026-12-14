@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.0.6 (2026-12-14)
+
+`send_feedback` now asks first at every access level that allows it, so no agent can send feedback to Affinity on its own
+initiative. No change below breaks an install.
+
+- **`send_feedback` asks first (decision 0060, phase 0):** `capabilities.methods["mcp:send_feedback"]` carries
+  `effect: "ask"`, and the contract only narrows with that field. `rulesFor(manifest, "all", aliases)` therefore emits
+  `ask` for `<server>_send_feedback` on every alias, `ask-changes` keeps its `ask`, and `read-only` stays `deny`. The
+  tool can no longer run silently at the default access level: a person approves each feedback send.
+- **Tests:** `test/unit/policy.test.ts` proves the emitted rule and the evaluated effect for every alias and every
+  access level, and that no other tool becomes an ask. The manifest suite records the narrowed row, and the host suite
+  reads `ask` from the real agent's rules at `all`.
+- **Docs and skills:** the README, `docs/configuration.md`, `docs/guides/changes.md`,
+  `docs/getting-started/quickstart.md`, `docs/security.md`, `docs/capabilities.md` and both skills state the enforced
+  ask. No page claims that `send_feedback` runs without a prompt at `access: "all"`. The namespace line says the tool
+  asks first and is offered only when the user asks.
+- **Version 0.0.6:** `package.json`, `package-lock.json`, the built `dist/index.js`, `fixtures/conformance.json` and this
+  changelog name version 0.0.6, and the install pins in the README and the docs name `#v0.0.6`.
+
 ## 0.0.5 (2026-12-14)
 
 - Bump release version to `0.0.5` for OpenCode 2.5.1 and `plugin-contract` v0.6.0 (skipping `v0.0.4`, which existed as an earlier pre-reset tag on the repository).
