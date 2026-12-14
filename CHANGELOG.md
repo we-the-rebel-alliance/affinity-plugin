@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.5 (2026-12-14)
+
+- Bump release version to `0.0.5` for OpenCode 2.5.1 and `plugin-contract` v0.6.0 (skipping `v0.0.4`, which existed as an earlier pre-reset tag on the repository).
+
 ## 0.0.4 (2026-12-14)
 
 Moves the plugin to OpenCode 2.5.1 and plugin-contract v0.6.0, and carries the organisation baseline into `AGENTS.md`.
