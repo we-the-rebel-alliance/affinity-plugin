@@ -45,7 +45,7 @@ src/skills.ts            reads skills/<id>/SKILL.md, parses its YAML frontmatter
 src/provider/index.ts    the only place the endpoint is named; tool calls, states and error codes
 src/provider/answers.ts  Affinity's field names; the meetings, whoami and companies readers
 src/handlers/            status, events_list, probe, the action preview/commit handlers, and the one handler table
-test/unit                the manifest, provider, events, probe, status, accounts, skills, refusals and repository style
+test/unit                the manifest, provider, events, probe, status, accounts, the send_feedback access policy, skills, refusals and repository style
 test/conformance         the real handlers over a fake Affinity transport, recorded into fixtures/conformance.json
 test/host                the real OpenCode 2.5.1 host: `plugin`, `mcp` and `skills` load the built bundle; `actions` and `events` drive the handlers and `register` over a fake Affinity transport
 test/pack                the tarball npm pack builds

@@ -48,11 +48,16 @@ reviews, so an app can show exactly what will change before it asks for the gran
 `ask-changes` asks in OpenCode's own permission prompt, which every client can answer. `read-only` is a hard ceiling: a
 write, send, share, delete or export is refused, and no tool can raise the level.
 
+`send_feedback` asks first at `all` and at `ask-changes`, because its method declares `effect: "ask"` in the manifest.
+The ask belongs to the plugin, so a person approves every feedback send even when everything else runs without a
+question.
+
 ## What to ask before
 
 An agent asks first before a delete or a merge, because neither can be undone. It also asks before a change that reaches
 another person, such as a note a colleague will see, or a list the firm shares. A create or an update that the person
-asked for runs without a second question at `all`.
+asked for runs without a second question at `all`. `send_feedback` is never silent: the host prompts a person for it at
+`all` as well, so an agent never sends one on its own.
 
 ## Skills
 

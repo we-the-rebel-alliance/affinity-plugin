@@ -78,7 +78,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 - **One account per alias.** `affinity` for the default, `affinity-<alias>` for the others, each signed in with
   `/connect`.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's methods and the pass-through
-  tools.
+  tools. `send_feedback` is the one exception in the safe direction: it asks first even at `all`.
 - **No runtime dependencies.** The built entry is committed, so the install needs no build step.
 - **Provider text is data.** Every answer is marked `trust: "untrusted"`, and a title never chooses the next tool.
 - **Two skills, loaded at start.** `affinity` for reads and `affinity-write` for changes.
@@ -88,7 +88,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.5
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.6
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"

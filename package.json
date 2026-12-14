@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/affinity-plugin",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": true,
   "type": "module",
   "description": "Affinity CRM for OpenCode: the firm's companies, people, deals, notes and meetings through its MCP tools",
@@ -59,7 +59,7 @@
     "plugin": {
       "name": "affinity",
       "title": "Affinity",
-      "summary": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
+      "summary": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback asks first and is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
       "vendor": {
         "id": "affinity",
         "name": "Affinity",
@@ -442,6 +442,7 @@
       },
       "mcp:send_feedback": {
         "class": "send",
+        "effect": "ask",
         "accounts": "none",
         "operations": [
           "send_feedback"
