@@ -52,6 +52,7 @@ passed for `personal`, never silently restarted.
 
 ## Signing out and switching
 
-`/connect` also switches or signs out an alias. The plugin keeps no credential: it reads the state of the alias's MCP
-server on every call, so a server that needs a new sign-in refuses with `NEEDS_SIGN_IN` and names the alias to sign in,
-and status shows that alias as `needs_sign_in`.
+`/connect` also switches or signs out an alias. `accounts_list` lists every configured alias with its server, non-secret
+label or cached owner and `active` state without mutating active credentials. Disconnecting or revoking one alias
+clears only that alias's cached identity without affecting other aliases, and status shows that alias as
+`needs_sign_in`.

@@ -136,8 +136,8 @@ describe("the manifest", () => {
     }
   })
 
-  test("has 176 rows: 3 reads, 70 action wrappers and 103 pass-through tools", () => {
-    expect(Object.keys(manifest.methods)).toHaveLength(176)
+  test("has 177 rows: 4 reads, 70 action wrappers and 103 pass-through tools", () => {
+    expect(Object.keys(manifest.methods)).toHaveLength(177)
     const counts: Record<string, number> = {}
     for (const [method, item] of Object.entries(manifest.methods)) {
       if (!method.startsWith("mcp:")) continue
@@ -146,6 +146,7 @@ describe("the manifest", () => {
     expect(counts).toEqual({ read: 68, write: 22, send: 1, share: 1, delete: 10, export: 1 })
     expect(Object.keys(manifest.methods).filter((method) => method.startsWith("preview_") || method.startsWith("commit_"))).toHaveLength(70)
     expect(manifest.methods["status"]).toEqual({ class: "read", accounts: "none" })
+    expect(manifest.methods["accounts_list"]).toEqual({ class: "read", accounts: "none" })
     expect(manifest.methods["events_list"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user", "get_meetings", "search_all_companies"] })
     expect(manifest.methods["probe"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user"] })
   })

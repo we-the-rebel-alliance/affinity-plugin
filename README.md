@@ -60,10 +60,10 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
   manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.4.5 <2.6.0`, its `conformance.json`
-  report for plugin-contract v0.6.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  report for plugin-contract v0.8.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.6.0`, commit
-  `b3af392c48abf670a85706b13230af0db119d63e`, for its manifest schema, accounts, register and conformance suite;
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.8.0`, commit
+  `97fdf34a7deb0aebacf364b94174312a9ed41eff`, for its manifest schema, accounts, register and conformance suite;
   OpenCode's plugin API `2.5.1` (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in
   `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to
   through OpenCode.
@@ -114,6 +114,7 @@ opencode
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
 | `status` | read | none | none |
+| `accounts_list` | read | none | none |
 | `events_list` | read | optional | `get_current_user`, `get_meetings`, `search_all_companies` |
 | `probe` | read | optional | `get_current_user` |
 | `mcp:get_current_user` | read | none | `get_current_user` |
