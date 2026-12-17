@@ -5,6 +5,10 @@
 `send_feedback` now asks first at every access level that allows it, so no agent can send feedback to Affinity on its own
 initiative. No change below breaks an install.
 
+- **Multi-account reconciliation & `plugin-contract` v0.8.0:** bumps the contract pin to `v0.8.0`
+  (`97fdf34a7deb0aebacf364b94174312a9ed41eff`), adds `accounts_list` (`accounts: "none"`) returning every configured
+  alias with its server, non-secret label/owner and `active` state without mutating active credentials, and wires
+  per-alias `revoke` cleanup and disconnect event watching to clear only the disconnected alias's cached identity.
 - **`send_feedback` asks first (decision 0060, phase 0):** `capabilities.methods["mcp:send_feedback"]` carries
   `effect: "ask"`, and the contract only narrows with that field. `rulesFor(manifest, "all", aliases)` therefore emits
   `ask` for `<server>_send_feedback` on every alias, `ask-changes` keeps its `ask`, and `read-only` stays `deny`. The

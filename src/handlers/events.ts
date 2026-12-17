@@ -100,8 +100,16 @@ const fail = (code: "INPUT_INVALID" | "SOURCE_UNKNOWN" | "CURSOR_INVALID" | "UNA
 type Identity = { readonly account: string; readonly owner: EventsOwner; readonly email: string }
 
 /** Who is signed in to one alias, kept for a bounded time so listings share one identity call. */
-interface CachedIdentity extends Identity {
+export interface CachedIdentity extends Identity {
   readonly readAt: number
+}
+
+/** Per-alias identity cache shared between `events_list` and per-alias revoke cleanup. */
+export type IdentityCache = Map<string, CachedIdentity>
+
+/** Create an empty per-alias identity cache. */
+export function createIdentityCache(): IdentityCache {
+  return new Map<string, CachedIdentity>()
 }
 
 /** What the events handlers share: the provider, the clock, and the per-alias identity cache. */
@@ -109,6 +117,8 @@ interface EventsParts {
   readonly provider: Provider
   /** The clock; tests fix it. */
   readonly now: () => number
+  /** Optional shared per-alias identity cache, evicted on alias revoke. */
+  readonly identityCache?: IdentityCache | undefined
 }
 
 /**
@@ -491,7 +501,7 @@ async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<stri
 
 /** The `events_list` handler. */
 export function eventsHandler(parts: EventsParts): MethodHandler {
-  const cache = new Map<string, CachedIdentity>()
+  const cache = parts.identityCache ?? createIdentityCache()
   return {
     description:
       "List the Affinity meetings the signed-in person organised, created or attended since a cursor, oldest first, each with its start, title and the people Affinity matched to a person record; no notes, addresses or scores. Pass list companies for the firm's companies as a list snapshot. Each call shares the firm's monthly API quota.",

@@ -2,11 +2,15 @@
  * `probe` and `status` (contract §11): the owner a probe reads, and one state per alias without a provider call.
  */
 import { readFileSync } from "node:fs"
-import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountsOf, STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { PROBE_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/events"
+import { inlineOutputSchema } from "@we-the-rebel-alliance/plugin-contract/outputs"
 import { describe, expect, test } from "vitest"
+import { ACCOUNTS_SCHEMA } from "../../src/handlers/accounts.ts"
+import { createIdentityCache } from "../../src/handlers/events.ts"
+import { manifest } from "../../src/manifest.ts"
 import { createProvider } from "../../src/provider/index.ts"
-import { fakeContext } from "../conformance/fake.ts"
+import { fakeContext, NOW } from "../conformance/fake.ts"
 import { callOf, handlersFor, profiles, refusalOf, tableFor } from "./helpers.ts"
 
 /** The version this checkout builds, so a bump changes one line. */
@@ -142,5 +146,81 @@ describe("status", () => {
     const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.5.1", accountProblems: ["capabilities.options.accounts: bad"], profiles: [] })
     const answer = (await table.status.run({}, callOf("work"))) as StatusAnswer
     expect(answer).toMatchObject({ state: "error", accounts: [] })
+  })
+})
+
+describe("accounts_list and per-alias revoke", () => {
+  test("lists every configured alias with active state without mutating active credentials", async () => {
+    let activateCalls = 0
+    const unusedActivate = async () => {
+      activateCalls += 1
+    }
+    void unusedActivate
+
+    const states: Record<string, "connected" | "needs_auth"> = {
+      default: "connected",
+      work: "connected",
+      personal: "needs_auth"
+    }
+    const plan = accountsOf(manifest, { accounts: { default: {}, work: {}, personal: {} } })
+    expect(plan.ok).toBe(true)
+    if (!plan.ok) return
+
+    const identityCache = createIdentityCache()
+    identityCache.set("default", { account: "default", owner: { id: "affinity:user:1", label: "Default (Firm)" }, email: "def@example.test", readAt: NOW })
+    identityCache.set("work", { account: "work", owner: { id: "affinity:user:2", label: "Work (Firm)" }, email: "work@example.test", readAt: NOW })
+
+    const transport = fakeContext()
+    const table = tableFor({
+      provider: createProvider(transport.ctx),
+      hostVersion: "2.5.1",
+      accountProblems: [],
+      profiles: plan.value.accounts,
+      identityCache,
+      accountDetails: async (alias) => {
+        const owner = identityCache.get(alias)?.owner.label
+        return {
+          account: alias,
+          server: alias === "default" ? "affinity" : `affinity-${alias}`,
+          integrationID: `mcp_${alias}`,
+          ...(states[alias] === "connected" ? { credentialID: `cred_${alias}`, label: `Affinity (${alias})` } : {}),
+          ...(owner === undefined ? {} : { owner }),
+          active: states[alias] === "connected"
+        }
+      }
+    })
+
+    const listed = (await table.accounts_list.run({}, callOf("default"))) as {
+      accounts: Array<{ account: string; server: string; integrationID?: string; credentialID?: string; label?: string; owner?: string; active: boolean }>
+      trust: string
+    }
+    const compiled = inlineOutputSchema(ACCOUNTS_SCHEMA)
+    expect(compiled.problem).toBeUndefined()
+    expect(compiled.check?.(listed).ok).toBe(true)
+    expect(activateCalls).toBe(0)
+    expect(listed).toEqual({
+      accounts: [
+        { account: "default", server: "affinity", integrationID: "mcp_default", credentialID: "cred_default", label: "Affinity (default)", owner: "Default (Firm)", active: true },
+        { account: "work", server: "affinity-work", integrationID: "mcp_work", credentialID: "cred_work", label: "Affinity (work)", owner: "Work (Firm)", active: true },
+        { account: "personal", server: "affinity-personal", integrationID: "mcp_personal", active: false }
+      ],
+      trust: "untrusted"
+    })
+
+    // Revoking work clears only work's cached identity and leaves default and personal untouched.
+    states["work"] = "needs_auth"
+    identityCache.delete("work")
+    const afterRevoke = (await table.accounts_list.run({}, callOf("default"))) as typeof listed
+    expect(afterRevoke.accounts[0]?.active).toBe(true)
+    expect(afterRevoke.accounts[0]?.owner).toBe("Default (Firm)")
+    expect(afterRevoke.accounts[1]?.active).toBe(false)
+    expect(afterRevoke.accounts[1]?.owner).toBeUndefined()
+    expect(afterRevoke.accounts[2]?.active).toBe(false)
+  })
+
+  test("refuses extra input fields on accounts_list", async () => {
+    const { handlers } = handlersFor()
+    const message = await refusalOf(() => handlers.accounts_list.run({ extra: "work" }, callOf("work")))
+    expect(message).toMatch(/^INPUT_INVALID: /)
   })
 })

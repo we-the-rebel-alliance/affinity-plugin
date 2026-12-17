@@ -1,12 +1,13 @@
 /**
- * Accounts: one Affinity MCP server per alias, the profile's optional client id, and the two account refusals.
+ * Accounts: one Affinity MCP server per alias, the profile's optional client id, per-alias revoke cleanup and the two
+ * account refusals.
  *
  * The names come from the contract's one rule, so a person signs in and a tool is permitted under the same name, and a
  * rule for one alias can never reach another alias's tools.
  */
 import { accountName, accountsOf, resolveAccount } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { describe, expect, test } from "vitest"
-import { OAUTH_SCOPE, profileOf, serverConfig, serverName } from "../../src/accounts.ts"
+import { type AccountsContext, OAUTH_SCOPE, profileOf, registerAffinityAccounts, serverConfig, serverName } from "../../src/accounts.ts"
 import { manifest } from "../../src/manifest.ts"
 
 const CLIENT_ID = "5d8b4c1e-7a2f-4d3b-9c6e-1f0a2b3c4d5e"
@@ -73,5 +74,113 @@ describe("the accounts plan", () => {
     const unknown = resolveAccount(value.accounts, { account: "nobodyhere" })
     expect(unknown.ok).toBe(false)
     if (!unknown.ok) expect(unknown.code).toBe("ACCOUNT_UNKNOWN")
+  })
+})
+
+describe("registerAffinityAccounts", () => {
+  test("registers, resolves and revokes default, work and personal independently", async () => {
+    const servers = new Map<string, Record<string, unknown>>()
+    const ctx: AccountsContext = {
+      integration: { transform: async () => undefined },
+      mcp: {
+        transform: async (callback) => {
+          callback({ set: (name: string, config: Record<string, unknown>) => void servers.set(name, config) })
+          return { dispose: async () => undefined }
+        }
+      }
+    }
+    const revoked: string[] = []
+    const options = { accounts: { default: {}, work: {}, personal: { clientId: CLIENT_ID } } }
+    const registered = await registerAffinityAccounts(ctx, manifest, options, {
+      onRevoke: (alias) => {
+        revoked.push(alias)
+      }
+    })
+    expect([...servers.keys()]).toEqual(["affinity", "affinity-work", "affinity-personal"])
+    expect((servers.get("affinity-personal") as { oauth?: unknown })?.oauth).toEqual({ client_id: CLIENT_ID, scope: OAUTH_SCOPE })
+    expect((servers.get("affinity-work") as { oauth?: unknown })?.oauth).toEqual({ scope: OAUTH_SCOPE })
+
+    const value = plan(options)
+    expect(resolveAccount(value.accounts, { account: "default" })).toEqual({ ok: true, alias: "default" })
+    expect(resolveAccount(value.accounts, { account: "work" })).toEqual({ ok: true, alias: "work" })
+    expect(resolveAccount(value.accounts, { account: "personal" })).toEqual({ ok: true, alias: "personal" })
+
+    await registered.revoke("work")
+    await registered.revoke("unknown")
+    expect(revoked).toEqual(["work"])
+    await registered.dispose()
+  })
+
+  test("disconnecting one alias via event stream revokes only that alias", async () => {
+    const servers = new Map<string, unknown>()
+    const states: Record<"default" | "work" | "personal", "connected" | "needs_auth"> = {
+      default: "connected",
+      work: "connected",
+      personal: "connected"
+    }
+    const activeCreds: Record<string, { type: "credential"; id: string; label: string } | undefined> = {
+      mcp_default: { type: "credential", id: "cred_default", label: "Default User" },
+      mcp_work: { type: "credential", id: "cred_work", label: "Work User" },
+      mcp_personal: { type: "credential", id: "cred_personal", label: "Personal User" }
+    }
+    let emitEvent: ((event: unknown) => void) | undefined
+    let closeEvents: (() => void) | undefined
+    const ctx: AccountsContext = {
+      integration: {
+        transform: async () => undefined,
+        connection: {
+          active: async (integrationID) => activeCreds[integrationID]
+        }
+      },
+      mcp: {
+        transform: async (callback) => {
+          callback({ set: (name: string, config: unknown) => void servers.set(name, config) })
+          return { dispose: async () => undefined }
+        },
+        list: async () => ({
+          data: [
+            { name: "affinity", status: { status: states.default }, integrationID: "mcp_default" },
+            { name: "affinity-work", status: { status: states.work }, integrationID: "mcp_work" },
+            { name: "affinity-personal", status: { status: states.personal }, integrationID: "mcp_personal" }
+          ]
+        })
+      },
+      event: {
+        subscribe: ({ signal }) => ({
+          async *[Symbol.asyncIterator]() {
+            while (signal?.aborted !== true) {
+              const next = await new Promise<unknown | undefined>((resolve) => {
+                emitEvent = resolve
+                closeEvents = () => resolve(undefined)
+                signal?.addEventListener("abort", () => resolve(undefined), { once: true })
+              })
+              if (next === undefined) break
+              yield next
+            }
+          }
+        })
+      }
+    }
+
+    const revoked: string[] = []
+    const reg = await registerAffinityAccounts(
+      ctx,
+      manifest,
+      { accounts: { default: {}, work: {}, personal: {} } },
+      {
+        onRevoke: (alias) => {
+          revoked.push(alias)
+        }
+      }
+    )
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    states.work = "needs_auth"
+    activeCreds.mcp_work = undefined
+    emitEvent?.({ type: "mcp.status.changed", data: { server: "affinity-work" } })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    closeEvents?.()
+    await reg.dispose()
+
+    expect(revoked).toEqual(["work"])
   })
 })

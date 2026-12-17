@@ -4,8 +4,8 @@
  */
 import type { HandlerTable, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 
-/** The three handlers, by name. */
-export type TestHandlers = Readonly<Record<"status" | "events_list" | "probe", MethodHandler>>
+/** The four own read handlers, by name. */
+export type TestHandlers = Readonly<Record<"status" | "accounts_list" | "events_list" | "probe", MethodHandler>>
 
 /** The table, named. */
 export function named(table: HandlerTable): TestHandlers {

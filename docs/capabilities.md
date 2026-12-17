@@ -9,6 +9,7 @@ are generated from the manifest.
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
 | `status` | read | none | none |
+| `accounts_list` | read | none | none |
 | `events_list` | read | optional | `get_current_user`, `get_meetings`, `search_all_companies` |
 | `probe` | read | optional | `get_current_user` |
 | `mcp:get_current_user` | read | none | `get_current_user` |
@@ -267,7 +268,7 @@ Both sources share one service, **CRM**: a person turns the whole CRM off, not o
 
 ## Methods
 
-The plugin's own three reads are `status`, `events_list` and `probe`. The other rows are Affinity's 103 MCP tools, plus
+The plugin's own four reads are `status`, `accounts_list`, `events_list` and `probe`. The other rows are Affinity's 103 MCP tools, plus
 one preview and one commit wrapper for each of the 35 write-capable tools. A pass-through `mcp:<tool>` row has no handler
 here: Affinity's server owns its input and its answer, and the plugin only classifies it so an app knows how risky it is
 before it runs. The 70 `preview_*` and `commit_*` wrapper rows do have handlers, in `src/handlers/actions.ts`. A tool
