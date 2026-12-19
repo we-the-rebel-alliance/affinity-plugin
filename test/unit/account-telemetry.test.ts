@@ -66,7 +66,7 @@ describe("the account event envelope", () => {
 
   test("writes one needs-sign-in event per account, and nothing when the state repeats", async () => {
     const state: { value: ServerState["state"] } = { value: "needs_auth" }
-    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.6.4", accountProblems: [], profiles: profiles() })).status
 
     await status.run({}, callOf("work"))
     const written = events(data)
@@ -83,7 +83,7 @@ describe("the account event envelope", () => {
 
   test("writes one sign-out event when a ready account starts to need a sign-in", async () => {
     const state: { value: ServerState["state"] } = { value: "connected" }
-    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn(state), hostVersion: "2.6.4", accountProblems: [], profiles: profiles() })).status
 
     await status.run({}, callOf("work"))
     expect(events(data).map(tuple)).toEqual([
@@ -100,7 +100,7 @@ describe("the account event envelope", () => {
   })
 
   test("continues the call's trace onto every account event", async () => {
-    const status = named(createHandlers({ provider: providerIn({ value: "needs_auth" }), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })).status
+    const status = named(createHandlers({ provider: providerIn({ value: "needs_auth" }), hostVersion: "2.6.4", accountProblems: [], profiles: profiles() })).status
     const call = callOf("work")
 
     await status.run({}, call)

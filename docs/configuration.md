@@ -15,12 +15,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.7" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in with `/connect`. Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.7", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -28,7 +28,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.7",
       "options": {
         "accounts": {
           "work": {},
@@ -48,7 +48,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.7",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -64,7 +64,7 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.7",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]
@@ -76,6 +76,6 @@ is narrowed to `effect: "ask"` in the manifest, so it asks at `all` as well and 
 
 ## An untested OpenCode release
 
-`allowUntestedHost` exists for testing a release outside `>=2.4.5 <2.6.0`: when it is set, the plugin starts instead of
+`allowUntestedHost` exists for testing a release outside `>=2.5.1 <2.7.0`: when it is set, the plugin starts instead of
 refusing with `HOST_UNTESTED`. Leave it at its default `false` unless you are testing that release; the plugin's rules
 may not hold there. It is not a supported configuration and no example here sets it.

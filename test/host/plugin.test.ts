@@ -1,5 +1,5 @@
 /**
- * The built bundle in the real OpenCode 2.5.1 host (the kit's `createHost`): its id, its namespace, every own method,
+ * The built bundle in the real OpenCode 2.6.4 host (the kit's `createHost`): its id, its namespace, every own method,
  * its RPC methods, its per-alias access rules and a status that validates.
  *
  * The kit's T1 is the hard gate and runs the same host; this test keeps a fast, readable proof beside it, and it is the
@@ -21,12 +21,12 @@ const PACKAGE_VERSION = (JSON.parse(readFileSync(join(DIRECTORY, "package.json")
 const OPTIONS = { access: "all", accounts: { work: {}, personal: {} } }
 const OPEN = [{ action: "*", resource: "*", effect: "allow" as const }]
 
-const host = await createHost({ directory: DIRECTORY, version: "2.5.1", pluginId: "affinity", options: OPTIONS })
+const host = await createHost({ directory: DIRECTORY, version: "2.6.4", pluginId: "affinity", options: OPTIONS })
 afterAll(async () => {
   await host.close()
 })
 
-describe("the plugin on OpenCode 2.5.1", () => {
+describe("the plugin on OpenCode 2.6.4", () => {
   test("loads under its manifest's name and namespace", () => {
     expect(host.failure).toBeUndefined()
     expect(host.refusal).toBeUndefined()
@@ -62,7 +62,7 @@ describe("the plugin on OpenCode 2.5.1", () => {
     const status = answer.output as { name: string; version: string; host: unknown; state: string; accounts: { alias: string; state: string }[]; nextStep: string | null }
     expect(status.name).toBe("affinity")
     expect(status.version).toBe(PACKAGE_VERSION)
-    expect(status.host).toEqual({ version: "2.5.1", range: ">=2.4.5 <2.6.0", tested: ["2.5.1"] })
+    expect(status.host).toEqual({ version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
     // No Affinity sign-in exists in this host: the honest state is "sign in", and a host that is still connecting says ready.
     expect(["ready", "needs_sign_in"]).toContain(status.state)
     expect(status.accounts.map((account) => account.alias)).toEqual(["work", "personal"])
@@ -97,7 +97,7 @@ describe("the plugin on OpenCode 2.5.1", () => {
     // Decision 0060: send_feedback asks even at access all, so the tool cannot run on the agent's own initiative.
     expect(evaluate(rules, "affinity-work_send_feedback", "*")).toBe("ask")
 
-    const readOnly = await createHost({ directory: DIRECTORY, version: "2.5.1", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
+    const readOnly = await createHost({ directory: DIRECTORY, version: "2.6.4", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
     try {
       const held = readOnly.agents.find((agent) => agent.id === "build")?.permissions ?? []
       expect(evaluate(held, "affinity.events_list", "*")).toBe("allow")

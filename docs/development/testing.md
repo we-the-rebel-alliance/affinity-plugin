@@ -25,7 +25,7 @@ npm run check
 | --- | --- |
 | `test/unit` | the manifest against the recorded 103-tool list, the provider's names and error codes, the meetings page and its cursor, probe, status, accounts, the access policy that makes `send_feedback` ask, the skills loader and every refusal's shape |
 | `test/conformance` | the real handlers over a fake Affinity transport for `work` and `personal`, recorded into `fixtures/conformance.json` |
-| `test/host` | the real OpenCode 2.5.1 host: `plugin`, `mcp` and `skills` load the built bundle for its id, namespace, tools, RPC, status, access rules and skills list; `actions` and `events` drive the handlers and `register` over a fake Affinity transport, through `act` and the real RPC door |
+| `test/host` | the real OpenCode 2.6.4 host: `plugin`, `mcp` and `skills` load the built bundle for its id, namespace, tools, RPC, status, access rules and skills list; `actions` and `events` drive the handlers and `register` over a fake Affinity transport, through `act` and the real RPC door |
 | `test/pack` | the tarball `npm pack` builds, and that its entry loads |
 
 ## Fixtures
@@ -44,8 +44,8 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## The contract pin
 
-`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0`, and
-`package-lock.json` resolves it to `97fdf34a7deb0aebacf364b94174312a9ed41eff`. Move the pin to the contract's next
+`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`, and
+`package-lock.json` resolves it to `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`. Move the pin to the contract's next
 release tag; never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.

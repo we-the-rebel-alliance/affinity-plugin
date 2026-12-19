@@ -24,7 +24,7 @@ npm run check
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild, and the committed file must match (`git diff --exit-code dist/`) |
 | `npm test` | every suite: the unit tests (manifest, provider, events, probe, status, accounts, skills, refusals), the conformance fixture and the host tests |
-| `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.5.1 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
+| `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.6.4 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
 | `npx plugin-kit docs --check` | the generated README and docs sections match the manifest |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
 
@@ -36,8 +36,8 @@ file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.0`, and
-`package-lock.json` resolves it to `97fdf34a7deb0aebacf364b94174312a9ed41eff`. Move the pin to the contract's next
+`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`, and
+`package-lock.json` resolves it to `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`. Move the pin to the contract's next
 release tag; never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.

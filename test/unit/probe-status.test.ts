@@ -55,7 +55,7 @@ describe("probe", () => {
 
   test("refuses an answer that names no organisation, user and address", async () => {
     const transport = fakeContext({ unreadableUser: JSON.stringify({ user: { id: 77 } }) })
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.5.1", accountProblems: [], profiles: profiles() })
+    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.6.4", accountProblems: [], profiles: profiles() })
     const message = await refusalOf(() => table.probe.run({}, callOf("work")))
     expect(message).toMatch(/^UNAVAILABLE: /)
     expect(message).toContain("get_current_user")
@@ -76,7 +76,7 @@ describe("status", () => {
     expect(answer).toMatchObject({
       name: "affinity",
       version: PACKAGE_VERSION,
-      host: { version: "2.5.1", range: ">=2.4.5 <2.6.0", tested: ["2.5.1"] },
+      host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] },
       state: "ready",
       accounts: [
         { alias: "work", state: "ready" },
@@ -132,7 +132,7 @@ describe("status", () => {
     const transport = fakeContext()
     const table = tableFor({
       provider: createProvider(transport.ctx),
-      hostVersion: "2.5.1",
+      hostVersion: "2.6.4",
       accountProblems: ["the accounts option could not be read: https://example.test/x?token=abcdefghijklmnop"],
       profiles: profiles()
     })
@@ -143,7 +143,7 @@ describe("status", () => {
 
   test("lists no account when the options could not be read", async () => {
     const transport = fakeContext()
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.5.1", accountProblems: ["capabilities.options.accounts: bad"], profiles: [] })
+    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.6.4", accountProblems: ["capabilities.options.accounts: bad"], profiles: [] })
     const answer = (await table.status.run({}, callOf("work"))) as StatusAnswer
     expect(answer).toMatchObject({ state: "error", accounts: [] })
   })
@@ -173,7 +173,7 @@ describe("accounts_list and per-alias revoke", () => {
     const transport = fakeContext()
     const table = tableFor({
       provider: createProvider(transport.ctx),
-      hostVersion: "2.5.1",
+      hostVersion: "2.6.4",
       accountProblems: [],
       profiles: plan.value.accounts,
       identityCache,

@@ -12,7 +12,7 @@ and every action they run is pinned by commit there.
 
 | Job | Runs |
 | --- | --- |
-| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.5.1, and its own `ci` aggregate |
+| `plugin` | the reusable plugin CI: `check` (lint, typecheck, the committed bundle, the tests, `plugin-kit check` and the generated docs check), `docs` (`mkdocs build --strict`), `actionlint`, `install` in OpenCode 2.6.4, and its own `ci` aggregate |
 | `pack` | `npm run test:pack`, the one step of the local gate the reusable `check` does not run |
 | `docs` | `mkdocs build --strict`, then proves the built site carries its OpenMono and Inter faces and asks no font host |
 | `brand` | `bash scripts/brand-guard --self-test` and `bash scripts/brand-guard`, so no product brand enters the tree |
