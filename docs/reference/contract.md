@@ -25,8 +25,8 @@ allowed to see. Several accounts can be signed in at once, one per alias.
 A release is a tag `vX.Y.Z` on `master`, and the release workflow creates one GitHub Release with:
 
 - the npm tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz`, whose plugin manifest is schema version `1`
-  (`capabilities.version`) and whose host range is the OpenCode plugin API `>=2.4.5 <2.6.0`;
-- `conformance.json`, the plugin-contract conformance report, for plugin-contract v0.8.0;
+  (`capabilities.version`) and whose host range is the OpenCode plugin API `>=2.5.1 <2.7.0`;
+- `conformance.json`, the plugin-contract conformance report, for plugin-contract v0.9.0;
 - `SHA256SUMS`, the SHA-256 digest of the tarball and the report.
 
 Nothing is published to npm. A consumer installs the tarball from the GitHub Release, or pins the tag
@@ -34,11 +34,11 @@ Nothing is published to npm. A consumer installs the tarball from the GitHub Rel
 
 ## Consumes
 
-- [`plugin-contract`](https://github.com/we-the-rebel-alliance/plugin-contract) at tag `v0.8.0`, commit
-  `97fdf34a7deb0aebacf364b94174312a9ed41eff`: its manifest schema, its account and register helpers, its error codes,
+- [`plugin-contract`](https://github.com/we-the-rebel-alliance/plugin-contract) at tag `v0.9.0`, commit
+  `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`: its manifest schema, its account and register helpers, its error codes,
   its source and output schemas and its conformance suite. The plugin imports only its published subpaths and copies
   none of its code.
-- OpenCode's plugin API at `2.5.1`: `@opencode/plugin` and `@opencode/sdk`, pinned by exact version and integrity digest
+- OpenCode's plugin API at `2.6.4`: `@opencode/plugin` and `@opencode/sdk`, pinned by exact version and integrity digest
   in `package-lock.json`; `@opencode/client` arrives with both as their own dependency. The plugin uses no other OpenCode
   surface.
 - Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, reached through OpenCode's tool and MCP domains. The

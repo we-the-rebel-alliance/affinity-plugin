@@ -18,7 +18,7 @@ one line for each.
   retry in a loop, and ask an Affinity admin if it says the monthly quota.
 - **`CURSOR_INVALID`**: a cursor belongs to the account and source that issued it. Pass it with the same `account`, or
   start again with `since`.
-- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.4.5 <2.6.0`). Pin a supported release.
+- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.5.1 <2.7.0`). Pin a supported release.
 - **`UNAVAILABLE`**: the provider could not be reached, or its answer was not the shape Affinity promises. A missing
   answer is unknown, never zero: an unanswered page is not an empty page. Try again, then check the plugin's status.
 - **`SCHEMA_VIOLATION` from setup**: a bundled `skills/<id>/SKILL.md` has invalid YAML, a missing name or description,

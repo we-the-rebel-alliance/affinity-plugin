@@ -140,7 +140,7 @@ describe("the contract", () => {
     const publishes = text.get("Publishes") ?? ""
     for (const artefact of [".tgz", "conformance.json", "SHA256SUMS"]) expect(publishes).toContain(artefact)
     expect(publishes).toContain("capabilities.version")
-    expect(publishes).toContain(">=2.4.5 <2.6.0")
+    expect(publishes).toContain(">=2.5.1 <2.7.0")
 
     const pin = contractPin()
     const consumes = text.get("Consumes") ?? ""
@@ -271,7 +271,7 @@ describe("the reusable workflows", () => {
     }
     const plugin = workflow.jobs?.["plugin"]
     expect(plugin?.uses).toBe(reusable("reusable-plugin-ci.yml"))
-    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.5.1" })
+    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.6.4" })
     expect(plugin?.["runs-on"]).toBeUndefined()
     expect(workflow.on?.push?.branches).toEqual(["master"])
     expect(workflow.on?.merge_group).toBeDefined()
@@ -371,7 +371,7 @@ describe("the OpenCode release", () => {
 
   /** Every page whose prose names the host it runs on, and the workflow that installs it. */
   const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "vitest.config.ts", ...markdownFiles("docs")]
-  /** A release number written where a page names the host: `OpenCode 2.5.1`, `the real 2.5.1 host`, `at 2.5.1`. */
+  /** A release number written where a page names the host: `OpenCode 2.6.4`, `the real 2.5.1 host`, `at 2.5.1`. */
   const NAMED = /(?:OpenCode|host|real|at)\s+`?(2\.\d+\.\d+)`?/g
 
   test("names the tested release wherever a page names the one it runs on", () => {

@@ -2,7 +2,7 @@ name: ci
 
 # The gate is the organisation's reusable plugin CI, run from master. Its `check` job runs lint, typecheck, the committed
 # bundle the sources produce, the tests, `plugin-kit check` and the generated docs check; `actionlint` checks every
-# workflow; `install` proves the pushed commit installs in OpenCode 2.5.1. The pack check, the strict docs build, the
+# workflow; `install` proves the pushed commit installs in OpenCode 2.6.4. The pack check, the strict docs build, the
 # self-hosted faces, the brand guard and the organisation's repository check are this repository's own jobs, because the
 # reusable `check` does not run them.
 #
@@ -41,7 +41,7 @@ jobs:
     with:
       runner: boxd-public
       install: true
-      opencode-version: "2.5.1"
+      opencode-version: "2.6.4"
 
   pack:
     name: pack
