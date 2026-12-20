@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "provider": {
+    "id": "affinity",
+    "label": "Affinity"
+  },
+  "artwork": [
+    {
+      "iconIndex": 0,
+      "purpose": "provider",
+      "background": "either"
+    },
+    {
+      "iconIndex": 1,
+      "purpose": "provider",
+      "background": "either",
+      "size": 128
+    },
+    {
+      "iconIndex": 2,
+      "purpose": "provider",
+      "background": "either",
+      "size": 256
+    }
+  ],
+  "connection": {
+    "accountLabel": "Affinity account",
+    "instructions": "Sign in with the Affinity account that holds the meetings and companies you want to use. Check your firm's access rules before approving changes.",
+    "setup": {
+      "kind": "provider_registration",
+      "audience": "admin"
+    },
+    "scopeDescriptions": {
+      "mcp": "Make changes to CRM records that your Affinity account can edit.",
+      "mcp.read": "Read CRM data available to your account, including meetings and companies.",
+      "offline_access": "Keep the connection active by renewing access after you leave."
+    }
+  }
+}
