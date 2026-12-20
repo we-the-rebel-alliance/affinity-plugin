@@ -96,7 +96,7 @@ Show only the scopes the current connection requests, then the scopes the provid
 
 ```sh
 # install the plugin
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.7
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.8
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
