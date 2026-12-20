@@ -41,7 +41,8 @@ try {
     "README.md",
     "LICENSE",
     "NOTICE",
-    "package.json"
+    "package.json",
+    "presentation.v1.json"
   ]
   for (const file of required) check(existsSync(join(pkgDir, file)), `${file} is not in the tarball`)
   for (const file of ["src", "test", "node_modules", "tsconfig.json", "biome.json", "fixtures"]) {

@@ -5,6 +5,7 @@
  * The names come from the contract's one rule, so a person signs in and a tool is permitted under the same name, and a
  * rule for one alias can never reach another alias's tools.
  */
+import { readFileSync } from "node:fs"
 import { accountName, accountsOf, resolveAccount } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { describe, expect, test } from "vitest"
 import { type AccountsContext, OAUTH_SCOPE, profileOf, registerAffinityAccounts, serverConfig, serverName } from "../../src/accounts.ts"
@@ -183,4 +184,11 @@ describe("registerAffinityAccounts", () => {
 
     expect(revoked).toEqual(["work"])
   })
+})
+
+test("the connection screen describes all requested Affinity scopes", () => {
+  const file = new URL("../../presentation.v1.json", import.meta.url)
+  const { connection } = JSON.parse(readFileSync(file, "utf8"))
+  const scopes = OAUTH_SCOPE.split(" ")
+  expect(Object.keys(connection.scopeDescriptions).sort()).toEqual(scopes.sort())
 })
