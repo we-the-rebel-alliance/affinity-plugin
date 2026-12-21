@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **`plugin-contract` `v0.0.0-beta`:** the pin moves from `v0.10.0` to `v0.0.0-beta`, commit
+  `06404083bb6a9f201e05c95410afefcbee0ca570`, over `git+https://`. The lock records the same commit and the package
+  version `0.0.0-beta`. The plugin's own version does not change.
+- **Prerelease pins:** the repository check reads a pin whose tag carries a prerelease suffix, so a contract tag such
+  as `v0.0.0-beta` passes the assertion that every page carries the same tag and commit.
+- **Docs and notices:** the README, `docs/reference/contract.md`, `CONTRIBUTING.md`, `docs/development/testing.md` and
+  `NOTICE` name the new tag, commit and package version.
+- **The bundle:** `dist/index.js` carries the new contract and is rebuilt in this change.
+
 ## 0.0.8 (2026-12-20)
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.

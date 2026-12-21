@@ -60,10 +60,10 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
   manifest schema `1` (`capabilities.version`) and the OpenCode plugin API `>=2.5.1 <2.7.0`, its `conformance.json`
-  report for plugin-contract v0.10.0, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  report for plugin-contract v0.0.0-beta, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.10.0`, commit
-  `2b82d278d07186852382fba26b51f974f3529466`, for its manifest schema, accounts, register and conformance suite;
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` at `v0.0.0-beta`, commit
+  `06404083bb6a9f201e05c95410afefcbee0ca570`, for its manifest schema, accounts, register and conformance suite;
   OpenCode's plugin API `2.6.4` (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in
   `package-lock.json`; and Affinity's hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to
   through OpenCode.
@@ -74,7 +74,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.10.0/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta/docs/reference/presentation.md).
 The host chooses an available account method and verifies the selected account after approval.
 Show only the scopes the current connection requests, then the scopes the provider actually grants.
 
