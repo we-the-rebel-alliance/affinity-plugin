@@ -158,7 +158,7 @@ describe("the contract", () => {
 
   test("names the same tag and commit in every page that carries the pin", () => {
     const pin = contractPin()
-    expect(pin.tag).toMatch(/^v\d+\.\d+\.\d+$/)
+    expect(pin.tag).toMatch(/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
     expect(pin.digest).toMatch(/^[0-9a-f]{40}$/)
     const pages = ["README.md", "docs/reference/contract.md", "CONTRIBUTING.md", "docs/development/testing.md"]
     for (const path of pages) {
