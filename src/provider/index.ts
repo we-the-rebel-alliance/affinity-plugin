@@ -9,7 +9,7 @@
  * The provider refuses fast instead of waiting on a server that will not answer: a server that needs a sign-in is
  * `NEEDS_SIGN_IN`, one that is missing, disabled, failed, unknown or still connecting is `UNAVAILABLE` with its state and a next
  * step. Affinity's own failure is mapped to the contract's code: a rate limit or the firm's monthly quota is
- * `RATE_LIMITED`, a missing scope `SCOPE_MISSING`, a refused permission `PERMISSION_DENIED`, and anything else
+ * `RATE_LIMITED`, a missing scope `SCOPE_MISSING`, an auth failure `NEEDS_SIGN_IN`, a refused permission `PERMISSION_DENIED`, and anything else
  * `UNAVAILABLE`, one redacted line.
  */
 import { randomUUID } from "node:crypto"
@@ -50,10 +50,20 @@ export interface ProviderContext {
   readonly mcp: Pick<Plugin.Context["mcp"], "list">
 }
 
+/** Unit and count words that disqualify a preceding 401 or 429 from being treated as an HTTP status. */
+const UNIT_WORDS =
+  "bytes?|kb|mb|gb|ms|s|sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?|rows?|items?|records?|results?|companies|people|persons?|notes?|meetings?|entr(?:y|ies)|fields?|chars?|characters?|lines?|words?|tokens?|calls?|requests?|pages?|users?|opportunities|lists?|files?"
+
+const STATUS_429 = new RegExp(`(?<![a-z0-9_/-])429(?![a-z0-9_/-])(?!:\\d)(?![ \\t]{1,8}(?:${UNIT_WORDS})\\b)`, "i")
+const STATUS_401 = new RegExp(`(?<![a-z0-9_/-])401(?![a-z0-9_/-])(?!:\\d)(?![ \\t]{1,8}(?:${UNIT_WORDS})\\b)`, "i")
+const RATE_LIMIT = /rate[-_ ]?limit|quota/i
+const SCOPE_MISSING = /insufficient[-_ ]?scope/i
+const AUTH_FAILURE = /\b(?:unauthori[sz]ed|unauthenticated|invalid[-_ ]token|needs[-_ ]auth|needs[-_ ]sign[-_ ]?in|sign[-_ ]?in[-_ ]required)\b/i
+
 /** Affinity's own failure, in the contract's form. */
 function vendorRefusal(error: ToolError, tool: string, account: string): RegisterError {
   const text = redactReason(error.message)
-  if (/\b429\b|rate.?limit|quota/i.test(error.message)) {
+  if (STATUS_429.test(error.message) || RATE_LIMIT.test(error.message)) {
     return new RegisterError(
       refusal(
         "RATE_LIMITED",
@@ -62,13 +72,17 @@ function vendorRefusal(error: ToolError, tool: string, account: string): Registe
       )
     )
   }
-  if (/insufficient.?scope/i.test(error.message)) {
+  if (SCOPE_MISSING.test(error.message)) {
     return new RegisterError(
       refusal("SCOPE_MISSING", `the ${account} sign-in lacks a scope ${tool} needs (${text})`, "Sign in to Affinity again with the mcp scope, then try again.", {
         account,
         shortfall: { what: `Affinity: allow the mcp scope for the ${account} account`, fix: "sign_in" }
       })
     )
+  }
+  if (STATUS_401.test(error.message) || AUTH_FAILURE.test(error.message)) {
+    const server = serverName(account)
+    return new RegisterError(refusal("NEEDS_SIGN_IN", `${server} needs a sign-in (${text})`, `Open /mcps, choose ${server} and sign in, or run: opencode mcp auth ${server}`))
   }
   return new RegisterError(refusal("UNAVAILABLE", `Affinity's ${tool} failed: ${text}`, "Try again; if it keeps failing, check the plugin's status."))
 }

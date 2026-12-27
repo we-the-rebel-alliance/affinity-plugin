@@ -31,7 +31,7 @@ A release is a tag `vX.Y.Z` on `master`, and the release workflow creates one Gi
 - `SHA256SUMS`, the SHA-256 digest of the tarball and the report.
 
 Nothing is published to npm. A consumer installs the tarball from the GitHub Release, or pins the tag
-`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.3`.
+`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.4`.
 
 ## Consumes
 

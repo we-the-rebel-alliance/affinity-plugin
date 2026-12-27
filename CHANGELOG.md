@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.0-beta.4 (2026-12-27)
+
+- **Provider auth error mapping:** maps Affinity authentication failures (`HTTP 401`, `status:401`, `401: ...`, `unauthorized`/`unauthorised`, `unauthenticated`, `invalid_token`, `needs auth`, `needs sign-in`, `sign-in required`, `needs_sign_in`) to `NEEDS_SIGN_IN` with a redacted reason and `/mcps` / `opencode mcp auth <server>` sign-in guidance.
+- **Linear-time status matching:** matches HTTP `401` and `429` status codes in linear time while excluding stack-trace coordinates, identifier segments, and count expressions with unit words. `RATE_LIMITED` and `SCOPE_MISSING` precedence is preserved.
+
 ## 0.0.0-beta.3 (2026-12-27)
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.3, commit `adf52f959f68bab604d8a28c457f7d60a1517986`.
