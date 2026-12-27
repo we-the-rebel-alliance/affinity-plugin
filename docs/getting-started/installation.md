@@ -8,10 +8,10 @@ build step.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1
 ```
 
-`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
+`v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
 
 ## Sign in
 
@@ -36,7 +36,7 @@ One alias per Affinity organisation or person, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1",
       "options": {
         "accounts": {
           "work": {},

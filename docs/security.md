@@ -70,10 +70,11 @@ fix is `"sign_in"`, so a host can offer the right next step without treating a h
 `register` stores each preview and its result in `opencode/plugin-data/affinity/execution.sqlite` inside the user's data
 directory (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that user's account. It holds the whole
 preview, with note text and names and whatever the question shortens, and what Affinity answered. For the two file
-actions, that answer includes the upload or download token or link. It never holds your Affinity sign-in token. A plan
-can be committed for 15 minutes, including after a restart, and the commit asks as always; an uncommitted preview is
-deleted at the next preview after its 15 minutes, but a restart or a late commit attempt can keep it for seven more
-days, a finished one goes after seven days, and one with an unknown outcome stays so nothing is sent twice.
+actions, that answer includes the upload or download token or link, and stays for at least seven days. It never holds your Affinity sign-in token. A plan
+can be committed for 15 minutes, including after a restart, and the commit asks as always; a preview's content is
+deleted when its commit ends, or at the next preview or start after its 15 minutes if nobody commits it; its ids and
+times and the answer of a successful commit stay for at least seven days, and a commit with an unknown outcome stays on
+record without the content, so nothing is sent twice.
 
 ## Reporting a vulnerability
 
