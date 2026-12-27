@@ -1564,6 +1564,34 @@
         "type": "null"
        }
       ]
+     },
+     "fields": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string"
+          },
+          "data": {}
+         },
+         "required": [
+          "id",
+          "type",
+          "data"
+         ],
+         "additionalProperties": false
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -1624,6 +1652,16 @@
      },
      "is_required": {
       "type": "boolean"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -1834,6 +1872,47 @@
         "type": "null"
        }
       ]
+     },
+     "sharing_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "public",
+         "private",
+         "shared"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "share_with_person_ids": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "share_with_team_ids": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -1883,6 +1962,37 @@
         "type": "null"
        }
       ]
+     },
+     "restricted": {
+      "type": "boolean"
+     },
+     "fields": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string"
+          },
+          "data": {}
+         },
+         "required": [
+          "id",
+          "type",
+          "data"
+         ],
+         "additionalProperties": false
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -1919,6 +2029,34 @@
         "type": "array",
         "items": {
          "type": "integer"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "fields": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string"
+          },
+          "data": {}
+         },
+         "required": [
+          "id",
+          "type",
+          "data"
+         ],
+         "additionalProperties": false
         }
        },
        {
@@ -2173,6 +2311,9 @@
      "field_id": {},
      "dropdown_option_id": {
       "type": "integer"
+     },
+     "confirm": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -2315,6 +2456,47 @@
         "type": "null"
        }
       ]
+     },
+     "sharing_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "public",
+         "private",
+         "shared"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "share_with_person_ids": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "share_with_team_ids": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -2385,6 +2567,16 @@
         "items": {
          "type": "integer"
         }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_restricted": {
+      "anyOf": [
+       {
+        "type": "boolean"
        },
        {
         "type": "null"

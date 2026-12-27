@@ -1,7 +1,7 @@
 /**
- * `events_list` over OpenCode 2.6.4's real RPC door, with the fake Affinity transport the conformance suite uses.
+ * `events_list` over OpenCode 2.6.7's real RPC door, with the fake Affinity transport the conformance suite uses.
  *
- * The page schema carries `pattern` keywords, and OpenCode 2.6.4 refuses to encode an RPC answer against a schema it
+ * The page schema carries `pattern` keywords, and OpenCode 2.6.7 refuses to encode an RPC answer against a schema it
  * does not trust. `plugin-contract` v0.4.1 attaches its Standard Schema validator to every RPC output schema, so the
  * page crosses the door. This test drives the call to a successful page, so a contract below v0.4.1 fails here with
  * `rpc.invalid_output` rather than passing on the refusal paths alone.
@@ -76,7 +76,7 @@ afterAll(async () => {
   if (directory !== undefined) await rm(directory, { recursive: true, force: true })
 })
 
-describe("events_list over the OpenCode 2.6.4 RPC door", () => {
+describe("events_list over the OpenCode 2.6.7 RPC door", () => {
   test("answers a page that crosses the door, against the page schema's pattern keywords", { timeout: 60_000 }, async () => {
     const definition = { id: "affinity", methods: { events_list: { input: { type: "object" }, output: { type: "object" } } }, events: {} }
     const client = opencode.rpc(definition as never) as unknown as Record<string, RpcCall>
@@ -84,16 +84,54 @@ describe("events_list over the OpenCode 2.6.4 RPC door", () => {
     try {
       const call = client["events_list"]
       if (call === undefined) throw new Error("the host has no events_list RPC method")
-      const answer = (await call({ sessionID: created.id, input: { source: "affinity", account: "work", since: "2026-11-01T00:00:00Z" } }, { location: { directory } })) as {
-        readonly source?: string
-        readonly account?: string
-        readonly events?: readonly unknown[]
-        readonly trust?: string
+      const permissions = (
+        opencode as unknown as {
+          readonly permission?: {
+            list(input: { readonly sessionID: string }): Promise<unknown>
+            reply(input: { readonly sessionID: string; readonly requestID: string; readonly decision: string }): Promise<unknown>
+          }
+        }
+      ).permission
+      let done = false
+      const seen = new Set<string>()
+      const answerer = (async () => {
+        while (!done && permissions !== undefined) {
+          let rows: readonly Record<string, unknown>[] = []
+          try {
+            const listed = await permissions.list({ sessionID: created.id })
+            rows = (
+              Array.isArray(listed)
+                ? listed
+                : typeof listed === "object" && listed !== null && Array.isArray((listed as { data?: unknown }).data)
+                  ? (listed as { data: readonly unknown[] }).data
+                  : []
+            ) as readonly Record<string, unknown>[]
+          } catch {
+            continue
+          }
+          for (const row of rows) {
+            if (typeof row["id"] !== "string" || seen.has(row["id"])) continue
+            seen.add(row["id"])
+            await permissions.reply({ sessionID: created.id, requestID: row["id"], decision: "once" }).catch(() => undefined)
+          }
+          if (!done) await sleep(2)
+        }
+      })()
+      try {
+        const answer = (await call({ sessionID: created.id, input: { source: "affinity", account: "work", since: "2026-11-01T00:00:00Z" } }, { location: { directory } })) as {
+          readonly source?: string
+          readonly account?: string
+          readonly events?: readonly unknown[]
+          readonly trust?: string
+        }
+        expect(answer.source).toBe("affinity")
+        expect(answer.account).toBe("work")
+        expect(answer.trust).toBe("untrusted")
+        expect((answer.events ?? []).length).toBeGreaterThan(0)
+      } finally {
+        done = true
+        await answerer.catch(() => undefined)
       }
-      expect(answer.source).toBe("affinity")
-      expect(answer.account).toBe("work")
-      expect(answer.trust).toBe("untrusted")
-      expect((answer.events ?? []).length).toBeGreaterThan(0)
     } finally {
       await opencode.sessions.remove({ sessionID: created.id }).catch(() => undefined)
     }

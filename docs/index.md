@@ -2,8 +2,9 @@
 
 Affinity is a CRM for venture and private-capital firms: companies, people, deals held in lists, notes, meetings and
 relationship paths. This plugin connects OpenCode to your firm's Affinity through Affinity's hosted MCP server. It reads
-the meetings you took part in as a cursor-based feed and the firm's companies as a list snapshot, and it passes
-Affinity's own 103 tools through unchanged, so an agent can search, read and change what you are allowed to see.
+the meetings you took part in as a cursor-based feed and the firm's companies as a table snapshot with a completeness
+marker, and it passes Affinity's own 103 tools through unchanged, so an agent can search and read what you are allowed
+to see while every change uses a declared preview and single-use commit.
 
 It is for a person at a venture or private-capital firm who works in OpenCode and wants the firm's CRM in the agent's
 hands: the companies they met, the people they know, the deals in a list, and the changes an agent may make. Several

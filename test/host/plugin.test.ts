@@ -1,5 +1,5 @@
 /**
- * The built bundle in the real OpenCode 2.6.4 host (the kit's `createHost`): its id, its namespace, every own method,
+ * The built bundle in the real OpenCode 2.6.7 host (the kit's `createHost`): its id, its namespace, every own method,
  * its RPC methods, its per-alias access rules and a status that validates.
  *
  * The kit's T1 is the hard gate and runs the same host; this test keeps a fast, readable proof beside it, and it is the
@@ -21,12 +21,12 @@ const PACKAGE_VERSION = (JSON.parse(readFileSync(join(DIRECTORY, "package.json")
 const OPTIONS = { access: "all", accounts: { work: {}, personal: {} } }
 const OPEN = [{ action: "*", resource: "*", effect: "allow" as const }]
 
-const host = await createHost({ directory: DIRECTORY, version: "2.6.4", pluginId: "affinity", options: OPTIONS })
+const host = await createHost({ directory: DIRECTORY, version: "2.6.7", pluginId: "affinity", options: OPTIONS })
 afterAll(async () => {
   await host.close()
 })
 
-describe("the plugin on OpenCode 2.6.4", () => {
+describe("the plugin on OpenCode 2.6.7", () => {
   test("loads under its manifest's name and namespace", () => {
     expect(host.failure).toBeUndefined()
     expect(host.refusal).toBeUndefined()
@@ -62,7 +62,12 @@ describe("the plugin on OpenCode 2.6.4", () => {
     const status = answer.output as { name: string; version: string; host: unknown; state: string; accounts: { alias: string; state: string }[]; nextStep: string | null }
     expect(status.name).toBe("affinity")
     expect(status.version).toBe(PACKAGE_VERSION)
-    expect(status.host).toEqual({ version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+    expect(status.host).toEqual({
+      version: "2.6.7",
+      range: "2.6.7",
+      tested: [],
+      note: "OpenCode 2.6.7 is the supported target for affinity, and has not been recorded as tested yet."
+    })
     // No Affinity sign-in exists in this host: the honest state is "sign in", and a host that is still connecting says ready.
     expect(["ready", "needs_sign_in"]).toContain(status.state)
     expect(status.accounts.map((account) => account.alias)).toEqual(["work", "personal"])
@@ -80,11 +85,11 @@ describe("the plugin on OpenCode 2.6.4", () => {
   test("puts the method's action and its operations through the host's real permission gate", async () => {
     // No Affinity server is connected in this host, so the handler refuses after the gate: a refusal that is not
     // PERMISSION_DENIED proves the gate allowed `<alias>:<operation>` under an allow rule.
-    const allowed = await host.call("events_list", { account: "work" }, { rules: OPEN })
+    const allowed = await host.call("events_list", { account: "work" }, { rules: OPEN, askProbe: "approval" })
     expect(allowed.ok).toBe(false)
     if (!allowed.ok) expect(allowed.code).not.toBe("PERMISSION_DENIED")
 
-    const denied = await host.call("events_list", { account: "work" }, { rules: [{ action: "affinity.events_list", resource: "*", effect: "deny" }] })
+    const denied = await host.call("events_list", { account: "work" }, { rules: [{ action: "affinity.events_list", resource: "*", effect: "deny" }], askProbe: "refusal" })
     expect(denied).toMatchObject({ ok: false, code: "PERMISSION_DENIED" })
   })
 
@@ -92,17 +97,25 @@ describe("the plugin on OpenCode 2.6.4", () => {
     const rules = host.agents.find((agent) => agent.id === "build")?.permissions ?? []
     expect(rules.length).toBeGreaterThan(0)
     expect(evaluate(rules, "affinity.events_list", "*")).toBe("allow")
-    expect(evaluate(rules, "affinity-work_create_company", "*")).toBe("allow")
-    expect(evaluate(rules, "affinity-personal_delete_company", "*")).toBe("allow")
-    // Decision 0060: send_feedback asks even at access all, so the tool cannot run on the agent's own initiative.
+    expect(evaluate(rules, "affinity-work_get_lists", "*")).toBe("allow")
+    // Every shared CRM write, raw and commit, asks explicitly even at access all; the vendor's own tool asks every time.
+    expect(evaluate(rules, "affinity-work_create_company", "*")).toBe("ask")
+    expect(evaluate(rules, "affinity.commit_create_company", "*")).toBe("ask")
+    expect(evaluate(rules, "affinity-personal_delete_company", "*")).toBe("ask")
+    expect(evaluate(rules, "affinity.commit_delete_company", "*")).toBe("ask")
     expect(evaluate(rules, "affinity-work_send_feedback", "*")).toBe("ask")
+    expect(evaluate(rules, "affinity.commit_send_feedback", "*")).toBe("ask")
 
-    const readOnly = await createHost({ directory: DIRECTORY, version: "2.6.4", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
+    const readOnly = await createHost({ directory: DIRECTORY, version: "2.6.7", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
     try {
       const held = readOnly.agents.find((agent) => agent.id === "build")?.permissions ?? []
       expect(evaluate(held, "affinity.events_list", "*")).toBe("allow")
+      expect(evaluate(held, "affinity-work_get_lists", "*")).toBe("allow")
       expect(evaluate(held, "affinity-work_create_company", "*")).toBe("deny")
+      expect(evaluate(held, "affinity.commit_create_company", "*")).toBe("deny")
       expect(evaluate(held, "affinity-work_send_feedback", "*")).toBe("deny")
+      expect(evaluate(held, "affinity.commit_send_feedback", "*")).toBe("deny")
+      expect(evaluate(held, "affinity.commit_delete_company", "*")).toBe("deny")
     } finally {
       await readOnly.close()
     }

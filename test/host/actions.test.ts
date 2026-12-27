@@ -17,11 +17,12 @@ import { accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { type ActHost, act } from "@we-the-rebel-alliance/plugin-contract/act"
 import { type SignGrantRequest, signGrant } from "@we-the-rebel-alliance/plugin-contract/grant"
 import { manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import { register } from "@we-the-rebel-alliance/plugin-contract/register"
+import { DECLINED_NEXT_STEP, register } from "@we-the-rebel-alliance/plugin-contract/register"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest, PACKAGE, version } from "../../src/manifest.ts"
 import type { Provider, ToolResult } from "../../src/provider/index.ts"
+import { PERSONAL_USER, WORK_USER } from "../conformance/fake.ts"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const AUDIENCE = PACKAGE
@@ -45,9 +46,33 @@ interface VendorCall {
 }
 
 const vendorCalls: VendorCall[] = []
+const credentialVersions: Record<string, string> = { work: "credential-v1", personal: "credential-v1" }
+const crmState = {
+  listEntries: [] as { readonly listId: number; readonly entityId: number }[],
+  feedback: [] as { readonly subject: string; readonly body: string }[]
+}
 const provider: Provider = {
   async call(alias, tool, input) {
     vendorCalls.push({ alias, tool, input: { ...input } })
+    if (tool === "get_current_user") {
+      const user = alias === "personal" ? PERSONAL_USER : WORK_USER
+      return { output: user, content: [{ type: "text", text: JSON.stringify(user) }] } as ToolResult
+    }
+    if (tool === "create_list_entry") {
+      const entry = { listId: Number(input["list_id"]), entityId: Number(input["entity_id"]) }
+      if (!crmState.listEntries.some((held) => held.listId === entry.listId && held.entityId === entry.entityId)) crmState.listEntries.push(entry)
+      return { output: { id: crmState.listEntries.indexOf(entry) + 1, tool, ...input }, content: [{ type: "text", text: JSON.stringify({ tool }) }] } as ToolResult
+    }
+    if (tool === "delete_list_entries") {
+      const ids = new Set(Array.isArray(input["list_entry_ids"]) ? (input["list_entry_ids"] as unknown[]).map(Number) : [])
+      const before = crmState.listEntries.length
+      crmState.listEntries.splice(0, crmState.listEntries.length, ...crmState.listEntries.filter((_entry, index) => !ids.has(index + 1)))
+      return { output: { deleted: true, deleted_count: before - crmState.listEntries.length, tool }, content: [{ type: "text", text: JSON.stringify({ tool }) }] } as ToolResult
+    }
+    if (tool === "send_feedback") {
+      crmState.feedback.push({ subject: String(input["subject"] ?? ""), body: String(input["body"] ?? "") })
+      return { output: { id: crmState.feedback.length, sent: true, subject: input["subject"] }, content: [{ type: "text", text: JSON.stringify({ tool }) }] } as ToolResult
+    }
     return { output: { id: 1, tool, ...input }, content: [{ type: "text", text: JSON.stringify({ tool }) }] } as ToolResult
   },
   async serverState(alias) {
@@ -93,7 +118,17 @@ function rpcClient(opencode: Host, methods: readonly string[]): Record<string, R
 
 /** `act`'s host over the real server: real sessions, the real RPC door, and a status read for the aliases. */
 function actHost(opencode: Host, directory: string): ActHost {
-  const client = rpcClient(opencode, ["status", "preview_create_company", "commit_create_company", "preview_delete_note", "commit_delete_note"])
+  const client = rpcClient(opencode, [
+    "status",
+    "preview_create_company",
+    "commit_create_company",
+    "preview_delete_note",
+    "commit_delete_note",
+    "preview_create_list_entry",
+    "commit_create_list_entry",
+    "preview_send_feedback",
+    "commit_send_feedback"
+  ])
   const call = (method: string, request: Readonly<Record<string, unknown>>) => {
     const found = client[method]
     if (found === undefined) throw new Error(`the host has no RPC method ${method}`)
@@ -153,20 +188,32 @@ beforeAll(async () => {
     id: "affinity",
     async setup(ctx) {
       const wrapped = Object.assign(Object.create(ctx), { options: OPTIONS }) as typeof ctx
-      const registration = await register(wrapped, manifest, createHandlers({ provider, hostVersion: ctx.app.version, accountProblems: [], profiles: PROFILES, now: () => NOW }), {
-        grant: {
-          keys: { keys: { host_test: publicKey } },
-          audience: AUDIENCE,
-          store: {
-            async consume(claims) {
-              if (spent.has(claims.jti)) return false
-              spent.add(claims.jti)
-              return true
-            }
-          },
+      const registration = await register(
+        wrapped,
+        manifest,
+        createHandlers({
+          provider,
+          hostVersion: ctx.app.version,
+          accountProblems: [],
+          profiles: PROFILES,
+          credentialRevision: async (alias) => credentialVersions[alias],
           now: () => NOW
+        }),
+        {
+          grant: {
+            keys: { keys: { host_test: publicKey } },
+            audience: AUDIENCE,
+            store: {
+              async consume(claims) {
+                if (spent.has(claims.jti)) return false
+                spent.add(claims.jti)
+                return true
+              }
+            },
+            now: () => NOW
+          }
         }
-      })
+      )
       return () => registration.dispose()
     }
   })
@@ -267,5 +314,138 @@ describe("act over register and the real host", () => {
     })
     expect(wrong.ok).toBe(false)
     if (!wrong.ok) expect(wrong.failure.code).toBe("GRANT_INVALID")
+  })
+
+  test("previews without effect and commits one confirmed list change once", { timeout: 60_000 }, async () => {
+    crmState.listEntries.splice(0, crmState.listEntries.length)
+    const action = "affinity.create-list-entry"
+    const callsBefore = vendorCalls.length
+    const preview = await act(host, { installed, action, grant: grantOf(action), consumer: CONSUMER, phase: "preview", input: { list_id: 3002, entity_id: 2001 } })
+    expect(preview.ok).toBe(true)
+    if (!preview.ok || preview.phase !== "preview") return
+    expect(preview.preview).toMatchObject({ trust: "untrusted", output: { account: "work", list_id: 3002, entity_id: 2001 } })
+    expect(crmState.listEntries).toEqual([])
+    expect(vendorCalls).toHaveLength(callsBefore + 1)
+    expect(vendorCalls.at(-1)).toEqual({ alias: "work", tool: "get_current_user", input: {} })
+
+    const planId = preview.preview.planId
+    const commit = await act(host, {
+      installed,
+      action,
+      grant: grantOf(action),
+      consumer: CONSUMER,
+      phase: "commit",
+      planId,
+      grantToken: tokenFor(planId, action, "affinity.commit_create_list_entry")
+    })
+    expect(commit.ok).toBe(true)
+    if (!commit.ok || commit.phase !== "commit") return
+    expect(crmState.listEntries).toEqual([{ listId: 3002, entityId: 2001 }])
+    expect(vendorCalls).toHaveLength(callsBefore + 3)
+    expect(vendorCalls.at(-2)).toEqual({ alias: "work", tool: "get_current_user", input: {} })
+    expect(vendorCalls.at(-1)).toEqual({ alias: "work", tool: "create_list_entry", input: { list_id: 3002, entity_id: 2001 } })
+
+    const again = await act(host, {
+      installed,
+      action,
+      grant: grantOf(action),
+      consumer: CONSUMER,
+      phase: "commit",
+      planId,
+      grantToken: tokenFor(planId, action, "affinity.commit_create_list_entry")
+    })
+    expect(again.ok).toBe(true)
+    if (again.ok && again.phase === "commit") expect(again.result).toEqual(commit.result)
+    expect(crmState.listEntries).toEqual([{ listId: 3002, entityId: 2001 }])
+    expect(vendorCalls).toHaveLength(callsBefore + 3)
+  })
+
+  test("refuses a plan after a credential revision change before dispatch", { timeout: 60_000 }, async () => {
+    const action = "affinity.create-company"
+    const preview = await act(host, { installed, action, grant: grantOf(action), consumer: CONSUMER, phase: "preview", input: { name: "Northwind" } })
+    expect(preview.ok).toBe(true)
+    if (!preview.ok || preview.phase !== "preview") return
+    const callsBefore = vendorCalls.length
+    credentialVersions["work"] = "credential-v2"
+    try {
+      const commit = await act(host, {
+        installed,
+        action,
+        grant: grantOf(action),
+        consumer: CONSUMER,
+        phase: "commit",
+        planId: preview.preview.planId,
+        grantToken: tokenFor(preview.preview.planId, action, "affinity.commit_create_company")
+      })
+      expect(commit.ok).toBe(false)
+      if (!commit.ok) {
+        expect(commit.failure.code).toBe("PLAN_INVALID")
+        expect(commit.failure.message).toContain("another sign-in or credential revision")
+      }
+    } finally {
+      credentialVersions["work"] = "credential-v1"
+    }
+    expect(vendorCalls.slice(callsBefore)).toEqual([{ alias: "work", tool: "get_current_user", input: {} }])
+  })
+
+  test("refuses a read-only alias before dispatch with SCOPE_MISSING and no vendor write", { timeout: 60_000 }, async () => {
+    const action = "affinity.create-company"
+    const personalGrant = grantOf(action, "personal")
+    const preview = await act(host, { installed, action, grant: personalGrant, consumer: CONSUMER, phase: "preview", input: { name: "Northwind" } })
+    expect(preview.ok).toBe(true)
+    if (!preview.ok || preview.phase !== "preview") return
+    const callsBefore = vendorCalls.length
+    const commit = await act(host, {
+      installed,
+      action,
+      grant: personalGrant,
+      consumer: CONSUMER,
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: tokenFor(preview.preview.planId, action, "affinity.commit_create_company", "personal")
+    })
+    expect(commit.ok).toBe(false)
+    if (!commit.ok) {
+      expect(commit.failure.code).toBe("SCOPE_MISSING")
+      expect(commit.failure.message).toContain("mcp scope")
+    }
+    expect(vendorCalls.slice(callsBefore)).toEqual([{ alias: "personal", tool: "get_current_user", input: {} }])
+  })
+
+  test("declines a feedback request with the final refusal and no provider call", { timeout: 60_000 }, async () => {
+    crmState.feedback.splice(0, crmState.feedback.length)
+    const action = "affinity.send-feedback"
+    const preview = await act(host, { installed, action, grant: grantOf(action), consumer: CONSUMER, phase: "preview", input: { subject: "Hello", body: "Body" } })
+    expect(preview.ok).toBe(true)
+    if (!preview.ok || preview.phase !== "preview") return
+    const callsBefore = vendorCalls.length
+    const session = await host.openSession({
+      title: "declined feedback",
+      rules: [
+        { action: "*", resource: "*", effect: "allow" },
+        { action: "affinity.commit_send_feedback", resource: "*", effect: "deny" }
+      ]
+    })
+    try {
+      const refused = await host
+        .call({ package: PACKAGE, method: "commit_send_feedback", sessionID: session.sessionID, consumer: CONSUMER, input: { planId: preview.preview.planId } })
+        .then(() => undefined)
+        .catch((error: unknown) => error)
+      expect(refused, "the declined feedback call must refuse").toBeDefined()
+      const held = refused as {
+        readonly code?: unknown
+        readonly message?: unknown
+        readonly data?: { readonly code?: unknown; readonly message?: unknown; readonly next?: unknown }
+      }
+      const text = [held.message, held.data?.message, held.data?.next, String(refused)].filter((part) => typeof part === "string").join(" ")
+      const code = held.code ?? held.data?.code ?? /^([A-Z][A-Z_]+):/.exec(text)?.[1]
+      expect(code).toBe("PERMISSION_DENIED")
+      expect(text).toContain(DECLINED_NEXT_STEP)
+    } finally {
+      await session.close()
+    }
+    expect(crmState.feedback).toEqual([])
+    expect(vendorCalls).toHaveLength(callsBefore)
+    expect(vendorCalls.filter((entry) => entry.tool === "send_feedback")).toEqual([])
   })
 })

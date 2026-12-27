@@ -33,18 +33,36 @@ One field, optional: `clientId`, the client ID of your organisation's own Public
 - With it, the OAuth request carries `client_id`, and OpenCode signs in as your organisation's own app. Use it when
   your firm requires its own app, or when Affinity answers `Unknown client_id` for OpenCode's document.
 
-The scope is always `mcp mcp.read offline_access`: changes, reads, and a refresh token. Without `offline_access` the
-sign-in would expire without a refresh token, so the plugin pins it rather than trusting a challenge to ask.
+The requested scopes are always `mcp mcp.read offline_access`: changes, reads, and a refresh token. Without
+`offline_access` the sign-in would expire without a refresh token, so the plugin pins it rather than trusting a challenge
+to ask. OpenCode owns the connection screen and shows these requested scopes before approval, then the scopes the
+provider actually grants. `probe` reports `scopes` only when `get_current_user` returns a valid grant scope list, and
+keeps the exact provider tenant and subject in `affinity:tenant:<tenant>:user:<subject>` and `owner.orgs`; it does not
+copy requested scopes or invent an issuer. A connection limited to `mcp.read` is read-only. Before dispatch, a change
+requires `mcp` and a feed or snapshot read requires `mcp.read`; a missing or unreported scope answers `SCOPE_MISSING`
+with the account and a sign-in shortfall.
+
+The production `presentation.v1.json` sidecar is neutral and describes each requested scope. Hosts supply their own
+product name, logo, accent and theme; the connection screen fixtures under `fixtures/presentation/` prove the neutral
+and an alternate-brand rendering without leaking a host brand into the shipped sidecar.
 
 ## Choosing an account in a call
 
-Every one of the plugin's own methods that signs in takes `account`, and so does every pass-through tool the host
-permits per alias. With one account it may be left out; with more than one, leaving it out is `ACCOUNT_REQUIRED`, whose
-next step lists the aliases. An alias the plugin does not have is `ACCOUNT_UNKNOWN`.
+Every one of the plugin's own methods that signs in takes `account`, including action previews and commits. With one
+account it may be left out; with more than one, leaving it out is `ACCOUNT_REQUIRED`, whose next step lists the aliases.
+An alias the plugin does not have is `ACCOUNT_UNKNOWN`.
+
+Affinity's pass-through MCP tools are different: they have `accounts: "none"` and take no `account` field, because the
+account is the server namespace that carries them. The default alias's tools are named `affinity_<tool>` (or
+`tools.affinity.<tool>` in Code Mode); another alias's tools are named `affinity-<alias>_<tool>` (or
+`tools["affinity-<alias>"].<tool>`). The vendor's own write tool asks every time; the action shows more before you
+decide and takes `account`.
 
 ```jsonc
 // Code Mode or an automation
 tools.affinity.events_list({ account: "work", source: "affinity", cursor })
+await tools.affinity.probe({ account: "work" })
+await tools["affinity-work"].get_lists()
 ```
 
 A cursor is bound to its plugin, source and account: a cursor `work` issued is refused as `CURSOR_INVALID` when it is
@@ -53,6 +71,12 @@ passed for `personal`, never silently restarted.
 ## Signing out and switching
 
 `/connect` also switches or signs out an alias. `accounts_list` lists every configured alias with its server, non-secret
-label or cached owner and `active` state without mutating active credentials. Disconnecting or revoking one alias
-clears only that alias's cached identity without affecting other aliases, and status shows that alias as
-`needs_sign_in`.
+label or owner where the host provides one, and `active` state without mutating active credentials. Disconnecting or
+revoking one alias affects only that alias, and status shows it as `needs_sign_in`. Changing or removing an alias never
+reuses another alias's grant or cursor; a cursor from one alias is refused under another with `CURSOR_INVALID`, and a
+wrong-account call is refused before any provider tool runs.
+
+No alias identity is cached across reads. Every feed or snapshot read verifies the current sign-in and `mcp.read` scope
+before dispatch, and every action preview and commit reads the current sign-in and credential revision; a commit whose
+exact tenant, user, address or credential revision differs from its plan is refused with `PLAN_INVALID` before its
+vendor tool runs.

@@ -14,20 +14,32 @@ one line for each.
   step lists the aliases. `ACCOUNT_UNKNOWN` means the alias is not one `options.accounts` declares.
 - **`Unknown client_id` at sign-in**: an Affinity admin must add OpenCode's client URL under Settings, Manage Apps, or
   the alias's profile sets `clientId` to your organisation's own Public OAuth app.
-- **`RATE_LIMITED`**: Affinity refused the call for a burst limit or the firm's shared monthly API quota. Wait, do not
-  retry in a loop, and ask an Affinity admin if it says the monthly quota.
+- **`RATE_LIMITED`**: Affinity refused the call for a burst limit or the firm's shared monthly API quota. The numeric
+  provider limits are unverified in this repository because it cites no vendor URL and retrieval date for them. Wait,
+  do not retry in a loop, and ask an Affinity admin if it says the monthly quota.
 - **`CURSOR_INVALID`**: a cursor belongs to the account and source that issued it. Pass it with the same `account`, or
   start again with `since`.
-- **`HOST_UNTESTED`**: OpenCode is outside the plugin's tested range (`>=2.5.1 <2.7.0`). Pin a supported release.
+- **`HOST_UNTESTED`**: OpenCode is not the plugin's exact supported beta host (`2.6.7`). The plugin
+  starts and reports untested status; install OpenCode `2.6.7` for the supported release.
+- **`SCOPE_MISSING`**: the connection lacks the scope the call needs, or did not report a grant scope list. The refusal
+  is raised before dispatch and carries the account alias and a shortfall `{ what, fix }`, such as `fix: "sign_in"` with
+  the `mcp` scope for a change or `mcp.read` for a read. A sign-in with only `mcp.read` is limited to reads.
+- **`PERMISSION_DENIED`** for a declined change: the answer carries the contract's final next step. Say nothing changed
+  and do not ask again or look for another tool.
+- **`INPUT_INVALID` from a preview**: the write needs more than the preview's 20 change lines. It is
+  refused rather than having fields omitted; split the change into smaller calls.
+- **`PLAN_INVALID` after a sign-in change**: the plan was previewed under another verified tenant, CRM user, account or
+  credential revision, for example after reauthentication. Preview the action again for the current sign-in and commit
+  the new `planId`; the old plan made no provider write.
 - **`UNAVAILABLE`**: the provider could not be reached, or its answer was not the shape Affinity promises. A missing
-  answer is unknown, never zero: an unanswered page is not an empty page. Try again, then check the plugin's status.
+  answer is unknown, never zero: an unanswered page is not an empty page. For a read, try again, then check the plugin's
+  status. For a change commit that failed or timed out after dispatch, do not retry automatically: check Affinity for
+  the change first and tell the person what is known.
+- **A declined raw write**: the vendor's own write tool asks every time; the action shows more before you decide. When
+  the person declines, say nothing changed and do not ask again or look for another tool. Under `read-only`, both are
+  refused.
 - **`SCHEMA_VIOLATION` from setup**: a bundled `skills/<id>/SKILL.md` has invalid YAML, a missing name or description,
-  or an empty body. The error names the file and the next step; fix the skill file, then reload the plugin.
+  or an empty body. The error names the file and the next step; fix the skill file, then reload the plugin. A `>` or
+  `|` block-scalar description registers its text, not the marker.
 - **An alias that stays in error**: its MCP server is missing, disabled or failed. Check `options.accounts`, then reload
   the plugin; `status` (`tools.affinity.status` in Code Mode) names the state and the next step.
-
-## The skill loader
-
-The plugin uses the contract's `SCHEMA_VIOLATION` code for a bundled `skills/<id>/SKILL.md` whose frontmatter is not
-valid YAML, or has no name or description, or an empty body. Setup fails with the file's path and a next step. The
-frontmatter is parsed as YAML, so `>` and `|` block-scalar descriptions register their text, not the marker.

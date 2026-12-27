@@ -140,7 +140,8 @@ describe("the contract", () => {
     const publishes = text.get("Publishes") ?? ""
     for (const artefact of [".tgz", "conformance.json", "SHA256SUMS"]) expect(publishes).toContain(artefact)
     expect(publishes).toContain("capabilities.version")
-    expect(publishes).toContain(">=2.5.1 <2.7.0")
+    expect(publishes).toContain("manifest schema `2`")
+    expect(publishes).toContain("2.6.7")
 
     const pin = contractPin()
     const consumes = text.get("Consumes") ?? ""
@@ -152,8 +153,6 @@ describe("the contract", () => {
 
     const run = text.get("Run by") ?? ""
     expect(run).toContain("OpenCode")
-    expect(run).toContain("managed")
-    expect(run).toContain("deploy")
   })
 
   test("names the same tag and commit in every page that carries the pin", () => {
@@ -271,7 +270,7 @@ describe("the reusable workflows", () => {
     }
     const plugin = workflow.jobs?.["plugin"]
     expect(plugin?.uses).toBe(reusable("reusable-plugin-ci.yml"))
-    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.6.4" })
+    expect(plugin?.with).toEqual({ runner: "boxd-public", install: true, "opencode-version": "2.6.7" })
     expect(plugin?.["runs-on"]).toBeUndefined()
     expect(workflow.on?.push?.branches).toEqual(["master"])
     expect(workflow.on?.merge_group).toBeDefined()
@@ -362,34 +361,36 @@ describe("the reusable workflows", () => {
 })
 
 describe("the OpenCode release", () => {
-  /** The plugin's tested release, and the host range its manifest names. */
+  /** The exact beta host the manifest names, with its binary-evidence list. */
   const pkg = JSON.parse(read("package.json")) as {
     readonly capabilities: { readonly plugin: { readonly host: { readonly opencode: string; readonly tested: readonly string[] } } }
   }
   const host = pkg.capabilities.plugin.host
-  const tested = host.tested[0] ?? ""
+  const supported = host.opencode
 
   /** Every page whose prose names the host it runs on, and the workflow that installs it. */
   const pages = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "vitest.config.ts", ...markdownFiles("docs")]
-  /** A release number written where a page names the host: `OpenCode 2.6.4`, `the real 2.5.1 host`, `at 2.5.1`. */
+  /** A release number written where a page names the host: `OpenCode 2.6.7`, `the real 2.6.7 host`, `at 2.6.7`. */
   const NAMED = /(?:OpenCode|host|real|at)\s+`?(2\.\d+\.\d+)`?/g
 
-  test("names the tested release wherever a page names the one it runs on", () => {
-    expect(tested).toMatch(/^2\.\d+\.\d+$/)
+  test("names the supported beta release wherever a page names the host it runs on", () => {
+    expect(supported).toBe("2.6.7")
+    expect(host.tested.every((release) => release === supported)).toBe(true)
     const stale: string[] = []
     for (const path of pages) {
       const text = read(path).replace(/```[\s\S]*?```/g, "")
       for (const match of text.matchAll(NAMED)) {
-        if (match[1] !== tested) stale.push(`${path}: ${match[0]}`)
+        if (match[1] !== supported) stale.push(`${path}: ${match[0]}`)
       }
     }
     expect(stale).toEqual([])
   })
 
-  test("states the range in the README and the manifest, once each", () => {
-    expect(read("README.md")).toContain(host.opencode)
-    expect(read("docs/reference/contract.md")).toContain(host.opencode)
-    expect(read("docs/getting-started/installation.md")).toContain(host.opencode)
+  test("states the exact host in the README, the package manifest and the docs", () => {
+    expect(read("README.md")).toContain(supported)
+    expect(read("docs/reference/contract.md")).toContain(supported)
+    expect(read("docs/getting-started/installation.md")).toContain(supported)
+    expect(read(".github/workflows/ci.yml")).toContain('opencode-version: "2.6.7"')
   })
 })
 
@@ -432,7 +433,8 @@ describe("the package", () => {
 
   test("names the package version in the manifest, the lockfile and the changelog", () => {
     const version = pkg.version ?? ""
-    expect(version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
+    expect(version).toBe("0.0.0-beta")
     expect(lock.version).toBe(version)
     expect(lock.packages?.[""]?.version).toBe(version)
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])

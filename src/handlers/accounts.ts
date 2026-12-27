@@ -7,7 +7,6 @@ import type { JsonSchema } from "@we-the-rebel-alliance/plugin-contract/manifest
 import { type MethodHandler, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
 import { type AccountListEntry, serverName } from "../accounts.ts"
 import type { Provider } from "../provider/index.ts"
-import type { IdentityCache } from "./events.ts"
 
 /** Strict answer schema for `accounts_list`. */
 export const ACCOUNTS_SCHEMA: JsonSchema = {
@@ -40,17 +39,14 @@ interface AccountsParts {
   readonly provider: Provider
   readonly profiles: readonly AccountProfile[]
   readonly accountDetails?: ((alias: string) => Promise<AccountListEntry>) | undefined
-  readonly identityCache?: IdentityCache | undefined
 }
 
 async function entryFor(parts: AccountsParts, alias: string): Promise<AccountListEntry> {
   if (parts.accountDetails !== undefined) return parts.accountDetails(alias)
   const server = await parts.provider.serverState(alias).catch(() => ({ name: serverName(alias), state: "missing" as const }))
-  const cachedOwner = parts.identityCache?.get(alias)?.owner.label
   return {
     account: alias,
     server: server.name,
-    ...(cachedOwner === undefined ? {} : { owner: cachedOwner }),
     active: server.state === "connected"
   }
 }

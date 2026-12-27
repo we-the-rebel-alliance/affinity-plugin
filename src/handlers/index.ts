@@ -12,8 +12,9 @@ import type { AccountListEntry } from "../accounts.ts"
 import type { Provider } from "../provider/index.ts"
 import { accountsHandler } from "./accounts.ts"
 import { actionHandlers } from "./actions.ts"
-import { eventsHandler, type IdentityCache } from "./events.ts"
+import { eventsHandler } from "./events.ts"
 import { probeHandler } from "./probe.ts"
+import type { CredentialRevision } from "./scope.ts"
 import { statusHandler } from "./status.ts"
 
 /** What the table needs, from what setup already built. */
@@ -27,8 +28,8 @@ interface HandlerParts {
   readonly profiles: readonly AccountProfile[]
   /** Optional non-secret connection summary for `accounts_list`. */
   readonly accountDetails?: ((alias: string) => Promise<AccountListEntry>) | undefined
-  /** Optional shared per-alias identity cache, evicted on alias revoke. */
-  readonly identityCache?: IdentityCache | undefined
+  /** Optional non-secret host credential/account revision, re-read for action plan binding. */
+  readonly credentialRevision?: CredentialRevision | undefined
   /** The clock; tests fix it. */
   readonly now?: (() => number) | undefined
 }
@@ -46,11 +47,10 @@ export function createHandlers(parts: HandlerParts): HandlerTable {
     accounts_list: accountsHandler({
       provider: parts.provider,
       profiles: parts.profiles,
-      accountDetails: parts.accountDetails,
-      identityCache: parts.identityCache
+      accountDetails: parts.accountDetails
     }),
-    events_list: eventsHandler({ provider: parts.provider, now, identityCache: parts.identityCache }),
+    events_list: eventsHandler({ provider: parts.provider, now }),
     probe: probeHandler(parts.provider),
-    ...actionHandlers(parts.provider)
+    ...actionHandlers(parts.provider, parts.credentialRevision === undefined ? {} : { credentialRevision: parts.credentialRevision })
   }
 }

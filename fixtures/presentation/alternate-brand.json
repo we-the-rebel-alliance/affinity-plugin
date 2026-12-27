@@ -1,0 +1,31 @@
+{
+  "label": "alternate-brand",
+  "input": {
+    "stage": "review",
+    "account": "work",
+    "scopes": ["mcp", "mcp.read"],
+    "theme": "dark",
+    "brand": {
+      "name": "Northwind Desk",
+      "accent": "#3454bc"
+    }
+  },
+  "expect": {
+    "stage": "review",
+    "provider": "Affinity",
+    "title": "Connect Affinity",
+    "accountLabel": "Affinity account",
+    "account": "work",
+    "brand": "Northwind Desk",
+    "access": [
+      {
+        "scope": "mcp",
+        "description": "Make changes to CRM records that your Affinity account can edit."
+      },
+      {
+        "scope": "mcp.read",
+        "description": "Read CRM data available to your account, including meetings and companies."
+      }
+    ]
+  }
+}

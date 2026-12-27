@@ -3,8 +3,10 @@
 Releases are tags, not npm packages. A consumer pins the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.8
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta
 ```
+
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
 
 ## Cutting a release
 
@@ -14,8 +16,8 @@ A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, wit
 - the `CHANGELOG.md` section;
 - `npx plugin-kit docs` if the manifest changed.
 
-The owner pushes the tag after `master`'s CI passed. The release workflow calls the organisation's reusable plugin
-release, which then:
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`, which calls the organisation's reusable
+plugin release and:
 
 1. checks that the tag is on `master` and names the package's version;
 2. writes the conformance report from the committed `dist/` and packs the tarball;
@@ -24,9 +26,7 @@ release, which then:
 
 `SHA256SUMS` names each file by its bare name, so `sha256sum -c SHA256SUMS` passes in the folder a person downloads.
 
-Only the owner decides a release; an agent never pushes a tag on its own.
-
 ## The version line
 
-While the plugin is `0.x`, a minor release may break. Only the latest release is supported, and the security policy says
-so.
+The beta line starts at `0.0.0-beta`. While the plugin is `0.x`, a minor release may break. Only the latest release is
+supported, and the security policy says so.

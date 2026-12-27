@@ -10,8 +10,8 @@ A read sends what the call needs and nothing more:
 
 - `get_current_user`: no input.
 - `get_meetings`: a filter of start and creation times, a page size and a cursor.
-- `search_all_companies`: a page size.
-- A pass-through tool: exactly what the agent passes it, which is Affinity's own input.
+- `search_all_companies`: a page size, a total-count flag and a cursor on later pages.
+- A pass-through read tool: exactly what the agent passes it, which is Affinity's own input. The vendor's own write tool asks every time; the action shows more before you decide, and `read-only` refuses both.
 
 What comes back is the firm's CRM data. The meetings feed keeps only what an event needs: the meeting's id, its start,
 its title, and the Affinity person ids and names of the organiser, the creator and the attendees Affinity matched. It
@@ -20,8 +20,17 @@ domain. Everything an answer carries is marked `trust: "untrusted"`: it is data,
 
 ## Scopes
 
-The sign-in asks for `mcp`, `mcp.read` and `offline_access`: changes, reads, and a refresh token. The plugin asks for no
-other scope, and the scope is pinned in code rather than copied from a challenge.
+The sign-in requests `mcp`, `mcp.read` and `offline_access`: changes, reads, and a refresh token. The plugin asks for no
+other scope, and the scope is pinned in code rather than copied from a challenge. OpenCode owns the sign-in screen and
+verifies the account after approval. `probe` reports the grant scopes only when `get_current_user` returns a valid
+scope list; it preserves the exact provider tenant and subject and does not invent an issuer. A connection with only
+`mcp.read` is limited to reads. No alias identity cache is reused: every feed or snapshot read verifies the current
+sign-in and requires `mcp.read` before dispatch. An action preview binds the exact verified account, tenant, CRM user
+and credential revision privately into its plan and discloses every target, recipient and field within the
+contract's 20 change lines of 500 characters; a value too long for its line shows its first part and its length, and `output` keeps the whole value. Before a
+change commit dispatches it re-reads the sign-in and credential revision, refuses a changed binding with `PLAN_INVALID`,
+and requires `mcp`. A missing or unreported scope refuses with `SCOPE_MISSING`, the account alias and a shortfall whose
+fix is `"sign_in"`, so a host can offer the right next step without treating a host setting as a provider failure.
 
 ## Redaction
 
@@ -37,11 +46,34 @@ other scope, and the scope is pinned in code rather than copied from a challenge
 ## What the plugin never does
 
 - It never holds a credential: the vendor's server does, and OpenCode keys the OAuth per server.
-- It never reads another alias's data: every call names one server, and a cursor is bound to its account.
-- It never widens access: `options.access` is the ceiling, and no method can raise it.
-- It never sends anything to a recipient: a send is Affinity's own `send_feedback`, classified `send` and narrowed to
-  `effect: "ask"`, so a person approves it first and it is offered only when the user asks for it.
+- It never reads another alias's data: every call names one server, a cursor is bound to its account, and no owner,
+  address or scope is reused across an identity change.
+- It never dispatches a write under a changed sign-in: a plan is bound to its verified tenant, user, account and
+  credential revision and refused before dispatch when that binding changes after reauthentication.
+- It never widens access: `options.access` is the ceiling, and no method can raise it. A method's `effect` can only ask
+  or deny. Every raw write and every action commit carries `effect: "ask"`. The vendor's own tool asks every time; the
+  action shows more before you decide, and a commit asks once (`read-only` still refuses both).
+- It never sends anything to a recipient silently: `send_feedback` is classified `send`, its effects are `notify` and
+  `irreversible`, and both its action commit and the vendor's own tool ask first even at `access: "all"`. Offer it only
+  when the user asks for it; the action shows more before you decide.
+- It never retries a declined change: a declined or refused change reads `PERMISSION_DENIED` with the contract's final
+  next step, makes no provider call, and leaves CRM state unchanged. A plan is single-use and a repeated commit returns
+  its first result without re-running the provider tool. A failure after dispatch is reported as uncertain, with no
+  automatic retry guidance.
+- It never advertises a signal it cannot emit: both sources are pull-only and private, because the plugin receives no
+  webhook and does not observe raw pass-through writes. A page stays within its declared byte bound and cursor
+  continuity is the source of truth.
 - It never renders or follows untrusted text: provider text is data, and a title cannot choose the next tool.
+
+## Plan storage
+
+`register` stores each preview and its result in `opencode/plugin-data/affinity/execution.sqlite` inside the user's data
+directory (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that user's account. It holds the whole
+preview, with note text and names and whatever the question shortens, and what Affinity answered. For the two file
+actions, that answer includes the upload or download token or link. It never holds your Affinity sign-in token. A plan
+can be committed for 15 minutes, including after a restart, and the commit asks as always; an uncommitted preview is
+deleted at the next preview after its 15 minutes, but a restart or a late commit attempt can keep it for seven more
+days, a finished one goes after seven days, and one with an unknown outcome stays so nothing is sent twice.
 
 ## Reporting a vulnerability
 

@@ -8,10 +8,9 @@
 import { type EventsListResult, eventHash, resultProblems } from "@we-the-rebel-alliance/plugin-contract/events"
 import { checkOutput } from "@we-the-rebel-alliance/plugin-contract/outputs"
 import { describe, expect, test } from "vitest"
-import { MAX_BYTES, SETTLE_MS } from "../../src/handlers/events.ts"
-import { createProvider } from "../../src/provider/index.ts"
-import { fakeContext, NOW } from "../conformance/fake.ts"
-import { callOf, handlersFor, profiles, refusalOf, tableFor } from "./helpers.ts"
+import { MAX_BYTES } from "../../src/handlers/events.ts"
+import { NOW, WORK_USER } from "../conformance/fake.ts"
+import { callOf, handlersFor, refusalOf } from "./helpers.ts"
 
 /** One page as the handler answered it, checked against the contract's own shape. */
 async function page(options: Parameters<typeof handlersFor>[0] = {}, input: Record<string, unknown> = {}, account = "work"): Promise<EventsListResult> {
@@ -26,7 +25,11 @@ describe("the meetings page", () => {
     const answer = await page({}, { since: "2026-11-01T00:00:00Z" })
     expect(answer.source).toBe("affinity")
     expect(answer.account).toBe("work")
-    expect(answer.owner).toEqual({ id: "affinity:user:77", label: "Pilot Owner (Example Ventures)" })
+    expect(answer.owner).toEqual({
+      id: "affinity:tenant:4821:user:77",
+      label: "Pilot Owner (Example Ventures)",
+      orgs: [{ id: "affinity:tenant:4821", label: "Example Ventures" }]
+    })
     expect(answer.trust).toBe("untrusted")
     expect(answer.events.map((event) => event.external_id)).toEqual(["1000", "1001", "1002"])
     for (const event of answer.events) {
@@ -36,6 +39,7 @@ describe("the meetings page", () => {
       expect(event.labels).toEqual([])
       expect(event.thread).toBeNull()
       expect(event.hash).toBe(eventHash(event))
+      expect(event.ids).toEqual({ meeting_id: Number(event.external_id) })
       expect(event.actors?.every((actor) => actor.id.startsWith("affinity:person/"))).toBe(true)
     }
     // No email address reaches an event, a title, or the page.
@@ -75,7 +79,6 @@ describe("the meetings page", () => {
   test("lists a meeting only once it started an hour ago, and never one in the future", async () => {
     const answer = await page({}, { since: "2026-11-13T00:00:00Z" })
     expect(answer.events).toEqual([])
-    expect(NOW - SETTLE_MS).toBe(Date.parse("2026-11-13T11:00:00.000Z"))
   })
 
   test("starts 24 hours before now when the call names neither cursor nor since", async () => {
@@ -88,7 +91,7 @@ describe("the meetings page", () => {
   test("lists the personal account's own meeting, and only it", async () => {
     const answer = await page({}, { since: "2026-11-01T00:00:00Z" }, "personal")
     expect(answer.account).toBe("personal")
-    expect(answer.owner.id).toBe("affinity:user:88")
+    expect(answer.owner.id).toBe("affinity:tenant:9001:user:88")
     expect(answer.events.map((event) => event.external_id)).toEqual(["2000"])
   })
 
@@ -133,6 +136,7 @@ describe("the meetings page", () => {
     // Both ids are carried exactly, and two events at one instant keep different hashes.
     const listed = [...first.events, ...second.events]
     expect(listed.map((event) => event.external_id).sort()).toEqual(["9007199254740992", "9007199254740993"])
+    expect(listed.map((event) => event.ids?.meeting_id).sort()).toEqual(["9007199254740992", "9007199254740993"])
     expect(new Set(listed.map((event) => event.hash)).size).toBe(2)
   })
 
@@ -186,26 +190,52 @@ describe("the meetings page", () => {
     expect(next.gap).toBeUndefined()
   })
 
-  test("reports the calls it made, identity included", async () => {
+  test("reports the calls it made, identity included on every page", async () => {
     const { handlers, calls } = handlersFor()
     const first = (await handlers.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))) as EventsListResult
     expect(first.cost?.units).toEqual([{ per: "call", count: calls.length }])
     expect(calls[0]?.tool).toBe("get_current_user")
     const before = calls.length
     const second = (await handlers.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))) as EventsListResult
-    // The owner and the matching address are kept for a bounded time, so a second listing pays no identity call.
-    expect(calls.slice(before).some((call) => call.tool === "get_current_user")).toBe(false)
-    expect(second.cost?.units[0]?.count).toBe(calls.length - before)
+    const tools = calls.slice(before).map((call) => call.tool)
+    expect(tools[0]).toBe("get_current_user")
+    expect(tools).toContain("get_meetings")
+    expect(second.cost?.units?.[0]?.count).toBe(tools.length)
   })
 
-  test("refreshes the identity after its time to live", async () => {
-    let now = NOW
-    const transport = fakeContext()
-    const table = tableFor({ provider: createProvider(transport.ctx), hostVersion: "2.6.4", accountProblems: [], profiles: profiles(), now: () => now })
-    await table.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))
-    now += 16 * 60_000
-    await table.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))
-    expect(transport.calls.filter((call) => call.tool === "get_current_user")).toHaveLength(2)
+  test("verifies current auth on every read and never reuses owner, email or scopes after an identity change", async () => {
+    const user = JSON.parse(JSON.stringify(WORK_USER)) as typeof WORK_USER
+    const { handlers, calls } = handlersFor({ users: { work: user } })
+    const first = (await handlers.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))) as EventsListResult
+    expect(first.owner.id).toBe("affinity:tenant:4821:user:77")
+    expect(first.events).toHaveLength(3)
+
+    // Reassign the same alias to another tenant, subject and address.
+    user.tenant.id = 5150
+    user.tenant.name = "Other Firm"
+    user.user.id = 91
+    user.user.firstName = "Other"
+    user.user.lastName = "Person"
+    user.user.emailAddress = "other.person@example.test"
+    const second = (await handlers.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))) as EventsListResult
+    expect(second.owner).toEqual({
+      id: "affinity:tenant:5150:user:91",
+      label: "Other Person (Other Firm)",
+      orgs: [{ id: "affinity:tenant:5150", label: "Other Firm" }]
+    })
+    // The old address matched three meetings; the new address matches none, so no cached email was reused.
+    expect(second.events).toEqual([])
+
+    // Removing the read scope must refuse before dispatching any meeting or company read.
+    user.grant.scopes = ["mcp"]
+    const before = calls.length
+    const message = await refusalOf(() => handlers.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work")))
+    expect(message).toMatch(/^SCOPE_MISSING: /)
+    expect(calls.slice(before).map((call) => call.tool)).toEqual(["get_current_user"])
+    const snapshotBefore = calls.length
+    const snapshotMessage = await refusalOf(() => handlers.events_list.run({ list: "companies" }, callOf("work")))
+    expect(snapshotMessage).toMatch(/^SCOPE_MISSING: /)
+    expect(calls.slice(snapshotBefore).map((call) => call.tool)).toEqual(["get_current_user"])
   })
 
   test("refuses a call cancelled before it starts, and makes no vendor call", async () => {
@@ -216,38 +246,82 @@ describe("the meetings page", () => {
     expect(calls).toEqual([])
   })
 
-  test("refuses an input it does not take, before any call", async () => {
+  test("refuses an input it does not take, before any call, including a scope it does not declare", async () => {
     const { handlers, calls } = handlersFor()
-    for (const input of [{ since: "yesterday" }, { limit: 0 }, { limit: 501 }, { cursor: "" }, { unknown: true }]) {
+    for (const input of [{ since: "yesterday" }, { limit: 0 }, { limit: 501 }, { cursor: "" }, { unknown: true }, { scope: { labels: ["x"] } }]) {
       const message = await refusalOf(() => handlers.events_list.run(input, callOf("work")))
       expect(message).toMatch(/^INPUT_INVALID: /)
     }
     expect(calls).toEqual([])
   })
+
+  test("respects the declared page byte bound without losing or repeating a meeting across the cursor", async () => {
+    const many = Array.from({ length: 120 }, (_, index) => ({
+      id: 3000 + index,
+      title: `Meeting ${String(index).padStart(3, "0")} ${"x".repeat(220)}`,
+      startTime: new Date(Date.parse("2026-11-13T00:00:00Z") + (index + 1) * 1000).toISOString(),
+      endTime: new Date(Date.parse("2026-11-13T00:00:00Z") + (index + 1) * 1000 + 30_000).toISOString(),
+      creator: null,
+      organizer: { emailAddress: "pilot.owner@example.com", person: { id: 9001, primaryEmailAddress: "pilot.owner@example.com" } },
+      createdAt: "2026-11-12T09:00:00Z",
+      attendeesPreview: { data: [], totalCount: 0 }
+    }))
+    const { handlers } = handlersFor({ meetings: { work: many, personal: [] } })
+    const seen: string[] = []
+    let cursor: string | undefined
+    for (let page = 0; page < 6; page++) {
+      const answer = (await handlers.events_list.run(
+        { since: "2026-11-13T00:00:00Z", limit: 500, ...(cursor === undefined ? {} : { cursor }) },
+        callOf("work")
+      )) as EventsListResult
+      expect(resultProblems(answer, 500, MAX_BYTES), "the page keeps the contract").toEqual([])
+      expect(Buffer.byteLength(JSON.stringify(answer), "utf8"), "the page stays within maxBytes").toBeLessThanOrEqual(MAX_BYTES)
+      seen.push(...answer.events.map((event) => event.external_id))
+      cursor = answer.cursor
+      if (!answer.more) break
+    }
+    expect(seen).toHaveLength(120)
+    expect(new Set(seen).size).toBe(120)
+    expect([...seen].sort((left, right) => Number(left) - Number(right))).toEqual(many.map((meeting) => String(meeting.id)))
+  })
 })
 
 describe("the companies snapshot", () => {
-  test("answers the registry's list shape, with the secret-bearing and nameless companies left out", async () => {
-    const { handlers } = handlersFor()
-    const answer = (await handlers.events_list.run({ source: "affinity", list: "companies" }, callOf("work"))) as {
-      source: string
-      account: string
-      data: unknown
-      asOf: string
-      trust: string
+  interface TableAnswer {
+    readonly source: string
+    readonly account: string
+    readonly data: {
+      readonly columns: readonly { readonly key: string; readonly label: string }[]
+      readonly rows: readonly { readonly id: string; readonly company: string; readonly domain: string | null }[]
+      readonly truncated: boolean
+      readonly notice?: string
     }
+    readonly asOf: string
+    readonly cost?: { readonly units: readonly { readonly per: string; readonly count: number }[] }
+    readonly trust: string
+  }
+
+  test("answers the registry's table shape, complete, with the secret-bearing and nameless companies left out", async () => {
+    const { handlers } = handlersFor()
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "companies" }, callOf("work"))) as TableAnswer
     expect(answer.source).toBe("affinity")
     expect(answer.account).toBe("work")
     expect(answer.asOf).toBe(new Date(NOW).toISOString())
     expect(answer.trust).toBe("untrusted")
-    expect(checkOutput("list", answer.data)).toMatchObject({ ok: true })
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
     expect(answer.data).toEqual({
-      items: [
-        { id: "2001", text: "Northwind Robotics", note: "northwind.example.test" },
-        { id: "2002", text: "Harbour Capital", note: "harbour.example.test" }
+      columns: [
+        { key: "id", label: "Company ID" },
+        { key: "company", label: "Company" },
+        { key: "domain", label: "Domain" }
       ],
-      editable: false
+      rows: [
+        { id: "2001", company: "Northwind Robotics", domain: "northwind.example.test" },
+        { id: "2002", company: "Harbour Capital", domain: "harbour.example.test" }
+      ],
+      truncated: false
     })
+    expect(answer.cost).toEqual({ units: [{ per: "call", count: 2 }] })
     expect(JSON.stringify(answer)).not.toContain("sk-")
     expect(JSON.stringify(answer)).not.toContain("secret.example.test")
   })
@@ -256,16 +330,83 @@ describe("the companies snapshot", () => {
     const { handlers, calls } = handlersFor()
     const answer = (await handlers.events_list.run({ list: "companies" }, callOf("personal"))) as { account: string }
     expect(answer.account).toBe("personal")
-    expect(calls.map((call) => call.alias)).toEqual(["personal"])
+    expect(calls.map((call) => call.alias)).toEqual(["personal", "personal"])
+    expect(calls.map((call) => call.tool)).toEqual(["get_current_user", "search_all_companies"])
   })
 
-  test("refuses a list this plugin does not have, and a listing's window on a snapshot", async () => {
+  test("refuses a list this plugin does not have, and a listing's window or scope on a snapshot", async () => {
     const { handlers, calls } = handlersFor()
     expect(await refusalOf(() => handlers.events_list.run({ list: "notes" }, callOf("work")))).toMatch(/^SOURCE_UNKNOWN: /)
-    for (const key of ["since", "cursor", "limit"]) {
-      expect(await refusalOf(() => handlers.events_list.run({ list: "companies", [key]: key === "limit" ? 5 : "x" }, callOf("work")))).toMatch(/^INPUT_INVALID: /)
+    for (const key of ["since", "cursor", "limit", "scope"]) {
+      const value = key === "limit" ? 5 : key === "scope" ? { labels: ["x"] } : "x"
+      expect(await refusalOf(() => handlers.events_list.run({ list: "companies", [key]: value }, callOf("work")))).toMatch(/^INPUT_INVALID: /)
     }
     expect(calls).toEqual([])
+  })
+
+  test("paginates every provider page to a complete table with truncated false", async () => {
+    const companies = Array.from({ length: 60 }, (_, index) => ({
+      id: 2200 + index,
+      name: `Company ${String(index).padStart(2, "0")}`,
+      domain: `company-${index}.example.test`
+    }))
+    const { handlers, calls } = handlersFor({ companies })
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "companies" }, callOf("work"))) as TableAnswer
+    expect(answer.data.rows).toHaveLength(60)
+    expect(answer.data.rows[0]).toEqual({ id: "2200", company: "Company 00", domain: "company-0.example.test" })
+    expect(answer.data.rows[59]).toEqual({ id: "2259", company: "Company 59", domain: "company-59.example.test" })
+    expect(answer.data.truncated).toBe(false)
+    expect(answer.data.notice).toBeUndefined()
+    const companyCalls = calls.filter((call) => call.tool === "search_all_companies")
+    expect(companyCalls).toHaveLength(2)
+    expect(companyCalls[0]?.input["cursor"]).toBeUndefined()
+    expect(companyCalls[1]?.input["cursor"]).toBeTypeOf("string")
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+    expect(Buffer.byteLength(JSON.stringify(answer), "utf8")).toBeLessThanOrEqual(MAX_BYTES)
+  })
+
+  test("marks a byte-truncated table incomplete with a notice and keeps its byte budget", async () => {
+    const companies = Array.from({ length: 300 }, (_, index) => ({
+      id: 2200 + index,
+      name: `Company ${String(index).padStart(3, "0")} ${"y".repeat(160)}`,
+      domain: `company-${index}.example.test`
+    }))
+    const { handlers } = handlersFor({ companies })
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "companies" }, callOf("work"))) as TableAnswer
+    expect(answer.data.truncated).toBe(true)
+    expect(answer.data.notice).toContain("incomplete")
+    expect(answer.data.notice).toContain("of 300 companies")
+    expect(answer.data.rows.length).toBeLessThan(300)
+    expect(answer.data.rows.length).toBeGreaterThan(0)
+    expect(answer.data.rows.every((row) => row.company.length <= 200 && (row.domain?.length ?? 0) <= 200)).toBe(true)
+    expect(Buffer.byteLength(JSON.stringify(answer), "utf8")).toBeLessThanOrEqual(MAX_BYTES)
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+  })
+
+  test("marks provider pagination beyond the call budget incomplete", async () => {
+    const companies = Array.from({ length: 600 }, (_, index) => ({
+      id: 2200 + index,
+      name: `Company ${String(index).padStart(3, "0")}`,
+      domain: `company-${index}.example.test`
+    }))
+    const { handlers, calls } = handlersFor({ companies })
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "companies" }, callOf("work"))) as TableAnswer
+    expect(calls.filter((call) => call.tool === "search_all_companies")).toHaveLength(10)
+    expect(answer.data.truncated).toBe(true)
+    expect(answer.data.notice).toContain("incomplete")
+    expect(answer.data.rows).toHaveLength(500)
+    expect(answer.cost).toEqual({ units: [{ per: "call", count: 11 }] })
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+    expect(Buffer.byteLength(JSON.stringify(answer), "utf8")).toBeLessThanOrEqual(MAX_BYTES)
+  })
+
+  test("refuses before dispatch when the sign-in lacks the read scope", async () => {
+    const noRead = { ...WORK_USER, grant: { ...WORK_USER.grant, scopes: ["mcp"] } }
+    const { handlers, calls } = handlersFor({ users: { work: noRead } })
+    const message = await refusalOf(() => handlers.events_list.run({ list: "companies" }, callOf("work")))
+    expect(message).toMatch(/^SCOPE_MISSING: /)
+    expect(message).toContain("mcp.read")
+    expect(calls.map((call) => call.tool)).toEqual(["get_current_user"])
   })
 
   test("refuses an answer that is not a list of companies", async () => {

@@ -11,6 +11,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { checkManifest, type Manifest, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { describe, expect, test } from "vitest"
+import { handlersFor } from "./helpers.ts"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { name: string; version: string; capabilities: Manifest; scripts: Record<string, string> }
@@ -69,7 +70,7 @@ function classOf(tool: string, readOnly: boolean): string {
 }
 
 describe("the manifest", () => {
-  test("is a valid v0 manifest", () => {
+  test("is a valid v2 manifest", () => {
     const checked = checkManifest(manifest)
     if (!checked.ok) throw new Error(checked.problems.join("\n"))
     expect(checked.ok).toBe(true)
@@ -88,17 +89,30 @@ describe("the manifest", () => {
 
   test("declares exactly the manifest's own keys", () => {
     expect(Object.keys(manifest).sort()).toEqual(["accounts", "actions", "events", "methods", "options", "plugin", "sources", "version"])
-    expect(manifest.version).toBe(1)
+    expect(manifest.version).toBe(2)
     expect(manifest.plugin.name).toBe("affinity")
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
-    expect(manifest.plugin.host).toEqual({ opencode: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+    expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(pkg.version).toBe("0.0.0-beta")
   })
 
   test("keeps the namespace line within the fixed budget", () => {
+    expect(manifest.plugin.summary.length).toBeLessThanOrEqual(300)
     expect(manifest.plugin.summary.length).toBeLessThanOrEqual(400)
     expect(manifest.plugin.summary).not.toMatch(/[\r\n]/)
+  })
+
+  test("keeps every tool description within 300 single-line characters", () => {
+    const descriptions: readonly (readonly [string, string])[] = [
+      ...Object.entries(handlersFor().handlers).map(([name, handler]) => [name, handler.description] as const),
+      ...manifest.actions.map((action) => [action.id, action.description] as const)
+    ]
+    expect(descriptions.length).toBeGreaterThan(0)
+    for (const [name, description] of descriptions) {
+      expect(description.length, name).toBeLessThanOrEqual(300)
+      expect(description, name).not.toMatch(/[\r\n]/)
+    }
   })
 
   test("declares the accounts mechanism and the profile's one field", () => {
@@ -107,6 +121,8 @@ describe("the manifest", () => {
     expect(profile["additionalProperties"]).toBe(false)
     const clientId = ((profile["properties"] ?? {}) as Record<string, Record<string, unknown>>)["clientId"]
     expect(clientId?.["type"]).toBe("string")
+    expect(clientId?.["title"]).toBe("OAuth client ID")
+    expect(clientId?.["description"]).toContain("Optional")
     expect(clientId?.["pattern"]).toBe("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     expect(profile["required"]).toBeUndefined()
   })
@@ -153,11 +169,12 @@ describe("the manifest", () => {
 
   test("declares one working preview-and-commit action for each write-capable tool", () => {
     const nonRead = recorded.filter((tool) => !tool.annotations.readOnlyHint)
-    const effect = (tool: string): string => {
+    const effects = (tool: string): readonly string[] => {
       const cls = classOf(tool, false)
-      if (cls === "send" || cls === "share") return "notify"
-      if (cls === "delete" || cls === "export") return "irreversible"
-      return "local"
+      if (tool === "send_feedback") return ["notify", "irreversible"]
+      if (tool === "create_list") return ["notify", "irreversible"]
+      if (cls === "delete" || cls === "export") return ["irreversible"]
+      return ["notify"]
     }
     expect(manifest.actions).toHaveLength(35)
     expect(manifest.actions.map((action) => action.id)).toEqual(nonRead.map((tool) => `affinity.${tool.name.replaceAll("_", "-")}`))
@@ -165,13 +182,45 @@ describe("the manifest", () => {
       const action = manifest.actions.find((item) => item.id === `affinity.${tool.name.replaceAll("_", "-")}`)
       expect(action, tool.name).toBeDefined()
       if (action === undefined) continue
-      expect(action.effect, tool.name).toBe(effect(tool.name))
+      expect(action.effects, tool.name).toEqual(effects(tool.name))
+      expect(action.title.trim(), tool.name).not.toBe("")
+      expect(action.title.length, tool.name).toBeLessThanOrEqual(80)
+      expect(action.description.trim(), tool.name).not.toBe("")
+      expect(action.description.length, tool.name).toBeLessThanOrEqual(300)
+      expect(action.description, tool.name).not.toMatch(/[\r\n]/)
+      expect(action.reversible, tool.name).toBe(false)
       const base = tool.name.replace(/_token$/, "")
       expect(action.preview, tool.name).toBe(`preview_${base}`)
       expect(action.commit, tool.name).toBe(`commit_${base}`)
-      expect(manifest.methods[action.preview]).toMatchObject({ class: "read", plans: true, accounts: "optional", operations: [tool.name] })
-      expect(manifest.methods[action.commit]).toMatchObject({ class: classOf(tool.name, false), accounts: "optional", commits: action.preview, operations: [tool.name] })
+      expect(manifest.methods[action.preview]).toMatchObject({
+        class: "read",
+        plans: true,
+        accounts: "optional",
+        operations: [tool.name, "get_current_user"]
+      })
+      expect(manifest.methods[action.preview]?.effect, tool.name).toBeUndefined()
+      expect(manifest.methods[action.commit]).toMatchObject({
+        class: classOf(tool.name, false),
+        accounts: "optional",
+        commits: action.preview,
+        operations: [tool.name, "get_current_user"]
+      })
+      expect(manifest.methods[action.commit]?.effect, tool.name).toBe("ask")
     }
+  })
+
+  test("marks every raw write and action commit for an explicit ask, and leaves raw reads and previews unasked", () => {
+    const asked = new Set<string>()
+    for (const action of manifest.actions) {
+      asked.add(action.commit)
+      asked.add(`mcp:${action.id.slice("affinity.".length).replaceAll("-", "_")}`)
+    }
+    expect(asked.size).toBe(70)
+    for (const [method, item] of Object.entries(manifest.methods)) {
+      if (asked.has(method)) expect(item.effect, method).toBe("ask")
+      else expect(item.effect, method).toBeUndefined()
+    }
+    expect(manifest.actions.every((action) => !action.effects.includes("local"))).toBe(true)
   })
 
   test("gives every action input property a title, at every depth", () => {
@@ -201,6 +250,13 @@ describe("the manifest", () => {
       return found
     }
     for (const action of manifest.actions) expect(untitled(action.input), action.id).toEqual([])
+    // Ambiguous fields double as accessible form labels with a short description.
+    for (const action of manifest.actions) {
+      for (const name of ["confirm", "entity_type", "value_type", "is_public"]) {
+        const field = (action.input as { properties?: Record<string, Record<string, unknown>> }).properties?.[name]
+        if (field !== undefined) expect(field["description"], `${action.id}.${name}`).toBeTruthy()
+      }
+    }
   })
 
   test("keeps every own method free of an agent or pinned shortcut and every pass-through row a vendor operation", () => {
@@ -208,8 +264,6 @@ describe("the manifest", () => {
       expect(item, `${method}.agent`).not.toHaveProperty("agent")
       expect(item, `${method}.pinned`).not.toHaveProperty("pinned")
       if (!method.startsWith("mcp:")) continue
-      // Decision 0060: send_feedback is the one pass-through tool whose method narrows the access setting to ask.
-      expect(item.effect, `${method}.effect`).toBe(method === "mcp:send_feedback" ? "ask" : undefined)
       expect(item.plans, `${method}.plans`).toBeUndefined()
       expect(item.commits, `${method}.commits`).toBeUndefined()
       expect(item.operations, method).toEqual([method.slice("mcp:".length)])
@@ -229,29 +283,60 @@ describe("the manifest", () => {
     expect(manifest.methods["mcp:send_feedback"]?.effect).toBe("ask")
   })
 
-  test("declares two sources whose operations their method also declares", () => {
+  test("declares two classified sources whose operations their method also declares", () => {
     expect(manifest.sources.map((source) => source.id)).toEqual(["affinity.meetings", "affinity.companies"])
     for (const source of manifest.sources) {
       expect(source.service).toEqual({ id: "affinity.crm", label: "CRM" })
-      expect(source.cost).toEqual({ class: "metered", units: [{ per: "call", usd: 0 }] })
+      expect(source.cost).toEqual({ class: "metered" })
+      expect(source.cost).not.toHaveProperty("units")
       expect(source.maxBytes).toBe(65536)
       expect(source.signals).toBeUndefined()
+      expect(source.identityService).toBeUndefined()
       expect(source.private).toBe(true)
       expect(source.scope).toBeUndefined()
       const operations = manifest.methods[source.method]?.operations ?? []
       for (const operation of source.operations ?? []) expect(operations).toContain(operation)
     }
-    expect(manifest.sources[0]).toMatchObject({ kind: "events", reads: "meeting", method: "events_list", input: { source: "affinity" }, cadence: { suggestMinutes: 2 } })
+    expect(manifest.sources[0]).toMatchObject({
+      kind: "events",
+      category: "meeting",
+      reads: "meeting",
+      method: "events_list",
+      input: { source: "affinity" },
+      cadence: { suggestMinutes: 2 }
+    })
     expect(manifest.sources[1]).toMatchObject({
       kind: "snapshot",
-      output: "list",
+      category: "work",
+      output: "table",
       method: "events_list",
       input: { source: "affinity", list: "companies" },
       cadence: { suggestMinutes: 2 }
     })
   })
 
-  test("declares no bus event: the plugin makes no write of its own", () => {
+  test("declares no bus event or signal: raw pass-through writes are not observed", () => {
     expect(manifest.events).toEqual({})
+    expect(manifest.sources.every((source) => source.signals === undefined)).toBe(true)
+  })
+
+  test("maps meeting events to the actions a person takes on a meeting with specific kind and ids", () => {
+    const byId = Object.fromEntries(manifest.actions.map((action) => [action.id, action]))
+    expect(byId["affinity.create-note"]?.appliesTo).toEqual({
+      sources: ["affinity.meetings"],
+      events: [{ kind: "meeting", input: { meeting_id: "ids.meeting_id" }, promptField: "content" }]
+    })
+    expect(byId["affinity.suggest-field-updates"]?.appliesTo).toEqual({
+      sources: ["affinity.meetings"],
+      events: [{ kind: "meeting", input: { meeting_id: "ids.meeting_id" } }]
+    })
+    const mapped = manifest.actions.filter((action) => action.appliesTo?.events !== undefined)
+    expect(mapped.map((action) => action.id)).toEqual(["affinity.create-note", "affinity.suggest-field-updates"])
+    for (const action of mapped) {
+      for (const binding of action.appliesTo?.events ?? []) {
+        expect(binding.kind).toBe("meeting")
+        for (const value of Object.values(binding.input)) expect(value).toBe("ids.meeting_id")
+      }
+    }
   })
 })

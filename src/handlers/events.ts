@@ -28,9 +28,10 @@
  * `window-truncated`, and a cursor older than EXPIRE_DAYS restarts there with `gap` `expired`, once. A meeting deleted
  * before a listing reaches it is never listed, and no gap says so.
  *
- * `affinity.companies` is a snapshot: the first page of the firm's companies as the registry's `list` output, from one
- * `search_all_companies` read. Its `data` is checked with the registry's own `checkOutput`, and an answer that breaks
- * the shape is refused rather than passed on.
+ * `affinity.companies` is a snapshot: the firm's companies as the registry's `table` output, read through every
+ * `search_all_companies` page up to a bounded call and byte budget. `data.truncated` says whether the snapshot is
+ * complete, with a notice when it is not; its `data` is checked with the registry's own `checkOutput`, and an answer
+ * that breaks the shape is refused rather than passed on.
  */
 
 import { type CursorBinding, decodeBoundCursor, encodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
@@ -48,17 +49,27 @@ import {
   screenEvents,
   startTime
 } from "@we-the-rebel-alliance/plugin-contract/events"
-import { checkOutput } from "@we-the-rebel-alliance/plugin-contract/outputs"
+import { checkOutput, TABLE_LIMITS } from "@we-the-rebel-alliance/plugin-contract/outputs"
 import { type MethodCall, type MethodHandler, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
 import { PACKAGE } from "../manifest.ts"
-import { COMPANIES_LIST, companyItems, LIST_CAP, type MeetingFacts, readCompanies, readCurrentUser, readMeetingsPage } from "../provider/answers.ts"
+import {
+  COMPANIES_LIST,
+  COMPANIES_PAGE_SIZE,
+  type CompanyFacts,
+  type CompanyRow,
+  companyRow,
+  type MeetingFacts,
+  readCompaniesPage,
+  readMeetingsPage,
+  SNAPSHOT_MAX_CALLS
+} from "../provider/answers.ts"
 import type { Provider, ToolResult } from "../provider/index.ts"
 import { ownerOf, SOURCE } from "./probe.ts"
+import { QUOTA_COST_SCHEMA, quotaCost } from "./quota.ts"
+import { READ_SCOPE, requireScope, signedInUser } from "./scope.ts"
 
 /** The most bytes of JSON one page holds: the descriptor's `maxBytes`. */
 export const MAX_BYTES = 65_536
-/** The cost unit the descriptor names: one Affinity call, against the firm's monthly quota. */
-const COST_UNIT = "call"
 
 /** A meeting is listed once it started this long ago. */
 export const SETTLE_MS = 3_600_000
@@ -90,35 +101,18 @@ const NARROWEST_MS = 1000
 const AFTER_ALL = "~"
 /** A position before every id at its start time: the empty string sorts before any digit string. */
 const BEFORE_ALL = ""
-/** How long a page's owner and matching address are kept, so a listing costs no identity call every time. */
-const IDENTITY_TTL_MS = 15 * 60_000
 
 const fail = (code: "INPUT_INVALID" | "SOURCE_UNKNOWN" | "CURSOR_INVALID" | "UNAVAILABLE" | "SCHEMA_VIOLATION", message: string, next: string) =>
   new RegisterError(refusal(code, message, next))
 
-/** What a caller reads in an answer: the page's identity. */
+/** What a caller reads in an answer: the page's identity, freshly verified for this call. */
 type Identity = { readonly account: string; readonly owner: EventsOwner; readonly email: string }
 
-/** Who is signed in to one alias, kept for a bounded time so listings share one identity call. */
-export interface CachedIdentity extends Identity {
-  readonly readAt: number
-}
-
-/** Per-alias identity cache shared between `events_list` and per-alias revoke cleanup. */
-export type IdentityCache = Map<string, CachedIdentity>
-
-/** Create an empty per-alias identity cache. */
-export function createIdentityCache(): IdentityCache {
-  return new Map<string, CachedIdentity>()
-}
-
-/** What the events handlers share: the provider, the clock, and the per-alias identity cache. */
+/** What the events handlers share: the provider and the clock. */
 interface EventsParts {
   readonly provider: Provider
   /** The clock; tests fix it. */
   readonly now: () => number
-  /** Optional shared per-alias identity cache, evicted on alias revoke. */
-  readonly identityCache?: IdentityCache | undefined
 }
 
 /**
@@ -139,12 +133,13 @@ const INPUT = {
 const SNAPSHOT_OUTPUT = {
   type: "object",
   additionalProperties: false,
-  required: ["source", "account", "data", "asOf", "trust"],
+  required: ["source", "account", "data", "asOf", "cost", "trust"],
   properties: {
     source: { type: "string", enum: [SOURCE] },
     account: { type: "string" },
     data: { type: "object" },
     asOf: { type: "string" },
+    cost: QUOTA_COST_SCHEMA,
     trust: { type: "string", enum: ["untrusted"] }
   }
 } as const
@@ -289,6 +284,12 @@ const inSlice = (meeting: Dated, slice: Slice) => compare(keyOf(meeting), slice.
 const actorsOf = (meeting: MeetingFacts) =>
   meeting.people.map((person) => ({ role: person.role, id: `affinity:person/${person.id}`, ...(person.name ? { name: person.name } : {}) }))
 
+/** A meeting id as an exact number when it is a safe positive integer, else its exact digit string. */
+function idValue(id: string): number | string {
+  const value = Number(id)
+  return Number.isSafeInteger(value) && value > 0 && String(value) === id ? value : id
+}
+
 function toEvent(account: string, meeting: Dated): SourceEvent {
   return makeEvent({
     source: SOURCE,
@@ -301,38 +302,25 @@ function toEvent(account: string, meeting: Dated): SourceEvent {
     title: meeting.title ?? "",
     text: "",
     url: null,
-    labels: []
+    labels: [],
+    ids: { meeting_id: idValue(meeting.id) }
   })
 }
 
-/** The identity of one alias, from the cache while it is fresh, else one `get_current_user` call. */
-async function identityOf(
-  parts: EventsParts,
-  account: string,
-  cache: Map<string, CachedIdentity>,
-  call: MethodCall
-): Promise<{ readonly identity: Identity; readonly calls: number }> {
-  const now = parts.now()
-  const held = cache.get(account)
-  if (held !== undefined && now - held.readAt < IDENTITY_TTL_MS) return { identity: held, calls: 0 }
-  const answer = await parts.provider.call(account, "get_current_user", {}, call)
-  const user = readCurrentUser(answer)
-  if (user === undefined) {
-    throw fail(
-      "UNAVAILABLE",
-      "Affinity's get_current_user did not name the organisation, the signed-in user and their address",
-      "Try again; if it keeps failing, check the plugin's status."
-    )
-  }
-  const identity: CachedIdentity = { account, owner: ownerOf(user), email: user.email, readAt: now }
-  cache.set(account, identity)
-  return { identity, calls: 1 }
+/**
+ * The identity of one alias, verified freshly for this call. No alias cache is reused: a reauthentication, account
+ * switch or scope change must be observed before any meeting or company read is dispatched.
+ */
+async function identityOf(parts: EventsParts, account: string, call: MethodCall): Promise<{ readonly identity: Identity; readonly calls: number }> {
+  const user = await signedInUser(parts.provider, account, call)
+  requireScope(user, READ_SCOPE, account)
+  return { identity: { account, owner: ownerOf(user), email: user.email }, calls: 1 }
 }
 
 /**
  * One page of events for the account the call resolves to. The input and the cursor are checked before any read.
  */
-async function listEvents(parts: EventsParts, cache: Map<string, CachedIdentity>, input: Readonly<Record<string, unknown>>, call: MethodCall): Promise<unknown> {
+async function listEvents(parts: EventsParts, input: Readonly<Record<string, unknown>>, call: MethodCall): Promise<unknown> {
   const parsed = parseEventsListInput(input)
   if (!parsed.ok) throw fail("INPUT_INVALID", `The events_list input is invalid: ${parsed.problems.join("; ")}`, "Pass only source, since, cursor and limit.")
   const request = parsed.value
@@ -362,7 +350,7 @@ async function listEvents(parts: EventsParts, cache: Map<string, CachedIdentity>
     if (start < horizon) gap = { reason: "window-truncated", since: new Date(horizon).toISOString() }
   }
 
-  const read = await identityOf(parts, account, cache, call)
+  const read = await identityOf(parts, account, call)
   const identity = read.identity
   const end = now - SETTLE_MS
   // A meeting added at or after `owned` belongs to the next generation; the late feed asks from `addedFrom`.
@@ -459,52 +447,116 @@ async function listEvents(parts: EventsParts, cache: Map<string, CachedIdentity>
   return eventsListResult({ source: SOURCE, account, owner: identity.owner }, page, encodeState(account, state), more, {
     refused,
     ...(gap === undefined ? {} : { gap }),
-    cost: { units: [{ per: COST_UNIT, count: listing.calls + read.calls }] },
+    cost: quotaCost(listing.calls + read.calls),
     plugin: PACKAGE,
     asOf: new Date(now).toISOString()
   })
 }
 
+/** The companies table snapshot's shape: three display columns and rows of scalar cells. */
+const COMPANIES_COLUMNS = [
+  { key: "id", label: "Company ID" },
+  { key: "company", label: "Company" },
+  { key: "domain", label: "Domain" }
+] as const
+
+/** The snapshot answer with its notice, and whether the rows had to be cut to keep the byte budget. */
+function snapshotData(rows: readonly CompanyRow[], truncated: boolean, totalCount: number | undefined): { readonly data: Record<string, unknown>; readonly truncated: boolean } {
+  const notice = !truncated
+    ? undefined
+    : totalCount !== undefined && totalCount > rows.length
+      ? `Showing ${rows.length} of ${totalCount} companies; the snapshot is incomplete.`
+      : `Showing the first ${rows.length} companies; the snapshot is incomplete.`
+  return {
+    truncated,
+    data: { columns: COMPANIES_COLUMNS, rows: [...rows], truncated, ...(notice === undefined ? {} : { notice }) }
+  }
+}
+
 /**
- * The companies list snapshot: the first page of the firm's companies, as the registry's `list` output, from one
- * `search_all_companies` read. Not editable. A company whose name or domain holds a secret is left out.
+ * The companies list snapshot: the firm's companies as the registry's `table` output, read through every provider
+ * page up to SNAPSHOT_MAX_CALLS and the snapshot's byte budget. `truncated` is true when provider pagination
+ * remains, a page carries an unreadable next cursor, or the row or byte limit cuts the table; a notice names the
+ * incomplete read. Not editable. A company whose name or domain holds a secret is left out.
  */
 async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<string, unknown>>, call: MethodCall): Promise<unknown> {
   if (input["list"] !== COMPANIES_LIST)
     throw fail("SOURCE_UNKNOWN", `A list read names "${COMPANIES_LIST}", not "${String(input["list"] ?? "")}"`, `Pass "list" as "${COMPANIES_LIST}".`)
   if (input["source"] !== undefined && input["source"] !== SOURCE) throw fail("SOURCE_UNKNOWN", "This plugin reads one source, affinity", 'Leave source out, or pass "affinity".')
-  for (const key of ["since", "cursor", "limit"]) {
+  for (const key of ["since", "cursor", "limit", "scope"]) {
     if (input[key] !== undefined) throw fail("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.")
   }
-  const result = await parts.provider.call(call.account, "search_all_companies", { limit: LIST_CAP }, call)
-  const companies = readCompanies(result)
-  if (companies === undefined)
-    throw fail("UNAVAILABLE", "Affinity's search_all_companies did not answer with a list of companies", "Try again; if it keeps failing, check the plugin's status.")
-  const data = { items: companyItems(companies), editable: false }
-  const checked = checkOutput("list", data)
+  const read = await identityOf(parts, call.account, call)
+  const companies: CompanyFacts[] = []
+  let cursor: string | undefined
+  let calls = 0
+  let truncated = false
+  let totalCount: number | undefined
+  for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
+    calls++
+    const result = await parts.provider.call(
+      call.account,
+      "search_all_companies",
+      { limit: COMPANIES_PAGE_SIZE, total_count: true, ...(cursor === undefined ? {} : { cursor }) },
+      call
+    )
+    const page = readCompaniesPage(result)
+    if (page === undefined)
+      throw fail("UNAVAILABLE", "Affinity's search_all_companies did not answer with a list of companies", "Try again; if it keeps failing, check the plugin's status.")
+    companies.push(...page.companies)
+    if (page.totalCount !== undefined) totalCount = page.totalCount
+    if (!page.hasMore) break
+    if (page.next === undefined || page.next === cursor) {
+      truncated = true
+      break
+    }
+    cursor = page.next
+    if (pageIndex === SNAPSHOT_MAX_CALLS - 1) truncated = true
+  }
+
+  const rows: CompanyRow[] = []
+  const seen = new Set<string>()
+  for (const company of companies) {
+    if (seen.has(company.id)) continue
+    const row = companyRow(company)
+    if (row === undefined) continue
+    if (rows.length >= TABLE_LIMITS.rows) {
+      truncated = true
+      break
+    }
+    seen.add(company.id)
+    rows.push(row)
+  }
+
+  const asOf = new Date(parts.now()).toISOString()
+  const cost = quotaCost(read.calls + calls)
+  let kept = rows.length
+  let data: Record<string, unknown> = {}
+  let answer: Record<string, unknown> = {}
+  for (;;) {
+    const built = snapshotData(rows.slice(0, kept), truncated || kept < rows.length, totalCount)
+    data = built.data
+    answer = { source: SOURCE, account: call.account, data, asOf, cost, trust: "untrusted" as const }
+    if (Buffer.byteLength(JSON.stringify(answer), "utf8") <= MAX_BYTES) break
+    if (kept === 0) throw fail("UNAVAILABLE", "the companies snapshot cannot fit inside its byte budget", "Report it to the plugin's maintainers.")
+    kept--
+  }
+  const checked = checkOutput("table", data)
   if (!checked.ok) {
     throw fail(
       "SCHEMA_VIOLATION",
-      `the companies list does not keep the contract's list shape: ${checked.problems.slice(0, 3).join("; ")}`,
+      `the companies table does not keep the contract's table shape: ${checked.problems.slice(0, 3).join("; ")}`,
       "Report it to the plugin's maintainers."
     )
   }
-  return {
-    source: SOURCE,
-    account: call.account,
-    data,
-    asOf: new Date(parts.now()).toISOString(),
-    cost: { units: [{ per: COST_UNIT, count: 1 }] },
-    trust: "untrusted" as const
-  }
+  return answer
 }
 
 /** The `events_list` handler. */
 export function eventsHandler(parts: EventsParts): MethodHandler {
-  const cache = parts.identityCache ?? createIdentityCache()
   return {
     description:
-      "List the Affinity meetings the signed-in person organised, created or attended since a cursor, oldest first, each with its start, title and the people Affinity matched to a person record; no notes, addresses or scores. Pass list companies for the firm's companies as a list snapshot. Each call shares the firm's monthly API quota.",
+      "List the signed-in person's Affinity meetings since a cursor, oldest first, with start, title and matched people; no notes, addresses or scores. Pass list companies for a table snapshot with a truncated marker. Each call uses the Affinity API quota.",
     input: INPUT,
     output: OUTPUT,
     async run(input, call) {
@@ -514,7 +566,7 @@ export function eventsHandler(parts: EventsParts): MethodHandler {
         throw fail("SOURCE_UNKNOWN", `A list read names "${COMPANIES_LIST}", not "${String(list)}"`, `Pass "list" as "${COMPANIES_LIST}", or leave it out for the events feed.`)
       }
       const { list: _list, ...rest } = input
-      return listEvents(parts, cache, rest, call)
+      return listEvents(parts, rest, call)
     }
   }
 }
