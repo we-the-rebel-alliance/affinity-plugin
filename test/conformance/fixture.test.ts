@@ -60,11 +60,15 @@ function callOf(
 }
 
 /** What one call answered, or the refusal it threw, in the contract's message form. */
-async function call(run: () => Promise<unknown>): Promise<{ readonly answer?: unknown; readonly refusal?: string }> {
+async function call(run: () => Promise<unknown>): Promise<{ readonly answer?: unknown; readonly refusal?: string; readonly details?: Record<string, unknown> }> {
   try {
     return { answer: await run() }
   } catch (error) {
-    return { refusal: error instanceof Error ? error.message : String(error) }
+    const refusal =
+      error instanceof Error && "refusal" in error && typeof (error as { refusal?: unknown }).refusal === "object"
+        ? (error as { refusal: Record<string, unknown> }).refusal
+        : undefined
+    return { refusal: error instanceof Error ? error.message : String(error), ...(refusal === undefined ? {} : { details: refusal }) }
   }
 }
 
@@ -76,7 +80,7 @@ function handlersFor(options: Parameters<typeof fakeContext>[0] = {}) {
     handlers: named(
       createHandlers({
         provider: createProvider(fake.ctx),
-        hostVersion: "2.6.4",
+        hostVersion: "2.6.7",
         accountProblems: [],
         profiles: PROFILES,
         now: () => options.now ?? NOW
@@ -142,8 +146,14 @@ async function record() {
   const crossed = await page(first.handlers, "a work cursor passed under personal", { source: "affinity", account: "personal", cursor }, "CURSOR_INVALID")
   const unknownSource = await page(first.handlers, "a source this plugin does not have", { source: "notes", account: "work" }, "SOURCE_UNKNOWN")
   const unknownList = await page(first.handlers, "a list this plugin does not have", { source: "affinity", account: "work", list: "notes" }, "SOURCE_UNKNOWN")
+  const scoped = await page(
+    first.handlers,
+    "a scope on a source that declares none is refused before any call",
+    { source: "affinity", account: "work", scope: { labels: ["pipeline"] } },
+    "INPUT_INVALID"
+  )
 
-  // Affinity's own failures: a rate limit and an answer this plugin cannot read.
+  // Affinity's own failures: a rate limit, a missing scope and an answer this plugin cannot read.
   const limitedApi = handlersFor({ fail: { tool: "get_meetings", message: "Rate limit exceeded for this organisation" } })
   const rate = await page(
     limitedApi.handlers,
@@ -151,6 +161,9 @@ async function record() {
     { source: "affinity", account: "work", since: "2026-11-01T00:00:00Z" },
     "RATE_LIMITED"
   )
+  const scopeApi = handlersFor({ fail: { tool: "get_meetings", message: "Insufficient scope: meetings.read" } })
+  const scopeRefusal = await call(() => scopeApi.handlers.events_list.run({ source: "affinity", account: "work", since: "2026-11-01T00:00:00Z" }, callOf("work")))
+  if (scopeRefusal.details === undefined) throw new Error("the missing-scope refusal carried no shortfall details")
   const unreadableApi = handlersFor({ unreadable: "Affinity is thinking about your request" })
   const unreadable = await page(
     unreadableApi.handlers,
@@ -170,7 +183,7 @@ async function record() {
 
   return {
     $comment:
-      "Recorded through affinity's own handlers over a fake Affinity MCP transport: two mcp accounts, work and personal, the meetings source's pages and the companies snapshot. No live call is made. Every organisation, person, address, meeting and company is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
+      "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies snapshot and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
     plugin: PACKAGE,
     namespace: manifest.plugin.summary,
     accounts: {
@@ -182,7 +195,7 @@ async function record() {
     },
     sources: {
       "affinity.meetings": {
-        cases: [workFirst, limited, after, personal, empty, truncated, expired, crossed, unknownSource, unknownList, rate, unreadable],
+        cases: [workFirst, limited, after, personal, empty, truncated, expired, crossed, unknownSource, unknownList, scoped, rate, unreadable],
         probe: { answer: answerOf(probe) }
       },
       "affinity.companies": {
@@ -190,6 +203,14 @@ async function record() {
         probe: { answer: answerOf(probe) }
       }
     },
+    refusals: [
+      {
+        method: "events_list",
+        account: "work",
+        code: scopeRefusal.details?.["code"],
+        shortfall: scopeRefusal.details?.["shortfall"]
+      }
+    ],
     actions: redactValue(await actionRecordings(first.handlers)),
     rpc: {
       inputs: Object.fromEntries(manifest.actions.map((action) => [action.preview, redactValue(vendorInputOf(action))]))
@@ -247,8 +268,49 @@ function handlerFor(handlers: TestHandlers, name: string): MethodHandler {
   return handler
 }
 
-/** The vendor input one action needs, invented from its own schema. */
+/** Valid synthetic CRM inputs for each action, so its preview and commit exercise real state. */
+const VALID_INPUTS: Readonly<Record<string, Record<string, unknown>>> = {
+  "affinity.create-company": { name: "Northwind Labs", domain: "northwind-labs.example.test" },
+  "affinity.send-feedback": { subject: "Example feedback", body: "Please add CSV export." },
+  "affinity.create-field": { name: "Stage note", value_type: "text", entity_type: 1 },
+  "affinity.create-list-field-dropdown-option": { list_id: 3001, field_id: "field-1", option_type: "dropdown", text: "Archived" },
+  "affinity.create-interaction": { interaction_type: "email", date: "2026-11-10T09:00:00Z", person_ids: [501], content: "Intro email" },
+  "affinity.create-list": { name: "Secondaries", entity_type: 1, is_public: false },
+  "affinity.create-list-entry": { list_id: 3002, entity_id: 2001 },
+  "affinity.create-note": { note_type: "plain", content: "Follow up after the call", company_ids: [2001] },
+  "affinity.create-opportunity": { name: "Northwind bridge", list_id: 3001, company_ids: [2001] },
+  "affinity.create-person": { first_name: "Ana", last_name: "Silva", emails: ["ana@example.test"] },
+  "affinity.create-reminder": { owner_id: 77, reminder_type: "one-time", entity_id: 2001, entity_type: 1, content: "Follow up" },
+  "affinity.update-company": { company_id: 2001, name: "Northwind Robotics" },
+  "affinity.delete-company": { company_ids: [2004] },
+  "affinity.merge-companies": { primary_company_id: 2001, duplicate_company_id: 2002 },
+  "affinity.update-list-field-dropdown-option": { list_id: 3001, field_id: "field-1", dropdown_option_id: 1, text: "New" },
+  "affinity.delete-list-field-dropdown-option": { list_id: 3001, field_id: "field-1", dropdown_option_id: 3 },
+  "affinity.delete-list-entries": { list_id: 3001, list_entry_ids: [4002] },
+  "affinity.upsert-entity-field-values": { entity_type: 1, entity_id: 2001, upserts: [{ field_id: "field-12", value: "Pilot" }] },
+  "affinity.upsert-list-entry-field-values": { list_id: 3001, list_entry_id: 4001, upserts: [{ field_id: "field-2", value: 3000000 }] },
+  "affinity.update-note": { note_id: 5001, content: "Updated note" },
+  "affinity.delete-note": { note_ids: [5001] },
+  "affinity.update-opportunity": { opportunity_id: 6001, name: "Northwind Series A" },
+  "affinity.delete-opportunity": { opportunity_ids: [6002] },
+  "affinity.update-person": { person_id: 501, first_name: "Kofi" },
+  "affinity.delete-person": { person_ids: [502] },
+  "affinity.merge-persons": { primary_person_id: 501, duplicate_person_id: 502 },
+  "affinity.update-reminder": { reminder_id: 7001, content: "Follow up later" },
+  "affinity.delete-reminder": { reminder_id: 7001 },
+  "affinity.issue-entity-files-upload-token": { entity_id: 2001, entity_type: 1, filename: "note.txt", filesize: 12, content_type: "text/plain" },
+  "affinity.issue-entity-files-download-token": { file_id: 8001 },
+  "affinity.update-field": { field_id: "field-12", name: "Profile" },
+  "affinity.apply-suggested-field-updates": { suggested_field_update_id: "11111111-1111-4111-8111-111111111111" },
+  "affinity.dismiss-suggested-field-updates": { suggested_field_update_id: "11111111-1111-4111-8111-111111111111" },
+  "affinity.suggest-field-updates": { note_id: 5001, meeting_id: 1001 },
+  "affinity.delete-field": { field_id: "field-16", confirm: true }
+}
+
+/** The vendor input one action needs, valid for the synthetic CRM. */
 function vendorInputOf(action: (typeof manifest.actions)[number]): Record<string, unknown> {
+  const fixed = VALID_INPUTS[action.id]
+  if (fixed !== undefined) return { ...fixed }
   const input = action.input as { properties?: Record<string, unknown>; required?: readonly string[] }
   const required = input.required ?? Object.keys(input.properties ?? {})
   return Object.fromEntries(required.filter((name) => name !== "account").map((name) => [name, sample((input.properties ?? {})[name])]))
@@ -264,8 +326,8 @@ async function actionRecordings(
     const outcome = await call(() => handlerFor(handlers, action.preview).run(vendor, callOf("work")))
     const preview = answerOf(outcome) as Record<string, unknown>
     const commit = await call(() => handlerFor(handlers, action.commit).run({ planId: "plan_fixture_1" }, { ...callOf("work"), plan: preview }))
-    // The fixture records the preview fields a person sees, not the private method or the planId the register mints.
-    const { method: _method, ...shown } = preview
+    // The fixture records the preview fields a person sees, not the private method, binding or planId the register mints.
+    const { method: _method, binding: _binding, ...shown } = preview
     recorded.push({ id: action.id, preview: { answer: shown }, commit: { answer: answerOf(commit) } })
   }
   return recorded

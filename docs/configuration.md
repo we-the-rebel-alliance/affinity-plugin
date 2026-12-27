@@ -8,19 +8,19 @@ is the same schema the plugin validates.
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all runs every method, ask-changes asks before a change, read-only runs reads only. |
 | `accounts` | object | none | One profile per account alias, such as work or personal. Each alias signs in to its own Affinity MCP server, affinity or affinity-<alias>. |
-| `allowUntestedHost` | boolean | `false` | Start on an OpenCode release outside the tested range instead of refusing with HOST_UNTESTED. |
+| `allowUntestedHost` | boolean | `false` | Reserved. The beta supports OpenCode 2.6.7; any other release starts and reports untested status. |
 <!-- /generated:configuration -->
 
 ## One account
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.8" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in with `/connect`. Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.8", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -28,7 +28,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.8",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
       "options": {
         "accounts": {
           "work": {},
@@ -48,7 +48,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.8",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -64,18 +64,20 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.8",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]
 }
 ```
 
-A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer. `send_feedback`
-is narrowed to `effect: "ask"` in the manifest, so it asks at `all` as well and cannot run silently.
+A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer. Every raw write
+and every action commit is narrowed to `effect: "ask"` in the manifest, so changes ask at `all` as well and cannot run
+silently. The vendor's own tool asks every time; the action shows more before you decide, and `read-only` still refuses
+both.
 
 ## An untested OpenCode release
 
-`allowUntestedHost` exists for testing a release outside `>=2.5.1 <2.7.0`: when it is set, the plugin starts instead of
-refusing with `HOST_UNTESTED`. Leave it at its default `false` unless you are testing that release; the plugin's rules
-may not hold there. It is not a supported configuration and no example here sets it.
+The beta supports exact OpenCode `2.6.7`. `allowUntestedHost` is reserved and defaults to `false`. Any other OpenCode
+release starts and reports untested status; setup refuses only when a required API is missing. `tested` in the manifest
+is empty.

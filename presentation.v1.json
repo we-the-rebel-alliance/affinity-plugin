@@ -25,7 +25,7 @@
   ],
   "connection": {
     "accountLabel": "Affinity account",
-    "instructions": "Sign in with the Affinity account that holds the meetings and companies you want to use. Check your firm's access rules before approving changes.",
+    "instructions": "Sign in with the Affinity account whose meetings and companies you want to use, then review the requested mcp scopes before approving. Check your firm's access rules before making changes.",
     "setup": {
       "kind": "provider_registration",
       "audience": "admin"

@@ -1,0 +1,33 @@
+{
+  "label": "neutral",
+  "input": {
+    "stage": "review",
+    "account": "work",
+    "scopes": ["mcp", "mcp.read", "offline_access", "mcp.admin"]
+  },
+  "expect": {
+    "stage": "review",
+    "provider": "Affinity",
+    "title": "Connect Affinity",
+    "accountLabel": "Affinity account",
+    "account": "work",
+    "access": [
+      {
+        "scope": "mcp",
+        "description": "Make changes to CRM records that your Affinity account can edit."
+      },
+      {
+        "scope": "mcp.read",
+        "description": "Read CRM data available to your account, including meetings and companies."
+      },
+      {
+        "scope": "offline_access",
+        "description": "Keep the connection active by renewing access after you leave."
+      },
+      {
+        "scope": "mcp.admin",
+        "description": "mcp.admin"
+      }
+    ]
+  }
+}

@@ -1,15 +1,54 @@
 # Changelog
 
-## Unreleased
+## 0.0.0-beta (2026-12-27)
 
-- **`plugin-contract` `v0.0.0-beta`:** the pin moves from `v0.10.0` to `v0.0.0-beta`, commit
-  `06404083bb6a9f201e05c95410afefcbee0ca570`, over `git+https://`. The lock records the same commit and the package
-  version `0.0.0-beta`. The plugin's own version does not change.
-- **Prerelease pins:** the repository check reads a pin whose tag carries a prerelease suffix, so a contract tag such
-  as `v0.0.0-beta` passes the assertion that every page carries the same tag and commit.
-- **Docs and notices:** the README, `docs/reference/contract.md`, `CONTRIBUTING.md`, `docs/development/testing.md` and
-  `NOTICE` name the new tag, commit and package version.
-- **The bundle:** `dist/index.js` carries the new contract and is rebuilt in this change.
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+- **OpenCode 2.6.7 beta baseline:** updates the supported beta host from OpenCode `2.6.6` to `2.6.7`, leaves `tested`
+  empty pending stock binary evidence, and moves the `@opencode/*` pins and lockfile to `2.6.7` with `@opencode/pty`
+  staying at `0.6.1`.
+- **Manifest v2:** `capabilities.version` is `2`, the exact supported host is OpenCode `2.6.6` with `tested` left empty
+  pending stock binary evidence, and the plugin version is `0.0.0-beta`. Presentation stays at `schemaVersion: 1`.
+- **Sources:** both sources are explicitly classified and personal: `affinity.meetings` is `meeting` and
+  `affinity.companies` is `work`. Both are pull-only with no scope descriptor. The companies snapshot reads provider
+  pages up to ten calls and the 65,536-byte budget, returns the `table` output with `truncated` and a notice when
+  incomplete, and refuses `since`, `cursor`, `limit` and `scope`.
+- **35 actions:** every action has a title, a one-sentence description, `reversible: false` (no separate tested undo
+  action exists), combined `effects`, and titled and described rendered
+  inputs. Shared CRM creates and updates are `notify`; `send_feedback` and `create_list` are `notify` and
+  `irreversible`; the 10 deletes and merges and the file download token are `irreversible`. None is `local`. All 35 raw
+  write tools and all 35 action commits carry `effect: "ask"`. The vendor's own tool asks every time; the action shows
+  more before you decide, and a commit asks once (`read-only` still refuses both).
+- **Confirmation and recovery:** previews write nothing but read the verified sign-in, bind the exact account, tenant,
+  CRM user and credential revision privately into the plan, and disclose every target, recipient and field in at
+  most 20 lines of 500 characters; a value too long for its line shows its first part and its length, and `output` keeps the whole value. Commits
+  re-read the current sign-in and credential revision, refuse a changed binding with `PLAN_INVALID` before dispatch,
+  check the sign-in's `mcp` scope, then run once under a plan or grant; repeated commits replay the first result without
+  calling the provider again. Declined changes answer `PERMISSION_DENIED` with the contract's final next step. Missing or
+  unreported scopes carry the account and a sign-in shortfall before dispatch. A failure after dispatch reports an
+  uncertain outcome with no automatic retry guidance.
+- **Quota metering:** both sources declare `metered` with no price units. The firm's shared monthly API quota is a call
+  allowance, not a USD price; the per-call unit price is unknown, never free or zero. This repository cites no vendor URL
+  or retrieval date for the numeric provider quota or burst limits, so those limits are unverified here. Every plugin
+  answer that calls Affinity reports the exact Affinity MCP calls it dispatched in `cost`, identity checks included, as
+  call units with no USD amount. Previews and commits disclose the quota and the unknown USD price; actions carry no
+  `spend` effect because quota consumption alone is not a monetary charge. No dollar bound is inferred from call counts.
+- **Fresh identity:** no alias identity is cached across reads. Every meetings listing and companies snapshot verifies
+  the current sign-in and `mcp.read` scope before dispatch, so a reauthentication, account switch, address change or
+  scope change is never masked by a stale owner, email or scope entry.
+- **Accounts and probe:** the plugin's own methods take `account`; pass-through MCP tools have `accounts: "none"` and
+  are selected by their server namespace (`affinity` or `affinity-<alias>`). `probe` preserves the exact provider tenant
+  and subject in `affinity:tenant:<tenant>:user:<subject>` and `owner.orgs`, and includes `scopes` only when
+  `get_current_user` returns a valid grant scope list.
+- **Connection screens:** the production sidecar stays neutral and describes the requested scopes. Host-owned sign-in,
+  grant scopes reported by `probe`, wrong-account refusal and neutral and alternate-brand screen fixtures are tested.
+- **Synthetic CRM tests:** the fake Affinity MCP transport keeps mutable per-alias CRM state, so tests prove company and
+  list discovery, field forms, alias isolation, page byte and item bounds, snapshot pagination and truncation, fresh
+  auth without identity reuse, plan binding and reauthentication refusal, complete bounded disclosure refusal, nested
+  raw-write guard concurrency, write and read scope preflight, one confirmed list change and a declined feedback request
+  with no provider effect.
+- **Skills and docs:** both skills and the generated and hand-written documentation describe the v2 fields, effects,
+  scopes, server namespaces, bounds, per-call confirmation on raw writes and no-retry-on-uncertain behaviour. CI targets OpenCode `2.6.6`.
+- **Contract:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta, at commit `06404083bb6a9f201e05c95410afefcbee0ca570`.
 
 ## 0.0.8 (2026-12-20)
 
@@ -178,5 +217,5 @@ The 0.0.0 release on plugin-contract: Affinity for OpenCode, built on [plugin-co
 - All 103 of Affinity's MCP tools classified in the manifest: 68 read, 22 write, 1 send, 1 share, 10 delete and
   1 export, so OpenCode's access levels cover reads and changes before they run.
 - No actions and no plan/commit pair: every change is Affinity's own tool. Metered cost: each call shares the firm's
-  monthly API quota, recorded as one call per unit at usd 0.
+  monthly API quota, recorded as call units with no USD unit price.
 - The release `NOTICE` carries the licence text of every package bundled into `dist/`: plugin-contract, yaml and zod.

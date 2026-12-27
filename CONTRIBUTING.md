@@ -23,10 +23,10 @@ npm run check
 | `npm run lint` | `@biomejs/biome` finds no lint error |
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild, and the committed file must match (`git diff --exit-code dist/`) |
-| `npm test` | every suite: the unit tests (manifest, provider, events, probe, status, accounts, skills, refusals), the conformance fixture and the host tests |
-| `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.6.4 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
+| `npm test` | every suite: the unit tests (v2 manifest, provider, events and page bounds, probe, status, accounts, confirmation policy, synthetic CRM discovery and state, connection screens, skills, refusals), the conformance fixture and the host tests |
+| `npm run conformance` | `plugin-kit check`: conformance T0 and T1 on the real 2.6.7 host, the recorded fixture, accounts, status, docs drift, the forbidden scan and no bundled kit |
 | `npx plugin-kit docs --check` | the generated README and docs sections match the manifest |
-| `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
+| `npm run test:pack` | the tarball holds `package.json` with the v2 manifest, `dist/index.js`, both skills, the assets, `README.md`, `LICENSE`, `NOTICE` and `presentation.v1.json`, and its entry loads |
 
 CI calls the organisation's reusable plugin workflow, which runs the same gate and builds this site with
 `mkdocs build --strict`; the pack, docs, brand and repository checks are their own jobs, and the `ci` job requires all
@@ -36,9 +36,8 @@ file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta`, and
-`package-lock.json` resolves it to `06404083bb6a9f201e05c95410afefcbee0ca570`. Move the pin to the contract's next
-release tag; never follow a branch, and never copy a contract module into this repository.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+Never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.
 
@@ -51,13 +50,16 @@ pull request says what changed and why, the contract section it implements, the 
 A new method, source or option starts in `package.json` `capabilities`, then its handler in `src/handlers/`, then its
 tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability has tests, including its negative
 cases. Affinity's read tools are pass-through rows in `methods`; every write-capable tool also declares an action,
-whose preview and commit handlers live in `src/handlers/actions.ts`.
+whose preview and commit handlers live in `src/handlers/actions.ts`. Raw write tools and action commits carry
+`effect: "ask"`: the vendor's own tool asks every time, the action shows more before you decide, and a commit asks once
+(`read-only` still refuses both).
 
 ## Fixtures
 
 `fixtures/conformance.json` is the plugin's evidence to the conformance kit, recorded for the two synthetic aliases
-`work` and `personal`. `test/conformance/fixture.test.ts` drives the real handlers over the fake Affinity MCP transport
-in `test/conformance/fake.ts`, rebuilds the fixture and fails on any drift. Regenerate it with:
+`work` and `personal`. `test/conformance/fixture.test.ts` drives the real handlers over the mutable synthetic Affinity
+MCP CRM in `test/conformance/fake.ts`, rebuilds the fixture and fails on any drift. `fixtures/presentation/` holds the
+neutral and alternate-brand connection screen fixtures. Regenerate the conformance fixture with:
 
 ```sh
 UPDATE_FIXTURES=1 npx vitest run test/conformance
@@ -69,8 +71,8 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## Releases
 
-Releases are tags, not npm packages. A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`: the
-version in `package.json` and `package-lock.json`, the `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest
-changed. The owner pushes the tag after `master`'s CI passed; the release workflow checks that the tag is on `master` and
-names the package's version, then creates the GitHub release with the packed tarball, the conformance report and
-`SHA256SUMS`.
+Releases are tags, not npm packages. `v0.0.0-beta` is a beta release for OpenCode 2.6.7. A release is prepared in one
+pull request, `chore(release): prepare vX.Y.Z`: the version in `package.json` and `package-lock.json`, the
+`CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest changed. An annotated tag `v<version>` on a green
+commit of `master` starts `release.yml`, which checks that the tag is on `master` and names the package's version, then
+creates the GitHub release with the packed tarball, the conformance report and `SHA256SUMS`.

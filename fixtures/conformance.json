@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport: two mcp accounts, work and personal, the meetings source's pages and the companies snapshot. No live call is made. Every organisation, person, address, meeting and company is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
+  "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies snapshot and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
   "plugin": "@we-the-rebel-alliance/affinity-plugin",
   "namespace": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback asks first and is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
   "accounts": {
@@ -40,8 +40,14 @@
             "source": "affinity",
             "account": "work",
             "owner": {
-              "id": "affinity:user:77",
-              "label": "Pilot Owner (Example Ventures)"
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
             },
             "events": [
               {
@@ -65,7 +71,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:153e83c90e75699399d330a2f88b5b3db567e1e9d9844d3f1178ba20a728df3a"
+                "ids": {
+                  "meeting_id": 1000
+                },
+                "hash": "sha256:631f6fd98678ff5fbc9de93bdd05f27d99f10e0b69e658ff21d8e10204c642a5"
               },
               {
                 "source": "affinity",
@@ -88,7 +97,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:d59d15c7b0c082861d0030b9f92a653e212bfdcc1311fc46aab94bb39de940c0"
+                "ids": {
+                  "meeting_id": 1001
+                },
+                "hash": "sha256:fee17ea4280a7702eb1522c8ce80028d03581c6371d712a180d6bbf9b21424fe"
               },
               {
                 "source": "affinity",
@@ -107,7 +119,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:4a7fb52cd308d2a5c2673587378153835d0f2d72294f22a4559737945e4462e2"
+                "ids": {
+                  "meeting_id": 1002
+                },
+                "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ",
@@ -144,8 +159,14 @@
             "source": "affinity",
             "account": "work",
             "owner": {
-              "id": "affinity:user:77",
-              "label": "Pilot Owner (Example Ventures)"
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
             },
             "events": [
               {
@@ -169,7 +190,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:153e83c90e75699399d330a2f88b5b3db567e1e9d9844d3f1178ba20a728df3a"
+                "ids": {
+                  "meeting_id": 1000
+                },
+                "hash": "sha256:631f6fd98678ff5fbc9de93bdd05f27d99f10e0b69e658ff21d8e10204c642a5"
               },
               {
                 "source": "affinity",
@@ -192,7 +216,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:d59d15c7b0c082861d0030b9f92a653e212bfdcc1311fc46aab94bb39de940c0"
+                "ids": {
+                  "meeting_id": 1001
+                },
+                "hash": "sha256:fee17ea4280a7702eb1522c8ce80028d03581c6371d712a180d6bbf9b21424fe"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ0NzQwMDAwMDAsImkiOiIxMDAxIiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ",
@@ -209,7 +236,7 @@
               "units": [
                 {
                   "per": "call",
-                  "count": 2
+                  "count": 3
                 }
               ]
             },
@@ -228,8 +255,14 @@
             "source": "affinity",
             "account": "work",
             "owner": {
-              "id": "affinity:user:77",
-              "label": "Pilot Owner (Example Ventures)"
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
             },
             "events": [
               {
@@ -249,7 +282,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:4a7fb52cd308d2a5c2673587378153835d0f2d72294f22a4559737945e4462e2"
+                "ids": {
+                  "meeting_id": 1002
+                },
+                "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTQ0NzQwMDAwMDAsIjEwMDEiXSwicCI6WzE3OTQ0NzQwMDAwMDAsIjEwMDEiXSwieCI6MTEwNTkyMDAwMDAsInkiOjQ4Mzg0MDAwMDB9",
@@ -259,7 +295,7 @@
               "units": [
                 {
                   "per": "call",
-                  "count": 1
+                  "count": 2
                 }
               ]
             },
@@ -278,8 +314,14 @@
             "source": "affinity",
             "account": "personal",
             "owner": {
-              "id": "affinity:user:88",
-              "label": "Pilot Owner (Owner Family Office)"
+              "id": "affinity:tenant:9001:user:88",
+              "label": "Pilot Owner (Owner Family Office)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:9001",
+                  "label": "Owner Family Office"
+                }
+              ]
             },
             "events": [
               {
@@ -303,7 +345,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:cc7f292de9d918c592054d05eea5d0bfee2f9fad57f19a20ebd7c87b97db5261"
+                "ids": {
+                  "meeting_id": 2000
+                },
+                "hash": "sha256:af75c89676a35af120aa1ce3d7465902b64ab3574ba479b31449a8f19fe88307"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiYTZlNzI2NWFmM2ExNzBkOSIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ",
@@ -333,8 +378,14 @@
             "source": "affinity",
             "account": "work",
             "owner": {
-              "id": "affinity:user:77",
-              "label": "Pilot Owner (Example Ventures)"
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
             },
             "events": [],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTQ1MjgwMDAwMDAsIiJdLCJwIjpbMTc5NDUyODAwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoxMjA5NjAwMDAwfQ",
@@ -344,7 +395,7 @@
               "units": [
                 {
                   "per": "call",
-                  "count": 1
+                  "count": 2
                 }
               ]
             },
@@ -363,8 +414,14 @@
             "source": "affinity",
             "account": "work",
             "owner": {
-              "id": "affinity:user:77",
-              "label": "Pilot Owner (Example Ventures)"
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
             },
             "events": [
               {
@@ -388,7 +445,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:153e83c90e75699399d330a2f88b5b3db567e1e9d9844d3f1178ba20a728df3a"
+                "ids": {
+                  "meeting_id": 1000
+                },
+                "hash": "sha256:631f6fd98678ff5fbc9de93bdd05f27d99f10e0b69e658ff21d8e10204c642a5"
               },
               {
                 "source": "affinity",
@@ -411,7 +471,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:d59d15c7b0c082861d0030b9f92a653e212bfdcc1311fc46aab94bb39de940c0"
+                "ids": {
+                  "meeting_id": 1001
+                },
+                "hash": "sha256:fee17ea4280a7702eb1522c8ce80028d03581c6371d712a180d6bbf9b21424fe"
               },
               {
                 "source": "affinity",
@@ -430,7 +493,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:4a7fb52cd308d2a5c2673587378153835d0f2d72294f22a4559737945e4462e2"
+                "ids": {
+                  "meeting_id": 1002
+                },
+                "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3ODY3OTUyMDAwMDAsIiJdLCJwIjpbMTc4Njc5NTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5Ijo5Njc2ODAwMDAwfQ",
@@ -451,7 +517,7 @@
               "units": [
                 {
                   "per": "call",
-                  "count": 4
+                  "count": 5
                 }
               ]
             },
@@ -471,8 +537,14 @@
             "source": "affinity",
             "account": "work",
             "owner": {
-              "id": "affinity:user:77",
-              "label": "Pilot Owner (Example Ventures)"
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
             },
             "events": [
               {
@@ -496,7 +568,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:153e83c90e75699399d330a2f88b5b3db567e1e9d9844d3f1178ba20a728df3a"
+                "ids": {
+                  "meeting_id": 1000
+                },
+                "hash": "sha256:631f6fd98678ff5fbc9de93bdd05f27d99f10e0b69e658ff21d8e10204c642a5"
               },
               {
                 "source": "affinity",
@@ -519,7 +594,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:d59d15c7b0c082861d0030b9f92a653e212bfdcc1311fc46aab94bb39de940c0"
+                "ids": {
+                  "meeting_id": 1001
+                },
+                "hash": "sha256:fee17ea4280a7702eb1522c8ce80028d03581c6371d712a180d6bbf9b21424fe"
               },
               {
                 "source": "affinity",
@@ -538,7 +616,10 @@
                 "text": "",
                 "url": null,
                 "labels": [],
-                "hash": "sha256:4a7fb52cd308d2a5c2673587378153835d0f2d72294f22a4559737945e4462e2"
+                "ids": {
+                  "meeting_id": 1002
+                },
+                "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3ODY3OTUyMDAwMDAsIiJdLCJwIjpbMTc4Njc5NTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5Ijo5Njc2ODAwMDAwfQ",
@@ -559,7 +640,7 @@
               "units": [
                 {
                   "per": "call",
-                  "count": 4
+                  "count": 5
                 }
               ]
             },
@@ -603,6 +684,22 @@
           "refuses": "SOURCE_UNKNOWN: A list read names \"companies\", not \"notes\". Next step: Pass \"list\" as \"companies\", or leave it out for the events feed."
         },
         {
+          "label": "a scope on a source that declares none is refused before any call",
+          "input": {
+            "source": "affinity",
+            "account": "work",
+            "scope": {
+              "labels": [
+                "pipeline"
+              ]
+            }
+          },
+          "expect": {
+            "refuses": "INPUT_INVALID"
+          },
+          "refuses": "INPUT_INVALID: The events_list input is invalid: \"scope\" is not an input of events_list. Next step: Pass only source, since, cursor and limit."
+        },
+        {
           "label": "Affinity's rate limit is RATE_LIMITED, with its request id",
           "input": {
             "source": "affinity",
@@ -632,14 +729,28 @@
           "source": "affinity",
           "account": "work",
           "owner": {
-            "id": "affinity:user:77",
-            "label": "Pilot Owner (Example Ventures)"
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
           },
           "scopes": [
             "mcp",
             "mcp.read",
             "offline_access"
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       }
@@ -650,26 +761,40 @@
           "source": "affinity",
           "account": "work",
           "data": {
-            "items": [
+            "columns": [
+              {
+                "key": "id",
+                "label": "Company ID"
+              },
+              {
+                "key": "company",
+                "label": "Company"
+              },
+              {
+                "key": "domain",
+                "label": "Domain"
+              }
+            ],
+            "rows": [
               {
                 "id": "2001",
-                "text": "Northwind Robotics",
-                "note": "northwind.example.test"
+                "company": "Northwind Robotics",
+                "domain": "northwind.example.test"
               },
               {
                 "id": "2002",
-                "text": "Harbour Capital",
-                "note": "harbour.example.test"
+                "company": "Harbour Capital",
+                "domain": "harbour.example.test"
               }
             ],
-            "editable": false
+            "truncated": false
           },
           "asOf": "2026-11-13T12:00:00.000Z",
           "cost": {
             "units": [
               {
                 "per": "call",
-                "count": 1
+                "count": 2
               }
             ]
           },
@@ -681,19 +806,44 @@
           "source": "affinity",
           "account": "work",
           "owner": {
-            "id": "affinity:user:77",
-            "label": "Pilot Owner (Example Ventures)"
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
           },
           "scopes": [
             "mcp",
             "mcp.read",
             "offline_access"
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       }
     }
   },
+  "refusals": [
+    {
+      "method": "events_list",
+      "account": "work",
+      "code": "SCOPE_MISSING",
+      "shortfall": {
+        "what": "Affinity: allow the mcp scope for the work account",
+        "fix": "sign_in"
+      }
+    }
+  ],
   "actions": [
     {
       "id": "affinity.create-company",
@@ -701,12 +851,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "name": "<redacted:personal>"
+            "name": "<redacted:personal>",
+            "domain": "northwind-labs.example.test"
           },
           "changes": [
-            "Run Affinity's create company in the work account's shared CRM. A later write can change it back.",
-            "name: example"
+            "Run Affinity's create company in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "name: \"Northwind Labs\"",
+            "domain: \"northwind-labs.example.test\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -715,14 +876,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_company",
-              "name": "<redacted:personal>"
+              "data": {
+                "id": 8000,
+                "name": "<redacted:personal>",
+                "domain": "northwind-labs.example.test"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_company\",\"name\":\"example\"}"
+                "text": "{\"data\":{\"id\":8000,\"name\":\"Northwind Labs\",\"domain\":\"northwind-labs.example.test\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -736,14 +907,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "subject": "example",
-            "body": "example"
+            "subject": "Example feedback",
+            "body": "Please add CSV export."
           },
           "changes": [
-            "Run Affinity's send feedback in the work account's shared CRM. Other people or Affinity itself will see it.",
-            "subject: example",
-            "body: example"
+            "Run Affinity's send feedback in the work account's shared CRM. Other people or Affinity itself will see it. This cannot be undone.",
+            "subject: \"Example feedback\"",
+            "body: \"Please add CSV export.\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -752,13 +932,22 @@
           "account": "work",
           "output": {
             "output": {
+              "id": 8001,
               "sent": true,
-              "subject": "example"
+              "subject": "Example feedback"
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"sent\":true,\"subject\":\"example\"}"
+                "text": "{\"id\":8001,\"sent\":true,\"subject\":\"Example feedback\"}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -773,15 +962,24 @@
           "output": {
             "account": "work",
             "name": "<redacted:personal>",
-            "value_type": "example",
-            "entity_type": "example"
+            "value_type": "text",
+            "entity_type": 1
           },
           "changes": [
-            "Run Affinity's create field in the work account's shared CRM. A later write can change it back.",
-            "name: example",
-            "value_type: example",
-            "entity_type: example"
+            "Run Affinity's create field in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "name: \"Stage note\"",
+            "value_type: \"text\"",
+            "entity_type: 1",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -790,16 +988,26 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_field",
-              "name": "<redacted:personal>",
-              "value_type": "example",
-              "entity_type": "example"
+              "data": {
+                "id": "field-8002",
+                "name": "<redacted:personal>",
+                "valueType": "text",
+                "allowsMultiple": false,
+                "isRequired": false
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_field\",\"name\":\"example\",\"value_type\":\"example\",\"entity_type\":\"example\"}"
+                "text": "{\"data\":{\"id\":\"field-8002\",\"name\":\"Stage note\",\"valueType\":\"text\",\"allowsMultiple\":false,\"isRequired\":false}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -813,18 +1021,27 @@
         "answer": {
           "output": {
             "account": "work",
-            "list_id": 1,
-            "field_id": "example",
-            "option_type": "example",
-            "text": "example"
+            "list_id": 3001,
+            "field_id": "field-1",
+            "option_type": "dropdown",
+            "text": "Archived"
           },
           "changes": [
-            "Run Affinity's create list field dropdown option in the work account's shared CRM. A later write can change it back.",
-            "list_id: 1",
-            "field_id: example",
-            "option_type: example",
-            "text: example"
+            "Run Affinity's create list field dropdown option in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "list_id: 3001",
+            "field_id: \"field-1\"",
+            "option_type: \"dropdown\"",
+            "text: \"Archived\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -833,17 +1050,23 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_list_field_dropdown_option",
-              "list_id": 1,
-              "field_id": "example",
-              "option_type": "example",
-              "text": "example"
+              "data": {
+                "id": 8003,
+                "text": "Archived"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"option_type\":\"example\",\"text\":\"example\"}"
+                "text": "{\"data\":{\"id\":8003,\"text\":\"Archived\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -857,20 +1080,29 @@
         "answer": {
           "output": {
             "account": "work",
-            "interaction_type": "example",
-            "date": "example",
+            "interaction_type": "email",
+            "date": "2026-11-10T09:00:00Z",
             "person_ids": [
-              1
+              501
             ],
-            "content": "example"
+            "content": "Intro email"
           },
           "changes": [
-            "Run Affinity's create interaction in the work account's shared CRM. A later write can change it back.",
-            "interaction_type: example",
-            "date: example",
-            "person_ids: [1]",
-            "content: example"
+            "Run Affinity's create interaction in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "interaction_type: \"email\"",
+            "date: \"2026-11-10T09:00:00Z\"",
+            "person_ids: [501]",
+            "content: \"Intro email\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -879,19 +1111,28 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_interaction",
-              "interaction_type": "example",
-              "date": "example",
-              "person_ids": [
-                1
-              ],
-              "content": "example"
+              "data": {
+                "id": 8004,
+                "interaction_type": "email",
+                "date": "2026-11-10T09:00:00Z",
+                "person_ids": [
+                  501
+                ],
+                "content": "Intro email"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_interaction\",\"interaction_type\":\"example\",\"date\":\"example\",\"person_ids\":[1],\"content\":\"example\"}"
+                "text": "{\"data\":{\"id\":8004,\"interaction_type\":\"email\",\"date\":\"2026-11-10T09:00:00Z\",\"person_ids\":[501],\"content\":\"Intro email\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -906,13 +1147,24 @@
           "output": {
             "account": "work",
             "name": "<redacted:personal>",
-            "entity_type": "example"
+            "entity_type": 1,
+            "is_public": false
           },
           "changes": [
-            "Run Affinity's create list in the work account's shared CRM. Other people or Affinity itself will see it.",
-            "name: example",
-            "entity_type: example"
+            "Run Affinity's create list in the work account's shared CRM. Other people or Affinity itself will see it. This cannot be undone.",
+            "name: \"Secondaries\"",
+            "entity_type: 1",
+            "is_public: false",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -921,15 +1173,25 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_list",
-              "name": "<redacted:personal>",
-              "entity_type": "example"
+              "data": {
+                "id": 8005,
+                "name": "<redacted:personal>",
+                "entityType": 1,
+                "isPublic": false
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_list\",\"name\":\"example\",\"entity_type\":\"example\"}"
+                "text": "{\"data\":{\"id\":8005,\"name\":\"Secondaries\",\"entityType\":1,\"isPublic\":false}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -943,14 +1205,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "list_id": 1,
-            "entity_id": 1
+            "list_id": 3002,
+            "entity_id": 2001
           },
           "changes": [
-            "Run Affinity's create list entry in the work account's shared CRM. A later write can change it back.",
-            "list_id: 1",
-            "entity_id: 1"
+            "Run Affinity's create list entry in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "list_id: 3002",
+            "entity_id: 2001",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -959,15 +1230,26 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_list_entry",
-              "list_id": 1,
-              "entity_id": 1
+              "data": {
+                "id": 8006,
+                "listId": 3002,
+                "entityId": 2001,
+                "entityType": 1,
+                "fields": {}
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_list_entry\",\"list_id\":1,\"entity_id\":1}"
+                "text": "{\"data\":{\"id\":8006,\"listId\":3002,\"entityId\":2001,\"entityType\":1,\"fields\":{}}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -981,14 +1263,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "note_type": "example",
-            "content": "example"
+            "note_type": "plain",
+            "content": "Follow up after the call",
+            "company_ids": [
+              2001
+            ]
           },
           "changes": [
-            "Run Affinity's create note in the work account's shared CRM. A later write can change it back.",
-            "note_type: example",
-            "content: example"
+            "Create note (firm default sharing) in work's shared CRM. Other people or Affinity itself will see it.",
+            "Without sharing_type, the organization's default sharing setting applies.",
+            "note_type: \"plain\"",
+            "content: \"Follow up after the call\"",
+            "company_ids: [2001]",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -997,15 +1293,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_note",
-              "note_type": "example",
-              "content": "example"
+              "data": {
+                "id": 8007,
+                "noteType": "plain",
+                "content": "Follow up after the call"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_note\",\"note_type\":\"example\",\"content\":\"example\"}"
+                "text": "{\"data\":{\"id\":8007,\"noteType\":\"plain\",\"content\":\"Follow up after the call\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1020,13 +1325,26 @@
           "output": {
             "account": "work",
             "name": "<redacted:personal>",
-            "list_id": 1
+            "list_id": 3001,
+            "company_ids": [
+              2001
+            ]
           },
           "changes": [
-            "Run Affinity's create opportunity in the work account's shared CRM. A later write can change it back.",
-            "name: example",
-            "list_id: 1"
+            "Run Affinity's create opportunity in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "name: \"Northwind bridge\"",
+            "list_id: 3001",
+            "company_ids: [2001]",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1035,15 +1353,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_opportunity",
-              "name": "<redacted:personal>",
-              "list_id": 1
+              "data": {
+                "id": 8008,
+                "name": "<redacted:personal>",
+                "listId": 3001
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_opportunity\",\"name\":\"example\",\"list_id\":1}"
+                "text": "{\"data\":{\"id\":8008,\"name\":\"Northwind bridge\",\"listId\":3001}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1058,17 +1385,26 @@
           "output": {
             "account": "work",
             "first_name": "<redacted:personal>",
-            "last_name": "example",
+            "last_name": "Silva",
             "emails": [
-              "example"
+              "<redacted:email>"
             ]
           },
           "changes": [
-            "Run Affinity's create person in the work account's shared CRM. A later write can change it back.",
-            "first_name: example",
-            "last_name: example",
-            "emails: [\"example\"]"
+            "Run Affinity's create person in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "first_name: \"Ana\"",
+            "last_name: \"Silva\"",
+            "emails: [\"<redacted:email>\"]",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1077,18 +1413,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_person",
-              "first_name": "<redacted:personal>",
-              "last_name": "example",
-              "emails": [
-                "example"
-              ]
+              "data": {
+                "id": 8009,
+                "firstName": "<redacted:personal>",
+                "lastName": "Silva"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_person\",\"first_name\":\"example\",\"last_name\":\"example\",\"emails\":[\"example\"]}"
+                "text": "{\"data\":{\"id\":8009,\"firstName\":\"Ana\",\"lastName\":\"Silva\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1102,18 +1444,29 @@
         "answer": {
           "output": {
             "account": "work",
-            "owner_id": 1,
-            "reminder_type": "example",
-            "entity_id": 1,
-            "entity_type": "example"
+            "owner_id": 77,
+            "reminder_type": "one-time",
+            "entity_id": 2001,
+            "entity_type": 1,
+            "content": "Follow up"
           },
           "changes": [
-            "Run Affinity's create reminder in the work account's shared CRM. A later write can change it back.",
-            "owner_id: 1",
-            "reminder_type: example",
-            "entity_id: 1",
-            "entity_type: example"
+            "Run Affinity's create reminder in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "owner_id: 77",
+            "reminder_type: \"one-time\"",
+            "entity_id: 2001",
+            "entity_type: 1",
+            "content: \"Follow up\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1122,17 +1475,23 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "create_reminder",
-              "owner_id": 1,
-              "reminder_type": "example",
-              "entity_id": 1,
-              "entity_type": "example"
+              "data": {
+                "id": 8010,
+                "content": "Follow up"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"create_reminder\",\"owner_id\":1,\"reminder_type\":\"example\",\"entity_id\":1,\"entity_type\":\"example\"}"
+                "text": "{\"data\":{\"id\":8010,\"content\":\"Follow up\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1146,12 +1505,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "company_id": 1
+            "company_id": 2001,
+            "name": "<redacted:personal>"
           },
           "changes": [
-            "Run Affinity's update company in the work account's shared CRM. A later write can change it back.",
-            "company_id: 1"
+            "Run Affinity's update company in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "company_id: 2001",
+            "name: \"Northwind Robotics\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1160,14 +1530,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_company",
-              "company_id": 1
+              "data": {
+                "id": 2001,
+                "name": "<redacted:personal>",
+                "domain": "northwind.example.test"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_company\",\"company_id\":1}"
+                "text": "{\"data\":{\"id\":2001,\"name\":\"Northwind Robotics\",\"domain\":\"northwind.example.test\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1181,14 +1561,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "company_ids": "example",
+            "company_ids": [
+              2004
+            ],
             "confirm": true
           },
           "changes": [
-            "Run Affinity's delete company in the work account's shared CRM. This cannot be undone.",
-            "company_ids: example",
-            "confirm: true"
+            "Delete company 2004 in work for the whole firm. This cannot be undone.",
+            "Also deletes list entries on all lists, field values and tagged reminders. Notes, files, people and opportunities are kept.",
+            "Affinity preview: targets: 2004 (2004); total: 1; list entries deleted: 0",
+            "Affinity warning: Deletes 1 companies permanently.",
+            "company_ids: [2004]",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1197,14 +1591,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_company",
-              "deleted": true
+              "deleted": true,
+              "deleted_ids": [
+                2004
+              ],
+              "deleted_count": 1
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_company\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"deleted_ids\":[2004],\"deleted_count\":1}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1218,16 +1622,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "primary_company_id": 1,
-            "duplicate_company_id": 1,
+            "primary_company_id": 2001,
+            "duplicate_company_id": 2002,
             "confirm": true
           },
           "changes": [
-            "Run Affinity's merge companies in the work account's shared CRM. This cannot be undone.",
-            "primary_company_id: 1",
-            "duplicate_company_id: 1",
-            "confirm: true"
+            "Merge duplicate company 2002 into primary 2001 in work. This cannot be undone.",
+            "Moves the duplicate company's data onto the primary and deletes or hides the duplicate (or replaces both when a global company is involved).",
+            "Affinity preview: targets: primary: Northwind Robotics (2001), duplicate: Harbour Capital (2002)",
+            "Affinity warning: Merges company 2002 into 2001.",
+            "primary_company_id: 2001",
+            "duplicate_company_id: 2002",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1236,14 +1652,27 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "merge_companies",
-              "deleted": true
+              "data": {
+                "id": 2001,
+                "name": "<redacted:personal>",
+                "domain": "northwind.example.test",
+                "merged": [
+                  2002
+                ]
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"merge_companies\",\"deleted\":true}"
+                "text": "{\"data\":{\"id\":2001,\"name\":\"Northwind Robotics\",\"domain\":\"northwind.example.test\",\"merged\":[2002]}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1257,16 +1686,27 @@
         "answer": {
           "output": {
             "account": "work",
-            "list_id": 1,
-            "field_id": "example",
-            "dropdown_option_id": 1
+            "list_id": 3001,
+            "field_id": "field-1",
+            "dropdown_option_id": 1,
+            "text": "New"
           },
           "changes": [
-            "Run Affinity's update list field dropdown option in the work account's shared CRM. A later write can change it back.",
-            "list_id: 1",
-            "field_id: example",
-            "dropdown_option_id: 1"
+            "Run Affinity's update list field dropdown option in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "list_id: 3001",
+            "field_id: \"field-1\"",
+            "dropdown_option_id: 1",
+            "text: \"New\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1275,16 +1715,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_list_field_dropdown_option",
-              "list_id": 1,
-              "field_id": "example",
-              "dropdown_option_id": 1
+              "data": {
+                "id": 1,
+                "text": "New",
+                "rank": 1
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_list_field_dropdown_option\",\"list_id\":1,\"field_id\":\"example\",\"dropdown_option_id\":1}"
+                "text": "{\"data\":{\"id\":1,\"text\":\"New\",\"rank\":1}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1298,16 +1746,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "list_id": 1,
-            "field_id": "example",
-            "dropdown_option_id": 1
+            "list_id": 3001,
+            "field_id": "field-1",
+            "dropdown_option_id": 3,
+            "confirm": true
           },
           "changes": [
-            "Run Affinity's delete list field dropdown option in the work account's shared CRM. This cannot be undone.",
-            "list_id: 1",
-            "field_id: example",
-            "dropdown_option_id: 1"
+            "Delete dropdown option 3 from field-1 on list 3001 in work. This cannot be undone.",
+            "Also removes this option from every list entry that has it selected.",
+            "list_id: 3001",
+            "field_id: \"field-1\"",
+            "dropdown_option_id: 3",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1316,14 +1776,21 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_list_field_dropdown_option",
-              "deleted": true
+              "deleted": true,
+              "dropdown_option_id": 3
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_list_field_dropdown_option\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"dropdown_option_id\":3}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1337,16 +1804,30 @@
         "answer": {
           "output": {
             "account": "work",
-            "list_id": 1,
-            "list_entry_ids": "example",
+            "list_id": 3001,
+            "list_entry_ids": [
+              4002
+            ],
             "confirm": true
           },
           "changes": [
-            "Run Affinity's delete list entries in the work account's shared CRM. This cannot be undone.",
-            "list_id: 1",
-            "list_entry_ids: example",
-            "confirm: true"
+            "Remove list entry 4002 from list 3001 in work. This cannot be undone.",
+            "Removes only the list membership on company or person lists; the underlying entities are kept.",
+            "Affinity preview: list: Pipeline; targets: 4002; total: 1",
+            "Affinity warning: Removes 1 entries from Pipeline.",
+            "list_id: 3001",
+            "list_entry_ids: [4002]",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1355,14 +1836,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_list_entries",
-              "deleted": true
+              "deleted": true,
+              "deleted_ids": [
+                4002
+              ],
+              "deleted_count": 1
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_list_entries\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"deleted_ids\":[4002],\"deleted_count\":1}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1376,16 +1867,30 @@
         "answer": {
           "output": {
             "account": "work",
-            "entity_type": "example",
-            "entity_id": 1,
-            "upserts": "example"
+            "entity_type": 1,
+            "entity_id": 2001,
+            "upserts": [
+              {
+                "field_id": "field-12",
+                "value": "Pilot"
+              }
+            ]
           },
           "changes": [
-            "Run Affinity's upsert entity field values in the work account's shared CRM. A later write can change it back.",
-            "entity_type: example",
-            "entity_id: 1",
-            "upserts: example"
+            "Run Affinity's upsert entity field values in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "entity_type: 1",
+            "entity_id: 2001",
+            "upserts: [{\"field_id\":\"field-12\",\"value\":\"Pilot\"}]",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1394,16 +1899,26 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "upsert_entity_field_values",
-              "entity_type": "example",
-              "entity_id": 1,
-              "upserts": "example"
+              "data": {
+                "entity_type": "1",
+                "entity_id": 2001,
+                "field_values": {
+                  "field-12": "Pilot"
+                }
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"upsert_entity_field_values\",\"entity_type\":\"example\",\"entity_id\":1,\"upserts\":\"example\"}"
+                "text": "{\"data\":{\"entity_type\":\"1\",\"entity_id\":2001,\"field_values\":{\"field-12\":\"Pilot\"}}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1417,16 +1932,30 @@
         "answer": {
           "output": {
             "account": "work",
-            "list_id": 1,
-            "list_entry_id": 1,
-            "upserts": "example"
+            "list_id": 3001,
+            "list_entry_id": 4001,
+            "upserts": [
+              {
+                "field_id": "field-2",
+                "value": 3000000
+              }
+            ]
           },
           "changes": [
-            "Run Affinity's upsert list entry field values in the work account's shared CRM. A later write can change it back.",
-            "list_id: 1",
-            "list_entry_id: 1",
-            "upserts: example"
+            "Run Affinity's upsert list entry field values in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "list_id: 3001",
+            "list_entry_id: 4001",
+            "upserts: [{\"field_id\":\"field-2\",\"value\":3000000}]",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1435,16 +1964,32 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "upsert_list_entry_field_values",
-              "list_id": 1,
-              "list_entry_id": 1,
-              "upserts": "example"
+              "data": {
+                "id": 4001,
+                "listId": 3001,
+                "entityId": 2001,
+                "entityType": 1,
+                "fields": {
+                  "field-1": 2,
+                  "field-2": 3000000,
+                  "field-3": [
+                    1
+                  ]
+                }
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"upsert_list_entry_field_values\",\"list_id\":1,\"list_entry_id\":1,\"upserts\":\"example\"}"
+                "text": "{\"data\":{\"id\":4001,\"listId\":3001,\"entityId\":2001,\"entityType\":1,\"fields\":{\"field-1\":2,\"field-2\":3000000,\"field-3\":[1]}}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1458,12 +2003,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "note_id": 1
+            "note_id": 5001,
+            "content": "Updated note"
           },
           "changes": [
-            "Run Affinity's update note in the work account's shared CRM. A later write can change it back.",
-            "note_id: 1"
+            "Update note 5001 in work's shared CRM. Other people or Affinity itself will see it.",
+            "note_id: 5001",
+            "content: \"Updated note\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1472,14 +2028,30 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_note",
-              "note_id": 1
+              "data": {
+                "id": 5001,
+                "noteType": "plain",
+                "content": "Updated note",
+                "companyIds": [
+                  2001
+                ],
+                "personIds": [
+                  502
+                ]
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_note\",\"note_id\":1}"
+                "text": "{\"data\":{\"id\":5001,\"noteType\":\"plain\",\"content\":\"Updated note\",\"companyIds\":[2001],\"personIds\":[502]}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1493,14 +2065,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "note_ids": "example",
+            "note_ids": [
+              5001
+            ],
             "confirm": true
           },
           "changes": [
-            "Run Affinity's delete note in the work account's shared CRM. This cannot be undone.",
-            "note_ids: example",
-            "confirm: true"
+            "Delete note 5001 in work for the whole firm. This cannot be undone.",
+            "Also deletes attached files and, for a root note, every reply under it. Attached people, companies and opportunities are kept.",
+            "Affinity preview: total: 1",
+            "Affinity warning: Deletes 1 notes permanently.",
+            "note_ids: [5001]",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1509,14 +2095,23 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_note",
-              "deleted": true
+              "deleted": true,
+              "deleted_ids": [
+                5001
+              ]
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_note\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"deleted_ids\":[5001]}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1530,12 +2125,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "opportunity_id": 1
+            "opportunity_id": 6001,
+            "name": "<redacted:personal>"
           },
           "changes": [
-            "Run Affinity's update opportunity in the work account's shared CRM. A later write can change it back.",
-            "opportunity_id: 1"
+            "Run Affinity's update opportunity in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "opportunity_id: 6001",
+            "name: \"Northwind Series A\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1544,14 +2150,27 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_opportunity",
-              "opportunity_id": 1
+              "data": {
+                "id": 6001,
+                "name": "<redacted:personal>",
+                "listId": 3001,
+                "companyIds": [
+                  2001
+                ]
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_opportunity\",\"opportunity_id\":1}"
+                "text": "{\"data\":{\"id\":6001,\"name\":\"Northwind Series A\",\"listId\":3001,\"companyIds\":[2001]}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1565,14 +2184,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "opportunity_ids": "example",
+            "opportunity_ids": [
+              6002
+            ],
             "confirm": true
           },
           "changes": [
-            "Run Affinity's delete opportunity in the work account's shared CRM. This cannot be undone.",
-            "opportunity_ids: example",
-            "confirm: true"
+            "Delete opportunity 6002 in work for the whole firm. This cannot be undone.",
+            "Also removes its list entry. Deleting the opportunity cannot be undone.",
+            "Affinity preview: targets: Harbour Fund II (6002); total: 1",
+            "Affinity warning: Deletes 1 opportunities permanently.",
+            "opportunity_ids: [6002]",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1581,14 +2214,23 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_opportunity",
-              "deleted": true
+              "deleted": true,
+              "deleted_ids": [
+                6002
+              ]
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_opportunity\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"deleted_ids\":[6002]}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1602,12 +2244,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "person_id": 1
+            "person_id": 501,
+            "first_name": "<redacted:personal>"
           },
           "changes": [
-            "Run Affinity's update person in the work account's shared CRM. A later write can change it back.",
-            "person_id: 1"
+            "Run Affinity's update person in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "person_id: 501",
+            "first_name: \"Kofi\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1616,14 +2269,27 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_person",
-              "person_id": 1
+              "data": {
+                "id": 501,
+                "firstName": "<redacted:personal>",
+                "lastName": "Boateng",
+                "emails": [
+                  "<redacted:email>"
+                ]
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_person\",\"person_id\":1}"
+                "text": "{\"data\":{\"id\":501,\"firstName\":\"Kofi\",\"lastName\":\"Boateng\",\"emails\":[\"<redacted:email>\"]}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1637,14 +2303,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "person_ids": "example",
+            "person_ids": [
+              502
+            ],
             "confirm": true
           },
           "changes": [
-            "Run Affinity's delete person in the work account's shared CRM. This cannot be undone.",
-            "person_ids: example",
-            "confirm: true"
+            "Delete person 502 in work for the whole firm. This cannot be undone.",
+            "Also deletes list entries on all lists, field values, tagged reminders, notes they wrote and person field values pointing to them. Other notes, files, emails and meetings are kept.",
+            "Affinity preview: targets: Ana Silva (502); total: 1; list entries deleted: 0",
+            "Affinity warning: Deletes 1 people permanently.",
+            "person_ids: [502]",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1653,14 +2333,23 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_person",
-              "deleted": true
+              "deleted": true,
+              "deleted_ids": [
+                502
+              ]
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_person\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"deleted_ids\":[502]}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1674,16 +2363,28 @@
         "answer": {
           "output": {
             "account": "work",
-            "primary_person_id": 1,
-            "duplicate_person_id": 1,
+            "primary_person_id": 501,
+            "duplicate_person_id": 502,
             "confirm": true
           },
           "changes": [
-            "Run Affinity's merge persons in the work account's shared CRM. This cannot be undone.",
-            "primary_person_id: 1",
-            "duplicate_person_id: 1",
-            "confirm: true"
+            "Merge duplicate person 502 into primary 501 in work. This cannot be undone.",
+            "Moves the duplicate person's data (notes, list entries, relationships) onto the primary and deletes the duplicate.",
+            "Affinity preview: targets: primary: Kofi Boateng (501), duplicate: 502 (502)",
+            "Affinity warning: Merges person 502 into 501.",
+            "primary_person_id: 501",
+            "duplicate_person_id: 502",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1692,14 +2393,25 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "merge_persons",
-              "deleted": true
+              "data": {
+                "id": 501,
+                "merged": [
+                  502
+                ]
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"merge_persons\",\"deleted\":true}"
+                "text": "{\"data\":{\"id\":501,\"merged\":[502]}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1713,12 +2425,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "reminder_id": 1
+            "reminder_id": 7001,
+            "content": "Follow up later"
           },
           "changes": [
-            "Run Affinity's update reminder in the work account's shared CRM. A later write can change it back.",
-            "reminder_id: 1"
+            "Run Affinity's update reminder in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "reminder_id: 7001",
+            "content: \"Follow up later\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1727,14 +2450,26 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_reminder",
-              "reminder_id": 1
+              "data": {
+                "id": 7001,
+                "ownerId": 77,
+                "reminderType": "one-time",
+                "content": "Follow up later",
+                "isCompleted": false
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_reminder\",\"reminder_id\":1}"
+                "text": "{\"data\":{\"id\":7001,\"ownerId\":77,\"reminderType\":\"one-time\",\"content\":\"Follow up later\",\"isCompleted\":false}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1748,12 +2483,21 @@
         "answer": {
           "output": {
             "account": "work",
-            "reminder_id": 1
+            "reminder_id": 7001
           },
           "changes": [
-            "Run Affinity's delete reminder in the work account's shared CRM. This cannot be undone.",
-            "reminder_id: 1"
+            "Delete reminder 7001 in work. This cannot be undone.",
+            "reminder_id: 7001",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1762,14 +2506,21 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_reminder",
-              "deleted": true
+              "deleted": true,
+              "reminder_id": 7001
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_reminder\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"reminder_id\":7001}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1783,20 +2534,29 @@
         "answer": {
           "output": {
             "account": "work",
-            "entity_id": 1,
-            "entity_type": "example",
-            "filename": "example",
-            "filesize": 1,
-            "content_type": "example"
+            "entity_id": 2001,
+            "entity_type": 1,
+            "filename": "note.txt",
+            "filesize": 12,
+            "content_type": "text/plain"
           },
           "changes": [
-            "Run Affinity's issue entity files upload token in the work account's shared CRM. A later write can change it back.",
-            "entity_id: 1",
-            "entity_type: example",
-            "filename: example",
-            "filesize: 1",
-            "content_type: example"
+            "Run Affinity's issue entity files upload token in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "entity_id: 2001",
+            "entity_type: 1",
+            "filename: \"note.txt\"",
+            "filesize: 12",
+            "content_type: \"text/plain\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1805,13 +2565,22 @@
           "account": "work",
           "output": {
             "output": {
-              "url": "https://api.affinity.co/files/example",
-              "token": "<redacted:secret>"
+              "url": "https://api.affinity.co/files/example-upload",
+              "token": "<redacted:secret>",
+              "expiresAt": "2026-12-01T00:00:00Z"
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"url\":\"https://api.affinity.co/files/example\",\"token\":\"upload-example\"}"
+                "text": "<redacted:secret>"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1825,12 +2594,21 @@
         "answer": {
           "output": {
             "account": "work",
-            "file_id": 1
+            "file_id": 8001
           },
           "changes": [
             "Run Affinity's issue entity files download token in the work account's shared CRM. This cannot be undone.",
-            "file_id: 1"
+            "file_id: 8001",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1839,13 +2617,21 @@
           "account": "work",
           "output": {
             "output": {
-              "url": "https://api.affinity.co/files/example",
+              "url": "https://api.affinity.co/files/example-download",
               "expiresAt": "2026-12-01T00:00:00Z"
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"url\":\"https://api.affinity.co/files/example\",\"expiresAt\":\"2026-12-01T00:00:00Z\"}"
+                "text": "{\"url\":\"https://api.affinity.co/files/example-download\",\"expiresAt\":\"2026-12-01T00:00:00Z\"}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1859,12 +2645,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "field_id": "example"
+            "field_id": "field-12",
+            "name": "<redacted:personal>"
           },
           "changes": [
-            "Run Affinity's update field in the work account's shared CRM. A later write can change it back.",
-            "field_id: example"
+            "Run Affinity's update field in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "field_id: \"field-12\"",
+            "name: \"Profile\"",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1873,14 +2670,24 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "update_field",
-              "field_id": "example"
+              "data": {
+                "id": "field-12",
+                "name": "<redacted:personal>",
+                "valueType": "text"
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"update_field\",\"field_id\":\"example\"}"
+                "text": "{\"data\":{\"id\":\"field-12\",\"name\":\"Profile\",\"valueType\":\"text\"}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1898,10 +2705,21 @@
             "confirm": true
           },
           "changes": [
-            "Run Affinity's apply suggested field updates in the work account's shared CRM. A later write can change it back.",
-            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111",
-            "confirm: true"
+            "Run Affinity's apply suggested field updates in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "Affinity preview: total: 0; Preview only; nothing changed.",
+            "Affinity warning: No changes applied yet.",
+            "suggested_field_update_id: \"11111111-1111-4111-8111-111111111111\"",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1910,15 +2728,27 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "apply_suggested_field_updates",
-              "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
-              "confirm": true
+              "data": {
+                "id": 8012,
+                "tool": "apply_suggested_field_updates",
+                "input": {
+                  "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+                  "confirm": true
+                }
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"apply_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}"
+                "text": "{\"data\":{\"id\":8012,\"tool\":\"apply_suggested_field_updates\",\"input\":{\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1936,10 +2766,21 @@
             "confirm": true
           },
           "changes": [
-            "Run Affinity's dismiss suggested field updates in the work account's shared CRM. A later write can change it back.",
-            "suggested_field_update_id: 11111111-1111-4111-8111-111111111111",
-            "confirm: true"
+            "Run Affinity's dismiss suggested field updates in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "Affinity preview: total: 0; Preview only; nothing changed.",
+            "Affinity warning: No changes applied yet.",
+            "suggested_field_update_id: \"11111111-1111-4111-8111-111111111111\"",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1948,15 +2789,27 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "dismiss_suggested_field_updates",
-              "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
-              "confirm": true
+              "data": {
+                "id": 8013,
+                "tool": "dismiss_suggested_field_updates",
+                "input": {
+                  "suggested_field_update_id": "11111111-1111-4111-8111-111111111111",
+                  "confirm": true
+                }
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"dismiss_suggested_field_updates\",\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}"
+                "text": "{\"data\":{\"id\":8013,\"tool\":\"dismiss_suggested_field_updates\",\"input\":{\"suggested_field_update_id\":\"11111111-1111-4111-8111-111111111111\",\"confirm\":true}}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -1970,16 +2823,23 @@
         "answer": {
           "output": {
             "account": "work",
-            "note_id": 1,
-            "meeting_id": 1,
-            "note_url": "example"
+            "note_id": 5001,
+            "meeting_id": 1001
           },
           "changes": [
-            "Run Affinity's suggest field updates in the work account's shared CRM. A later write can change it back.",
-            "note_id: 1",
-            "meeting_id: 1",
-            "note_url: example"
+            "Run Affinity's suggest field updates in the work account's shared CRM. Other people or Affinity itself will see it.",
+            "note_id: 5001",
+            "meeting_id: 1001",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -1988,16 +2848,27 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "suggest_field_updates",
-              "note_id": 1,
-              "meeting_id": 1,
-              "note_url": "example"
+              "data": {
+                "id": 8014,
+                "tool": "suggest_field_updates",
+                "input": {
+                  "note_id": 5001,
+                  "meeting_id": 1001
+                }
+              }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"suggest_field_updates\",\"note_id\":1,\"meeting_id\":1,\"note_url\":\"example\"}"
+                "text": "{\"data\":{\"id\":8014,\"tool\":\"suggest_field_updates\",\"input\":{\"note_id\":5001,\"meeting_id\":1001}}}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -2011,14 +2882,26 @@
         "answer": {
           "output": {
             "account": "work",
-            "field_id": "field-1",
+            "field_id": "field-16",
             "confirm": true
           },
           "changes": [
-            "Run Affinity's delete field in the work account's shared CRM. This cannot be undone.",
-            "field_id: field-1",
-            "confirm: true"
+            "Delete field field-16 (global) in work for the whole firm. This cannot be undone.",
+            "Also deletes every value set on this field across all records that use it.",
+            "Affinity preview: targets: field: Stage",
+            "Affinity warning: Deletes field Stage and all its values.",
+            "field_id: \"field-16\"",
+            "confirm: true",
+            "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
           "trust": "untrusted"
         }
       },
@@ -2027,14 +2910,21 @@
           "account": "work",
           "output": {
             "output": {
-              "id": 5001,
-              "tool": "delete_field",
-              "deleted": true
+              "deleted": true,
+              "field_id": "field-16"
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"id\":5001,\"tool\":\"delete_field\",\"deleted\":true}"
+                "text": "{\"deleted\":true,\"field_id\":\"field-16\"}"
+              }
+            ]
+          },
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
               }
             ]
           },
@@ -2046,134 +2936,170 @@
   "rpc": {
     "inputs": {
       "preview_create_company": {
-        "name": "<redacted:personal>"
+        "name": "<redacted:personal>",
+        "domain": "northwind-labs.example.test"
       },
       "preview_send_feedback": {
-        "subject": "example",
-        "body": "example"
+        "subject": "Example feedback",
+        "body": "Please add CSV export."
       },
       "preview_create_field": {
         "name": "<redacted:personal>",
-        "value_type": "example",
-        "entity_type": "example"
+        "value_type": "text",
+        "entity_type": 1
       },
       "preview_create_list_field_dropdown_option": {
-        "list_id": 1,
-        "field_id": "example",
-        "option_type": "example",
-        "text": "example"
+        "list_id": 3001,
+        "field_id": "field-1",
+        "option_type": "dropdown",
+        "text": "Archived"
       },
       "preview_create_interaction": {
-        "interaction_type": "example",
-        "date": "example",
+        "interaction_type": "email",
+        "date": "2026-11-10T09:00:00Z",
         "person_ids": [
-          1
+          501
         ],
-        "content": "example"
+        "content": "Intro email"
       },
       "preview_create_list": {
         "name": "<redacted:personal>",
-        "entity_type": "example"
+        "entity_type": 1,
+        "is_public": false
       },
       "preview_create_list_entry": {
-        "list_id": 1,
-        "entity_id": 1
+        "list_id": 3002,
+        "entity_id": 2001
       },
       "preview_create_note": {
-        "note_type": "example",
-        "content": "example"
+        "note_type": "plain",
+        "content": "Follow up after the call",
+        "company_ids": [
+          2001
+        ]
       },
       "preview_create_opportunity": {
         "name": "<redacted:personal>",
-        "list_id": 1
+        "list_id": 3001,
+        "company_ids": [
+          2001
+        ]
       },
       "preview_create_person": {
         "first_name": "<redacted:personal>",
-        "last_name": "example",
+        "last_name": "Silva",
         "emails": [
-          "example"
+          "<redacted:email>"
         ]
       },
       "preview_create_reminder": {
-        "owner_id": 1,
-        "reminder_type": "example",
-        "entity_id": 1,
-        "entity_type": "example"
+        "owner_id": 77,
+        "reminder_type": "one-time",
+        "entity_id": 2001,
+        "entity_type": 1,
+        "content": "Follow up"
       },
       "preview_update_company": {
-        "company_id": 1
+        "company_id": 2001,
+        "name": "<redacted:personal>"
       },
       "preview_delete_company": {
-        "company_ids": "example"
+        "company_ids": [
+          2004
+        ]
       },
       "preview_merge_companies": {
-        "primary_company_id": 1,
-        "duplicate_company_id": 1
+        "primary_company_id": 2001,
+        "duplicate_company_id": 2002
       },
       "preview_update_list_field_dropdown_option": {
-        "list_id": 1,
-        "field_id": "example",
-        "dropdown_option_id": 1
+        "list_id": 3001,
+        "field_id": "field-1",
+        "dropdown_option_id": 1,
+        "text": "New"
       },
       "preview_delete_list_field_dropdown_option": {
-        "list_id": 1,
-        "field_id": "example",
-        "dropdown_option_id": 1
+        "list_id": 3001,
+        "field_id": "field-1",
+        "dropdown_option_id": 3
       },
       "preview_delete_list_entries": {
-        "list_id": 1,
-        "list_entry_ids": "example"
+        "list_id": 3001,
+        "list_entry_ids": [
+          4002
+        ]
       },
       "preview_upsert_entity_field_values": {
-        "entity_type": "example",
-        "entity_id": 1,
-        "upserts": "example"
+        "entity_type": 1,
+        "entity_id": 2001,
+        "upserts": [
+          {
+            "field_id": "field-12",
+            "value": "Pilot"
+          }
+        ]
       },
       "preview_upsert_list_entry_field_values": {
-        "list_id": 1,
-        "list_entry_id": 1,
-        "upserts": "example"
+        "list_id": 3001,
+        "list_entry_id": 4001,
+        "upserts": [
+          {
+            "field_id": "field-2",
+            "value": 3000000
+          }
+        ]
       },
       "preview_update_note": {
-        "note_id": 1
+        "note_id": 5001,
+        "content": "Updated note"
       },
       "preview_delete_note": {
-        "note_ids": "example"
+        "note_ids": [
+          5001
+        ]
       },
       "preview_update_opportunity": {
-        "opportunity_id": 1
+        "opportunity_id": 6001,
+        "name": "<redacted:personal>"
       },
       "preview_delete_opportunity": {
-        "opportunity_ids": "example"
+        "opportunity_ids": [
+          6002
+        ]
       },
       "preview_update_person": {
-        "person_id": 1
+        "person_id": 501,
+        "first_name": "<redacted:personal>"
       },
       "preview_delete_person": {
-        "person_ids": "example"
+        "person_ids": [
+          502
+        ]
       },
       "preview_merge_persons": {
-        "primary_person_id": 1,
-        "duplicate_person_id": 1
+        "primary_person_id": 501,
+        "duplicate_person_id": 502
       },
       "preview_update_reminder": {
-        "reminder_id": 1
+        "reminder_id": 7001,
+        "content": "Follow up later"
       },
       "preview_delete_reminder": {
-        "reminder_id": 1
+        "reminder_id": 7001
       },
       "preview_issue_entity_files_upload": {
-        "entity_id": 1,
-        "entity_type": "example",
-        "filename": "example",
-        "filesize": 1,
-        "content_type": "example"
+        "entity_id": 2001,
+        "entity_type": 1,
+        "filename": "note.txt",
+        "filesize": 12,
+        "content_type": "text/plain"
       },
       "preview_issue_entity_files_download": {
-        "file_id": 1
+        "file_id": 8001
       },
       "preview_update_field": {
-        "field_id": "example"
+        "field_id": "field-12",
+        "name": "<redacted:personal>"
       },
       "preview_apply_suggested_field_updates": {
         "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
@@ -2182,12 +3108,12 @@
         "suggested_field_update_id": "11111111-1111-4111-8111-111111111111"
       },
       "preview_suggest_field_updates": {
-        "note_id": 1,
-        "meeting_id": 1,
-        "note_url": "example"
+        "note_id": 5001,
+        "meeting_id": 1001
       },
       "preview_delete_field": {
-        "field_id": "field-1"
+        "field_id": "field-16",
+        "confirm": true
       }
     }
   },
@@ -2336,14 +3262,12 @@
     "emitted": [],
     "status": {
       "name": "affinity",
-      "version": "0.0.8",
+      "version": "0.0.0-beta",
       "host": {
-        "version": "2.6.4",
-        "range": ">=2.5.1 <2.7.0",
-        "tested": [
-          "2.6.4",
-          "2.5.1"
-        ]
+        "version": "2.6.7",
+        "range": "2.6.7",
+        "tested": [],
+        "note": "OpenCode 2.6.7 is the supported target for affinity, and has not been recorded as tested yet."
       },
       "state": "ready",
       "accounts": [

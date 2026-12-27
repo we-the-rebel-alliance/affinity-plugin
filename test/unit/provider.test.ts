@@ -7,8 +7,11 @@
 import { Error as ToolError } from "@opencode/plugin/promise/tool"
 import { toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import { accountName } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { createMcpActionAllowance, DECLINED_NEXT_STEP } from "@we-the-rebel-alliance/plugin-contract/register"
 import { describe, expect, test } from "vitest"
 import { OAUTH_SCOPE, serverConfig, serverName } from "../../src/accounts.ts"
+import { manifest } from "../../src/manifest.ts"
+import { RAW_WRITE_ROUTES } from "../../src/mcp-routes.ts"
 import { createProvider, mcpServerUrl, type ProviderContext } from "../../src/provider/index.ts"
 import { fakeContext, NOW } from "../conformance/fake.ts"
 import { callOf, refusalOf } from "./helpers.ts"
@@ -138,11 +141,45 @@ describe("the provider", () => {
     expect(message).toContain("Bearer …")
   })
 
-  test("maps a permission refusal to PERMISSION_DENIED", async () => {
+  test("maps a permission refusal to PERMISSION_DENIED with the final declined next step", async () => {
     const provider = createProvider(throwingContext(new ToolError({ message: "the rule says ask", error: { tag: "Permission.BlockedError" } })) as unknown as ProviderContext)
     const message = await refusalOf(() => provider.call("work", "get_meetings", {}, AT))
     expect(message).toMatch(/^PERMISSION_DENIED: /)
     expect(message).toContain("affinity-work_get_meetings")
+    expect(message).toContain(DECLINED_NEXT_STEP)
+    expect(message).not.toContain("session whose agent")
+  })
+
+  test("allows an action's inner vendor call when Code Mode maps nested permission sources to the enclosing execute call", async () => {
+    const allowance = createMcpActionAllowance({ plugin: manifest.plugin.name, aliases: ["work"], manifest, routes: RAW_WRITE_ROUTES })
+    const action = toolAction(serverName("work"), "create_list_entry")
+    let seen = ""
+    const context = {
+      tool: {
+        list: async () => [
+          {
+            id: action,
+            execute: async (_input: unknown, callContext: { id?: string | undefined }) => {
+              seen = callContext.id ?? ""
+              // The permission assertion settles asynchronously; the allowance must stay live until execute returns.
+              await Promise.resolve()
+              expect(allowance.allows("call_inner", action)).toBe(false)
+              expect(allowance.allows("call_outer", action)).toBe(false)
+              expect(allowance.allows(seen, action)).toBe(true)
+              return { output: { id: 1 }, content: [] }
+            }
+          }
+        ]
+      },
+      mcp: { list: async () => ({ data: [{ name: "affinity-work", status: { status: "connected" } }] }) }
+    } as unknown as ProviderContext
+
+    const answer = await createProvider(context, allowance).call("work", "create_list_entry", {}, { ...callOf("work"), id: "call_inner" })
+    expect(answer.output).toEqual({ id: 1 })
+    expect(seen).not.toBe("")
+    expect(seen).not.toBe("call_inner")
+    expect(seen).not.toBe("call_outer")
+    expect(allowance.allows(seen, action)).toBe(false)
   })
 
   test("answers a call cancelled before it starts with the caller's own cancellation", async () => {

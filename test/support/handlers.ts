@@ -1,6 +1,6 @@
 /**
- * The handler table as the tests name it: the three methods this plugin declares have handlers, so a test may read
- * them directly instead of indexing a map that is typed as possibly missing them.
+ * The handler table as the tests name it: the plugin's four own read handlers are present, so a test may read them
+ * directly instead of indexing a map that is typed as possibly missing them.
  */
 import type { HandlerTable, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 

@@ -6,7 +6,6 @@
  * The names come from the contract's one rule, `<name>` for `default` and `<name>-<alias>` otherwise, so a person signs
  * in and a tool is permitted under one name. The server URL is named once, in `provider/`.
  */
-import type { Plugin } from "@opencode/plugin"
 import { type AccountsRegistration, accountName, accountsOf, registerAccounts } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { mcpServerUrl } from "./provider/index.ts"
@@ -82,9 +81,6 @@ export interface AccountsContext {
     | undefined
 }
 
-const hostContextIsAccountsContext = (context: Pick<Plugin.Context, "integration" | "mcp" | "event">): AccountsContext => context
-void hostContextIsAccountsContext
-
 /** Non-secret per-alias summary returned by `accounts_list`. */
 export interface AccountListEntry {
   readonly account: string
@@ -109,7 +105,7 @@ interface RegisterHooks {
 const WATCHED_EVENTS = ["integration.updated", "mcp.status.changed", "credential.updated", "credential.switched"] as const
 
 /** Read one alias's non-secret connection details without mutating active credentials. */
-export async function accountDetailsFor(context: AccountsContext, alias: string, ownerLabel?: string): Promise<AccountListEntry> {
+export async function accountDetailsFor(context: AccountsContext, alias: string): Promise<AccountListEntry> {
   const server = serverName(alias)
   const entry = (await context.mcp.list?.().catch(() => ({ data: [] })))?.data.find((candidate) => candidate.name === server)
   const integrationID = typeof entry?.integrationID === "string" && entry.integrationID !== "" ? entry.integrationID : undefined
@@ -134,7 +130,6 @@ export async function accountDetailsFor(context: AccountsContext, alias: string,
     ...(integrationID === undefined ? {} : { integrationID }),
     ...(credentialID === undefined ? {} : { credentialID }),
     ...(label === undefined ? {} : { label }),
-    ...(ownerLabel === undefined ? {} : { owner: ownerLabel }),
     active: entry?.status.status === "connected"
   }
 }

@@ -7,6 +7,7 @@
  * `node_modules` for the host's `@opencode/*` externals.
  */
 import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -53,16 +54,27 @@ try {
   const source = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
   check(pkg.name === "@we-the-rebel-alliance/affinity-plugin", `the tarball's package is ${String(pkg.name)}`)
   check(pkg.version === source.version, `the tarball's version ${String(pkg.version)} is not package.json's ${String(source.version)}`)
-  check(pkg.capabilities?.plugin?.name === "affinity", "the tarball carries no affinity manifest")
+  check(pkg.version === "0.0.0-beta", `the beta version is ${String(pkg.version)}, not 0.0.0-beta`)
+  check(pkg.capabilities?.version === 2, "the tarball carries no v2 affinity manifest")
+  check(pkg.capabilities?.plugin?.name === "affinity", "the tarball manifest does not name affinity")
+  check(pkg.capabilities?.plugin?.host?.opencode === "2.6.7", "the tarball manifest does not target exact OpenCode 2.6.7")
   check(pkg.exports?.["./server"] === "./dist/index.js", "the tarball names no ./server entry")
+  check(pkg.exports?.["./presentation.v1.json"] === "./presentation.v1.json", "the tarball exports no presentation sidecar")
   check(pkg.dependencies === undefined, "the tarball declares runtime dependencies")
+  check(pkg.capabilities.actions.length === 35, `the tarball declares ${String(pkg.capabilities.actions.length)} actions, not 35`)
+  const presentation = JSON.parse(readFileSync(join(pkgDir, "presentation.v1.json"), "utf8"))
+  check(presentation.schemaVersion === 1, "the presentation sidecar is not schemaVersion 1")
 
   const module = await import(pathToFileURL(join(pkgDir, "dist/index.js")).href)
   check(module.default?.id === "affinity", `the extracted entry exports ${String(module.default?.id ?? module.default)}`)
 
   const notice = readFileSync(join(pkgDir, "NOTICE"), "utf8")
   check(notice.includes("yaml 2.9.1 (ISC)") && notice.includes("Copyright Eemeli Aro <eemeli@gmail.com>"), "the tarball's NOTICE does not name the bundled yaml")
-  console.log(`pack: ${info.filename} carries the entry, both skills, the icons, README, LICENSE and NOTICE, and its ${String(module.default?.id ?? "?")} plugin loads`)
+  const bytes = readFileSync(join(work, info.filename))
+  const digest = createHash("sha256").update(bytes).digest("hex")
+  console.log(
+    `pack: ${info.filename} (${bytes.length} bytes, sha256 ${digest}) carries the v2 entry, both skills, the icons, presentation, README, LICENSE and NOTICE, and its ${String(module.default?.id ?? "?")} plugin loads`
+  )
 } finally {
   rmSync(work, { recursive: true, force: true })
 }

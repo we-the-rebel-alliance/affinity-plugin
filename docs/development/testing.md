@@ -23,16 +23,17 @@ npm run check
 
 | Suite | Proves |
 | --- | --- |
-| `test/unit` | the manifest against the recorded 103-tool list, the provider's names and error codes, the meetings page and its cursor, probe, status, accounts, the access policy that makes `send_feedback` ask, the skills loader and every refusal's shape |
-| `test/conformance` | the real handlers over a fake Affinity transport for `work` and `personal`, recorded into `fixtures/conformance.json` |
-| `test/host` | the real OpenCode 2.6.4 host: `plugin`, `mcp` and `skills` load the built bundle for its id, namespace, tools, RPC, status, access rules and skills list; `actions` and `events` drive the handlers and `register` over a fake Affinity transport, through `act` and the real RPC door |
-| `test/pack` | the tarball `npm pack` builds, and that its entry loads |
+| `test/unit` | the v2 manifest against the recorded 103-tool list, quota metering declarations and description length budgets, provider names, error codes and scope shortfalls, the meetings page, its cursor and byte bounds, fresh auth with no owner, address or scope reuse, the companies table pagination and completeness marker, probe's exact tenant and subject and scope evidence, status, accounts and revocation, action plan binding and reauth refusal, bounded payload disclosure with full values in `output`, confirmation policy and nested raw-write allowance concurrency, synthetic CRM discovery and state, connection screens, the skills loader and every refusal's shape |
+| `test/conformance` | the real handlers over a mutable synthetic Affinity CRM for `work` and `personal`, recorded into `fixtures/conformance.json` |
+| `test/host` | the real OpenCode 2.6.7 host: `plugin`, `mcp` and `skills` load the built bundle for its id, namespace, tools, RPC, status, access rules and skills list; `actions` and `events` drive the handlers and `register` over a synthetic provider, through `act` and the real RPC door, including a confirmed list change, a credential-revision refusal, a read-only scope refusal and a declined feedback request |
+| `test/pack` | the tarball `npm pack` builds, its manifest is v2, and that its entry loads |
 
 ## Fixtures
 
 `fixtures/conformance.json` is the plugin's evidence to the conformance kit, recorded for the two synthetic aliases
-`work` and `personal`. `test/conformance/fixture.test.ts` drives the real handlers over the fake Affinity MCP transport
-in `test/conformance/fake.ts`, rebuilds the fixture and fails on any drift. Regenerate it with:
+`work` and `personal`. `test/conformance/fixture.test.ts` drives the real handlers over the mutable synthetic Affinity
+MCP CRM in `test/conformance/fake.ts`, rebuilds the fixture and fails on any drift. `fixtures/presentation/` holds the
+neutral and alternate-brand connection screen fixtures. Regenerate the conformance fixture with:
 
 ```sh
 UPDATE_FIXTURES=1 npx vitest run test/conformance
@@ -44,9 +45,9 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## The contract pin
 
-`package.json` pins the contract to `git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta`, and
-`package-lock.json` resolves it to `06404083bb6a9f201e05c95410afefcbee0ca570`. Move the pin to the contract's next
-release tag; never follow a branch, and never copy a contract module into this repository.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+Never follow a branch, and never copy a contract module into this
+repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.
 

@@ -1,25 +1,31 @@
 # Installation
 
-You need OpenCode `>=2.5.1 <2.7.0`, the plugin's tested range. Nothing else: the plugin has no runtime dependency, and
-the built entry is committed, so the install needs no build step.
+You need OpenCode `2.6.7`, the plugin's supported beta host. Another release starts and reports untested status; setup
+refuses only when a required API is missing.
+Nothing else is needed: the plugin has no runtime dependency, and the built entry is committed, so the install needs no
+build step.
 
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.8
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta
 ```
 
-The tag is the release you install. `v0.0.8` is the latest release.
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
 
 ## Sign in
 
 Open OpenCode and run `/connect`, then choose **affinity** for the default account. One account needs no options at
-all.
+all. OpenCode owns the sign-in screen and connection state; the plugin supplies neutral provider copy and artwork
+through `presentation.v1.json`.
 
-The sign-in asks for the scopes `mcp`, `mcp.read` and `offline_access`: changes, reads and a refresh token. Without the
-profile's `clientId`, OpenCode signs in with its own client metadata document, and an Affinity admin may first have to
-add OpenCode's client URL under Settings, Manage Apps. A profile's `clientId` (a UUID) signs in as your organisation's
-own Public OAuth app instead.
+The sign-in requests the scopes `mcp`, `mcp.read` and `offline_access`: changes, reads and a refresh token. Review
+those requested scopes before approving; after connection, `probe` reports `scopes` only when Affinity's
+`get_current_user` returns a valid grant scope list, and preserves the exact provider tenant and subject. A connection
+limited to `mcp.read` can read but any change answers `SCOPE_MISSING` with a sign-in shortfall before dispatch; an
+unreported scope list is refused the same way rather than assumed. Without the profile's `clientId`, OpenCode signs in
+with its own client metadata document, and an Affinity admin may first have to add OpenCode's client URL under Settings,
+Manage Apps. A profile's `clientId` (a UUID) signs in as your organisation's own Public OAuth app instead.
 
 ## Several accounts
 
@@ -30,7 +36,7 @@ One alias per Affinity organisation or person, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.8",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
       "options": {
         "accounts": {
           "work": {},
@@ -43,8 +49,9 @@ One alias per Affinity organisation or person, each signed in on its own:
 ```
 
 Each alias is one Affinity MCP server, `affinity` for the default account and `affinity-<alias>` for the others, and
-each is signed in with `/connect`. OpenCode keys the OAuth per server, so two organisations stay apart. See
-[Accounts](../accounts.md) for the profile and the server names.
+each is signed in with `/connect`. OpenCode keys the OAuth per server, so two organisations stay apart. The plugin's own
+methods take `account`; Affinity's pass-through MCP tools take no `account` field and are selected by their server
+namespace, such as `affinity-work_`. See [Accounts](../accounts.md) for the profile and the server names.
 
 ## Check the sign-in
 

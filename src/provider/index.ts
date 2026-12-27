@@ -12,11 +12,12 @@
  * `RATE_LIMITED`, a missing scope `SCOPE_MISSING`, a refused permission `PERMISSION_DENIED`, and anything else
  * `UNAVAILABLE`, one redacted line.
  */
+import { randomUUID } from "node:crypto"
 import type { Plugin } from "@opencode/plugin"
 import { type ToolContext, Error as ToolError } from "@opencode/plugin/promise/tool"
 import { toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import { redactReason } from "@we-the-rebel-alliance/plugin-contract/accounts"
-import { type MethodCall, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
+import { declined, type McpActionAllowance, type MethodCall, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
 import { serverName } from "../accounts.ts"
 
 /** Affinity's hosted MCP server. This is the only place the endpoint is named. */
@@ -63,7 +64,10 @@ function vendorRefusal(error: ToolError, tool: string, account: string): Registe
   }
   if (/insufficient.?scope/i.test(error.message)) {
     return new RegisterError(
-      refusal("SCOPE_MISSING", `the ${account} sign-in lacks a scope ${tool} needs (${text})`, "Sign in to Affinity again with the mcp scope, then try again.")
+      refusal("SCOPE_MISSING", `the ${account} sign-in lacks a scope ${tool} needs (${text})`, "Sign in to Affinity again with the mcp scope, then try again.", {
+        account,
+        shortfall: { what: `Affinity: allow the mcp scope for the ${account} account`, fix: "sign_in" }
+      })
     )
   }
   return new RegisterError(refusal("UNAVAILABLE", `Affinity's ${tool} failed: ${text}`, "Try again; if it keeps failing, check the plugin's status."))
@@ -75,8 +79,9 @@ async function serverState(ctx: ProviderContext, alias: string): Promise<ServerS
   const servers: readonly Server[] = (await ctx.mcp.list()).data
   const server = servers.find((entry) => entry.name === name)
   if (server === undefined) return { name, state: "missing" }
-  const status = server.status
-  if (status.status === "failed" || status.status === "needs_auth") return { name, state: status.status, reason: status.error }
+  const status = server.status as { readonly status?: ServerState["state"]; readonly error?: string } | undefined
+  if (status?.status === undefined) return { name, state: "pending" }
+  if (status.status === "failed" || status.status === "needs_auth") return { name, state: status.status, ...(status.error === undefined ? {} : { reason: status.error }) }
   return { name, state: status.status }
 }
 
@@ -92,13 +97,18 @@ function serverRefusal(state: ServerState, alias: string): RegisterError {
   )
 }
 
-/** The tool context one handler call gives an MCP tool: the same session, agent, call id, cancellation and progress. */
-function toolContext(call: MethodCall): ToolContext {
+/**
+ * The tool context one handler call gives an MCP tool: the same session, agent, cancellation and progress, under a
+ * fresh inner call id. OpenCode's Code Mode permission gate rewrites a nested call's source id to its enclosing
+ * execute call id, so a fresh id lets the shared allowance match this exact inner call while direct raw calls still
+ * ask every time.
+ */
+function toolContext(call: MethodCall, id: string): ToolContext {
   return {
     sessionID: call.sessionID,
     agent: call.agent,
     messageID: call.messageID,
-    id: call.id,
+    id,
     signal: call.signal,
     progress: (update: Readonly<Record<string, unknown>>) => call.progress(update),
     // A call made from Code Mode reaches the vendor tool as one, so its executor behaves the same either way.
@@ -115,7 +125,7 @@ export interface Provider {
 }
 
 /** A fresh provider over the host's tool and MCP domains. */
-export function createProvider(ctx: ProviderContext): Provider {
+export function createProvider(ctx: ProviderContext, allowance?: McpActionAllowance): Provider {
   const state = (alias: string) => serverState(ctx, alias)
   return {
     serverState: state,
@@ -129,21 +139,23 @@ export function createProvider(ctx: ProviderContext): Provider {
         throw new RegisterError(refusal("UNAVAILABLE", `OpenCode lists no ${id} tool for the ${server.name} server`, `Sign in to ${server.name} again and reload the plugin.`))
       }
       call.signal.throwIfAborted()
+      const innerId = `call_${randomUUID()}`
+      const release = allowance?.dispatch(innerId, id)
       try {
-        return await found.execute(input as never, toolContext(call))
+        return await found.execute(input as never, toolContext(call, innerId))
       } catch (error) {
         call.signal.throwIfAborted()
         if (error instanceof ToolError) {
           // A permission refusal carries a cause; Affinity's own failures do not.
           if (error.error !== undefined) {
-            throw new RegisterError(
-              refusal("PERMISSION_DENIED", `${id} was refused by a permission rule`, `Ask the person to allow ${id}, or use a session whose agent allows it.`)
-            )
+            throw new RegisterError(declined(`${id} was refused by a permission rule`))
           }
           throw vendorRefusal(error, tool, alias)
         }
         const reason = redactReason(error instanceof Error ? error.message : String(error))
         throw new RegisterError(refusal("UNAVAILABLE", `${id} failed: ${reason}`, "Try again; if it keeps failing, check the plugin's status."))
+      } finally {
+        release?.()
       }
     }
   }

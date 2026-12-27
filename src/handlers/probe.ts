@@ -1,14 +1,17 @@
 /**
  * `probe`: who is signed in for one account alias, from Affinity's own `get_current_user` call, and nothing else.
  *
- * The owner is provider-confirmed: Affinity names the user, so the id is `affinity:user:<id>` and no `verified` field
- * says otherwise. The label is the person's name and their organisation; an email address is never part of an answer.
- * The scopes are the grant's own, so a read-only sign-in can be told apart before a change is planned.
+ * The owner preserves the exact tenant and subject bytes the provider names, in the scheme-qualified id
+ * `affinity:tenant:<tenant>:user:<subject>` and in `owner.orgs`; no issuer is invented from the alias or the call. The
+ * label is the person's name and their organisation; an email address is never part of an answer. The scopes are the
+ * grant's own, included only when `get_current_user` returned a valid scope list; requested scopes are never assumed.
  */
-import { PROBE_SCHEMA, probeResult } from "@we-the-rebel-alliance/plugin-contract/events"
+import { type EventsOwner, PROBE_SCHEMA, probeResult } from "@we-the-rebel-alliance/plugin-contract/events"
 import { type MethodHandler, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
-import { type CurrentUser, readCurrentUser } from "../provider/answers.ts"
+import type { CurrentUser } from "../provider/answers.ts"
 import type { Provider } from "../provider/index.ts"
+import { quotaCost } from "./quota.ts"
+import { signedInUser } from "./scope.ts"
 
 /** The one source every page, probe and cursor names. `events_list` imports it, so the id is written once. */
 export const SOURCE = "affinity"
@@ -22,43 +25,59 @@ function clip(text: string, max: number): string {
   return text.slice(0, code >= 0xd800 && code <= 0xdbff ? max - 1 : max)
 }
 
-/** The owner of a sign-in: the Affinity user's id, and a label of their name and organisation. */
-export function ownerOf(user: CurrentUser): { readonly id: string; readonly label: string } {
-  const label = user.name !== undefined && user.tenantName !== undefined ? `${user.name} (${user.tenantName})` : (user.name ?? user.tenantName ?? "Affinity user")
-  return { id: clip(`affinity:user:${user.userId}`, 320), label: clip(label, LABEL_MAX) }
+/** One readable line of label text; names are labels, never identity. */
+const line = (text: string) =>
+  text
+    .replace(/\p{Cc}+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+
+/** The owner of a sign-in: the exact tenant and subject, and a readable label of their name and organisation. */
+export function ownerOf(user: CurrentUser): EventsOwner {
+  const name = user.name === undefined ? undefined : line(user.name)
+  const tenant = user.tenantName === undefined ? undefined : line(user.tenantName)
+  const label = name !== undefined && tenant !== undefined ? `${name} (${tenant})` : (name ?? tenant ?? "Affinity user")
+  return {
+    id: `affinity:tenant:${user.tenantId}:user:${user.userId}`,
+    label: clip(label === "" ? "Affinity user" : label, LABEL_MAX),
+    orgs: [{ id: `affinity:tenant:${user.tenantId}`, label: clip(tenant === undefined || tenant === "" ? user.tenantId : tenant, LABEL_MAX) }]
+  }
 }
 
-/** The grant's scopes, as `probe` may list them: different lines, at most 64, each at most 256 characters. */
-function scopesOf(user: CurrentUser): readonly string[] {
-  const scopes = new Set<string>()
-  for (const scope of user.scopes ?? []) {
-    const line = scope.trim()
-    if (line !== "" && line.length <= 256) scopes.add(line)
-    if (scopes.size >= 64) break
+/** The grant's scopes, exactly as the provider reported them; omitted when the provider gave no scope evidence. */
+function scopesOf(user: CurrentUser): readonly string[] | undefined {
+  if (user.scopes === undefined) return undefined
+  const scopes: string[] = []
+  const seen = new Set<string>()
+  for (const scope of user.scopes) {
+    if (seen.has(scope)) continue
+    seen.add(scope)
+    scopes.push(scope)
+    if (scopes.length >= 64) break
   }
-  return [...scopes]
+  return scopes
 }
 
 /** The `probe` handler. */
 export function probeHandler(provider: Provider): MethodHandler {
   return {
-    description: "Read who is signed in to Affinity for one account alias, and the sign-in's scopes, without reading any recorded data.",
-    input: { type: "object", properties: {}, additionalProperties: false },
+    description: "Read who is signed in to Affinity for one account alias, and the grant scopes the provider reports, without reading any recorded data.",
+    input: {
+      type: "object",
+      properties: {
+        source: { type: "string", enum: [SOURCE], title: "Source", description: 'The source to probe; only "affinity".' }
+      },
+      additionalProperties: false
+    },
     output: PROBE_SCHEMA,
-    async run(_input, call) {
-      const answer = await provider.call(call.account, "get_current_user", {}, call)
-      const user = readCurrentUser(answer)
-      if (user === undefined) {
-        throw new RegisterError(
-          refusal(
-            "UNAVAILABLE",
-            "Affinity's get_current_user did not name the organisation, the signed-in user and their address",
-            "Try again; if it keeps failing, check the plugin's status."
-          )
-        )
+    async run(input, call) {
+      const source = input["source"]
+      if (source !== undefined && source !== SOURCE) {
+        throw new RegisterError(refusal("SOURCE_UNKNOWN", "This plugin probes one source, affinity", 'Leave source out, or pass "affinity".'))
       }
+      const user = await signedInUser(provider, call.account, call)
       const scopes = scopesOf(user)
-      return probeResult({ source: SOURCE, account: call.account, owner: ownerOf(user) }, scopes.length === 0 ? {} : { scopes })
+      return probeResult({ source: SOURCE, account: call.account, owner: ownerOf(user) }, { ...(scopes === undefined ? {} : { scopes }), cost: quotaCost(1) })
     }
   }
 }
