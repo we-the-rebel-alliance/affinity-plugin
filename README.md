@@ -64,9 +64,9 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
   manifest schema `2` (`capabilities.version`) and the OpenCode plugin API `2.6.7`, its `conformance.json`
-  report for plugin-contract v0.0.0-beta.1, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  report for plugin-contract v0.0.0-beta.2, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`, for the v2 manifest schema, accounts, register and conformance suite. It also consumes OpenCode's plugin
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`, for the v2 manifest schema, accounts, register and conformance suite. It also consumes OpenCode's plugin
   API `2.6.7`
   (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in `package-lock.json`; and Affinity's
   hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to through OpenCode.
@@ -77,7 +77,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin. The
 v2 reader accepts manifest wire version `2` with sidecar schema version `1`. Use `./icon.svg`, `./icon-128.png` or
 `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.1/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.2/docs/reference/presentation.md).
 The host owns the connection screen, alias choice and fresh account probe. Show only the scopes the current connection
 requests at review, then only the grant scopes a fresh probe reports when the provider returns a valid scope list. The
 sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand screen fixtures.
@@ -111,7 +111,7 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1
 
 # open OpenCode, run /connect and choose affinity, then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -416,7 +416,7 @@ Releases are tags, not npm packages. A release is prepared in one pull request, 
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
 `master`'s CI passed; the release workflow checks that the tag is on `master` and names the version, packs the tarball
 with the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
-`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta`. `v0.0.0-beta` is a beta release for OpenCode 2.6.7.
+`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1`. `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
 
 ## Licence
 

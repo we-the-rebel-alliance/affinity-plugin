@@ -434,7 +434,7 @@ describe("the package", () => {
   test("names the package version in the manifest, the lockfile and the changelog", () => {
     const version = pkg.version ?? ""
     expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
-    expect(version).toBe("0.0.0-beta")
+    expect(version).toBe("0.0.0-beta.1")
     expect(lock.version).toBe(version)
     expect(lock.packages?.[""]?.version).toBe(version)
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])

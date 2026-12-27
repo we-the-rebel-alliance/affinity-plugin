@@ -15,12 +15,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in with `/connect`. Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -28,7 +28,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1",
       "options": {
         "accounts": {
           "work": {},
@@ -48,7 +48,7 @@ No options at all: one default account, `affinity`, signed in with `/connect`. O
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -64,7 +64,7 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]
