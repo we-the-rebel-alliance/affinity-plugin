@@ -30,10 +30,17 @@ interface StatusParts {
   readonly profiles: readonly AccountProfile[]
 }
 
-/** One alias's signal, from its server's state. A server that is connecting is ready: the host is still working on it. */
+/** One alias's signal, from its server's state. Only a connected server is ready. */
 function signalOf(state: ServerState): AccountSignal {
-  if (state.state === "connected" || state.state === "pending") return { state: "ready" }
-  if (state.state === "needs_auth") return { state: "needs_sign_in" }
+  if (state.state === "connected") return { state: "ready" }
+  if (state.state === "pending") return { state: "error", reason: "the server is still connecting" }
+  if (state.state === "needs_auth") {
+    return {
+      state: "needs_sign_in",
+      reason: `${state.name} needs a sign-in. Open /mcps, choose ${state.name} and sign in, or run: opencode mcp auth ${state.name}`
+    }
+  }
+  if (state.state === "unknown") return { state: "error", reason: state.reason ?? "the MCP server status is unknown" }
   const reason = state.state === "missing" ? "no MCP server is registered under this name" : (state.reason ?? `the MCP server is ${state.state}`)
   return { state: "error", reason }
 }
@@ -48,12 +55,20 @@ export function statusHandler(parts: StatusParts): MethodHandler {
     async run(_input, call) {
       const problems = [...parts.problems]
       const signals: Record<string, AccountSignal> = {}
+      // A server that is connecting, or whose state is unknown, says nothing about the sign-in: the recorder keeps the last state it knew.
+      const unsettled = new Set<string>()
       for (const profile of parts.profiles) {
         try {
-          const signal = signalOf(await parts.provider.serverState(profile.alias))
+          const server = await parts.provider.serverState(profile.alias)
+          const signal = signalOf(server)
           signals[profile.alias] = signal
+          if (server.state === "pending" || server.state === "unknown") unsettled.add(profile.alias)
           // An alias in error is a plugin problem too, so the answer's own state says so and its next step is the reason.
-          if (signal.state === "error") problems.push(redactReason(`${profile.alias}: ${signal.reason ?? "the account is in error"}`))
+          if (signal.state === "error") {
+            const detail =
+              server.state === "pending" ? `${profile.alias}: ${signal.reason}. Ask again in a few seconds.` : `${profile.alias}: ${signal.reason ?? "the account is in error"}`
+            problems.push(redactReason(detail))
+          }
         } catch (error) {
           const reason = redactReason(error instanceof Error ? error.message : String(error))
           signals[profile.alias] = { state: "error", reason }
@@ -61,10 +76,13 @@ export function statusHandler(parts: StatusParts): MethodHandler {
         }
       }
       const accounts = accountStatuses(parts.profiles, signals)
-      accountEvents.record(accounts, {
-        traceparent: call.traceparent,
-        ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate })
-      })
+      accountEvents.record(
+        accounts.filter((account) => !unsettled.has(account.alias)),
+        {
+          traceparent: call.traceparent,
+          ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate })
+        }
+      )
       return statusAnswer({
         manifest,
         version,

@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/affinity-plugin 0.0.0-beta.1. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/affinity-plugin 0.0.0-beta.2. Built by scripts/build.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -28476,18 +28476,17 @@ async function serverState(ctx, alias) {
   const server = servers.find((entry) => entry.name === name);
   if (server === void 0) return { name, state: "missing" };
   const status = server.status;
-  if (status?.status === void 0) return { name, state: "pending" };
+  if (status?.status === void 0) return { name, state: "unknown", reason: "the MCP server status is unknown" };
   if (status.status === "failed" || status.status === "needs_auth") return { name, state: status.status, ...status.error === void 0 ? {} : { reason: status.error } };
   return { name, state: status.status };
 }
 function serverRefusal(state, alias) {
   if (state.state === "needs_auth") {
-    return new RegisterError(refusal("NEEDS_SIGN_IN", `the ${state.name} MCP server needs a sign-in`, `Run /connect and choose ${state.name}, then try again.`));
+    return new RegisterError(refusal("NEEDS_SIGN_IN", `${state.name} needs a sign-in`, `Open /mcps, choose ${state.name} and sign in, or run: opencode mcp auth ${state.name}`));
   }
-  const reason = state.state === "missing" ? "the host lists no server under that name" : `the server is ${state.state}${state.reason === void 0 ? "" : `: ${redactReason(state.reason)}`}`;
-  return new RegisterError(
-    refusal("UNAVAILABLE", `the ${state.name} MCP server cannot take a call: ${reason}`, `Check options.accounts.${alias}, run /connect and choose ${state.name}, then try again.`)
-  );
+  const reason = state.state === "missing" ? "the host lists no server under that name" : state.state === "pending" ? "the server is still connecting" : state.state === "unknown" ? state.reason ?? "the MCP server status is unknown" : `the server is ${state.state}${state.reason === void 0 ? "" : `: ${redactReason(state.reason)}`}`;
+  const next = state.state === "pending" ? "Ask again in a few seconds." : `Check options.accounts.${alias}. Open /mcps, choose ${state.name} and sign in, or run: opencode mcp auth ${state.name}`;
+  return new RegisterError(refusal("UNAVAILABLE", `the ${state.name} MCP server cannot take a call: ${reason}`, next));
 }
 function toolContext(call, id) {
   return {
@@ -29783,8 +29782,15 @@ function eventsHandler(parts) {
 
 // src/handlers/status.ts
 function signalOf(state) {
-  if (state.state === "connected" || state.state === "pending") return { state: "ready" };
-  if (state.state === "needs_auth") return { state: "needs_sign_in" };
+  if (state.state === "connected") return { state: "ready" };
+  if (state.state === "pending") return { state: "error", reason: "the server is still connecting" };
+  if (state.state === "needs_auth") {
+    return {
+      state: "needs_sign_in",
+      reason: `${state.name} needs a sign-in. Open /mcps, choose ${state.name} and sign in, or run: opencode mcp auth ${state.name}`
+    };
+  }
+  if (state.state === "unknown") return { state: "error", reason: state.reason ?? "the MCP server status is unknown" };
   const reason = state.state === "missing" ? "no MCP server is registered under this name" : state.reason ?? `the MCP server is ${state.state}`;
   return { state: "error", reason };
 }
@@ -29797,11 +29803,17 @@ function statusHandler(parts) {
     async run(_input, call) {
       const problems = [...parts.problems];
       const signals = {};
+      const unsettled = /* @__PURE__ */ new Set();
       for (const profile of parts.profiles) {
         try {
-          const signal = signalOf(await parts.provider.serverState(profile.alias));
+          const server = await parts.provider.serverState(profile.alias);
+          const signal = signalOf(server);
           signals[profile.alias] = signal;
-          if (signal.state === "error") problems.push(redactReason(`${profile.alias}: ${signal.reason ?? "the account is in error"}`));
+          if (server.state === "pending" || server.state === "unknown") unsettled.add(profile.alias);
+          if (signal.state === "error") {
+            const detail2 = server.state === "pending" ? `${profile.alias}: ${signal.reason}. Ask again in a few seconds.` : `${profile.alias}: ${signal.reason ?? "the account is in error"}`;
+            problems.push(redactReason(detail2));
+          }
         } catch (error2) {
           const reason = redactReason(error2 instanceof Error ? error2.message : String(error2));
           signals[profile.alias] = { state: "error", reason };
@@ -29809,10 +29821,13 @@ function statusHandler(parts) {
         }
       }
       const accounts = accountStatuses(parts.profiles, signals);
-      accountEvents.record(accounts, {
-        traceparent: call.traceparent,
-        ...call.tracestate === void 0 ? {} : { tracestate: call.tracestate }
-      });
+      accountEvents.record(
+        accounts.filter((account) => !unsettled.has(account.alias)),
+        {
+          traceparent: call.traceparent,
+          ...call.tracestate === void 0 ? {} : { tracestate: call.tracestate }
+        }
+      );
       return statusAnswer({
         manifest,
         version: version2,

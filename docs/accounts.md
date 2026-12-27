@@ -15,9 +15,9 @@ Accounts are held by the **mcp** mechanism: the vendor's MCP server holds them.
 
 | Alias      | MCP server          | Sign in with                             |
 | ---------- | ------------------- | ---------------------------------------- |
-| `default`  | `affinity`          | `/connect`, then **affinity**            |
-| `work`     | `affinity-work`     | `/connect`, then **affinity-work**       |
-| `personal` | `affinity-personal` | `/connect`, then **affinity-personal** |
+| `default`  | `affinity`          | `/mcps`, then **affinity** (or `opencode mcp auth affinity`)                   |
+| `work`     | `affinity-work`     | `/mcps`, then **affinity-work** (or `opencode mcp auth affinity-work`)         |
+| `personal` | `affinity-personal` | `/mcps`, then **affinity-personal** (or `opencode mcp auth affinity-personal`) |
 
 The name is the contract's one rule: `<name>` for the default account and `<name>-<alias>` for every other. A person
 signs in and a tool is permitted under the same name, and a rule for one alias's tools never reaches another alias's.
@@ -70,7 +70,8 @@ passed for `personal`, never silently restarted.
 
 ## Signing out and switching
 
-`/connect` also switches or signs out an alias. `accounts_list` lists every configured alias with its server, non-secret
+`opencode mcp logout <server>` signs an alias out, and `opencode mcp auth <server>` signs it in again, also as another
+person. `accounts_list` lists every configured alias with its server, non-secret
 label or owner where the host provides one, and `active` state without mutating active credentials. Disconnecting or
 revoking one alias affects only that alias, and status shows it as `needs_sign_in`. Changing or removing an alias never
 reuses another alias's grant or cursor; a cursor from one alias is refused under another with `CURSOR_INVALID`, and a

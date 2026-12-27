@@ -82,10 +82,26 @@ describe("the provider", () => {
     const provider = createProvider(fake.ctx)
     const message = await refusalOf(() => provider.call("work", "get_meetings", {}, AT))
     expect(message).toMatch(/^NEEDS_SIGN_IN: /)
-    expect(message).toContain("affinity-work")
-    expect(message).toContain("/connect")
+    expect(message).toContain("affinity-work needs a sign-in")
+    expect(message).toContain("Open /mcps, choose affinity-work and sign in, or run: opencode mcp auth affinity-work")
+    expect(message).not.toContain("/connect")
     expect(message).toContain("Next step: ")
     expect(fake.calls).toEqual([])
+  })
+
+  test("maps an undefined server status to unknown instead of pending or ready", async () => {
+    const provider = createProvider({
+      tool: { list: async () => [] },
+      mcp: { list: async () => ({ data: [{ name: "affinity-work", status: {} }] }) }
+    } as unknown as ProviderContext)
+    expect(await provider.serverState("work")).toEqual({
+      name: "affinity-work",
+      state: "unknown",
+      reason: "the MCP server status is unknown"
+    })
+    const message = await refusalOf(() => provider.call("work", "get_meetings", {}, AT))
+    expect(message).toMatch(/^UNAVAILABLE: /)
+    expect(message).toContain("status is unknown")
   })
 
   test("refuses a missing server with UNAVAILABLE, a state and a next step", async () => {
@@ -97,12 +113,16 @@ describe("the provider", () => {
     expect(message).toContain("Next step: ")
   })
 
-  for (const state of ["failed", "disabled", "pending"] as const) {
+  for (const [state, expected] of [
+    ["failed", "failed"],
+    ["disabled", "disabled"],
+    ["pending", "still connecting"]
+  ] as const) {
     test(`refuses a ${state} server with UNAVAILABLE rather than waiting on it`, async () => {
       const fake = fakeContext({ state })
       const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
       expect(message).toMatch(/^UNAVAILABLE: /)
-      expect(message).toContain(state)
+      expect(message).toContain(expected)
       expect(fake.calls).toEqual([])
     })
   }

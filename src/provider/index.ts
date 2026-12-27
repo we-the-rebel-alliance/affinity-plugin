@@ -7,7 +7,7 @@
  * this module never writes one by hand.
  *
  * The provider refuses fast instead of waiting on a server that will not answer: a server that needs a sign-in is
- * `NEEDS_SIGN_IN`, one that is missing, disabled, failed or still connecting is `UNAVAILABLE` with its state and a next
+ * `NEEDS_SIGN_IN`, one that is missing, disabled, failed, unknown or still connecting is `UNAVAILABLE` with its state and a next
  * step. Affinity's own failure is mapped to the contract's code: a rate limit or the firm's monthly quota is
  * `RATE_LIMITED`, a missing scope `SCOPE_MISSING`, a refused permission `PERMISSION_DENIED`, and anything else
  * `UNAVAILABLE`, one redacted line.
@@ -39,7 +39,7 @@ export interface ServerState {
   /** The server name: `affinity`, or `affinity-<alias>`. */
   readonly name: string
   /** `missing` when the host lists no server under that name. */
-  readonly state: "missing" | "connected" | "pending" | "needs_auth" | "failed" | "disabled"
+  readonly state: "missing" | "connected" | "pending" | "needs_auth" | "failed" | "disabled" | "unknown"
   /** The host's own reason, unredacted; callers redact before showing it. */
   readonly reason?: string
 }
@@ -80,7 +80,7 @@ async function serverState(ctx: ProviderContext, alias: string): Promise<ServerS
   const server = servers.find((entry) => entry.name === name)
   if (server === undefined) return { name, state: "missing" }
   const status = server.status as { readonly status?: ServerState["state"]; readonly error?: string } | undefined
-  if (status?.status === undefined) return { name, state: "pending" }
+  if (status?.status === undefined) return { name, state: "unknown", reason: "the MCP server status is unknown" }
   if (status.status === "failed" || status.status === "needs_auth") return { name, state: status.status, ...(status.error === undefined ? {} : { reason: status.error }) }
   return { name, state: status.status }
 }
@@ -88,13 +88,21 @@ async function serverState(ctx: ProviderContext, alias: string): Promise<ServerS
 /** A refusal for a server that cannot take a call, with the state and the next step a person needs. */
 function serverRefusal(state: ServerState, alias: string): RegisterError {
   if (state.state === "needs_auth") {
-    return new RegisterError(refusal("NEEDS_SIGN_IN", `the ${state.name} MCP server needs a sign-in`, `Run /connect and choose ${state.name}, then try again.`))
+    return new RegisterError(refusal("NEEDS_SIGN_IN", `${state.name} needs a sign-in`, `Open /mcps, choose ${state.name} and sign in, or run: opencode mcp auth ${state.name}`))
   }
   const reason =
-    state.state === "missing" ? "the host lists no server under that name" : `the server is ${state.state}${state.reason === undefined ? "" : `: ${redactReason(state.reason)}`}`
-  return new RegisterError(
-    refusal("UNAVAILABLE", `the ${state.name} MCP server cannot take a call: ${reason}`, `Check options.accounts.${alias}, run /connect and choose ${state.name}, then try again.`)
-  )
+    state.state === "missing"
+      ? "the host lists no server under that name"
+      : state.state === "pending"
+        ? "the server is still connecting"
+        : state.state === "unknown"
+          ? (state.reason ?? "the MCP server status is unknown")
+          : `the server is ${state.state}${state.reason === undefined ? "" : `: ${redactReason(state.reason)}`}`
+  const next =
+    state.state === "pending"
+      ? "Ask again in a few seconds."
+      : `Check options.accounts.${alias}. Open /mcps, choose ${state.name} and sign in, or run: opencode mcp auth ${state.name}`
+  return new RegisterError(refusal("UNAVAILABLE", `the ${state.name} MCP server cannot take a call: ${reason}`, next))
 }
 
 /**

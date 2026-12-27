@@ -8,8 +8,8 @@ one line for each.
 
 ## The common ones
 
-- **`NEEDS_SIGN_IN`**: the alias's MCP server has no sign-in. Run `/connect` and choose that server (`affinity`,
-  `affinity-work`, …), then call again.
+- **`NEEDS_SIGN_IN`**: the alias's MCP server has no sign-in. Open `/mcps`, choose that server (`affinity`,
+  `affinity-work`, …) and sign in, or run `opencode mcp auth <server>`, then call again.
 - **`ACCOUNT_REQUIRED`**: more than one alias is configured and the call named none. Pass `account`; the refusal's next
   step lists the aliases. `ACCOUNT_UNKNOWN` means the alias is not one `options.accounts` declares.
 - **`Unknown client_id` at sign-in**: an Affinity admin must add OpenCode's client URL under Settings, Manage Apps, or

@@ -8,14 +8,14 @@ build step.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.2
 ```
 
-`v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
+`v0.0.0-beta.2` is a beta release for OpenCode 2.6.7.
 
 ## Sign in
 
-Open OpenCode and run `/connect`, then choose **affinity** for the default account. One account needs no options at
+Open OpenCode and open `/mcps`, then choose **affinity** and sign in (or run `opencode mcp auth affinity`). One account needs no options at
 all. OpenCode owns the sign-in screen and connection state; the plugin supplies neutral provider copy and artwork
 through `presentation.v1.json`.
 
@@ -36,7 +36,7 @@ One alias per Affinity organisation or person, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.2",
       "options": {
         "accounts": {
           "work": {},
@@ -49,7 +49,7 @@ One alias per Affinity organisation or person, each signed in on its own:
 ```
 
 Each alias is one Affinity MCP server, `affinity` for the default account and `affinity-<alias>` for the others, and
-each is signed in with `/connect`. OpenCode keys the OAuth per server, so two organisations stay apart. The plugin's own
+each is signed in through `/mcps` (or `opencode mcp auth affinity-<alias>`). OpenCode keys the OAuth per server, so two organisations stay apart. The plugin's own
 methods take `account`; Affinity's pass-through MCP tools take no `account` field and are selected by their server
 namespace, such as `affinity-work_`. See [Accounts](../accounts.md) for the profile and the server names.
 
@@ -61,8 +61,8 @@ Ask OpenCode for the plugin's status, or call it in Code Mode:
 await tools.affinity.status()
 ```
 
-Every account's state is one line. An account that needs a new sign-in reads `needs_sign_in` and names the server to
-choose in `/connect`.
+Every account's state is one line. An account that needs a sign-in reads `needs_sign_in` and names the server to
+choose in `/mcps` (or pass to `opencode mcp auth <server>`).
 
 ## Next
 

@@ -68,11 +68,11 @@ describe("the plugin on OpenCode 2.6.7", () => {
       tested: [],
       note: "OpenCode 2.6.7 is the supported target for affinity, and has not been recorded as tested yet."
     })
-    // No Affinity sign-in exists in this host: the honest state is "sign in", and a host that is still connecting says ready.
-    expect(["ready", "needs_sign_in"]).toContain(status.state)
+    // No Affinity sign-in exists in this host: the honest state is "sign in", or an error while the host is still connecting.
+    expect(["needs_sign_in", "error"]).toContain(status.state)
     expect(status.accounts.map((account) => account.alias)).toEqual(["work", "personal"])
-    for (const account of status.accounts) expect(["ready", "needs_sign_in"]).toContain(account.state)
-    if (status.state === "needs_sign_in") expect(typeof status.nextStep).toBe("string")
+    for (const account of status.accounts) expect(["needs_sign_in", "error"]).toContain(account.state)
+    expect(typeof status.nextStep).toBe("string")
   })
 
   test("asks for the account over RPC, and refuses an alias it does not serve", async () => {
