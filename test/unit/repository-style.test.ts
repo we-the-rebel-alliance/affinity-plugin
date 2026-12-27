@@ -259,7 +259,7 @@ interface Job {
 const reusable = (name: string): string => `we-the-rebel-alliance/.github/.github/workflows/${name}@master`
 
 /** The commit of `we-the-rebel-alliance/.github` the release workflow is pinned to. */
-const RELEASE = "df619fa03ec7fcd69cf0c415170edc204c6418b9"
+const RELEASE = "676c58ee37ae4d3661ffca68150f37bfe84adabc"
 
 describe("the reusable workflows", () => {
   test("CI calls the reusable plugin CI on the public runner, install included, on the tested host", () => {
@@ -434,7 +434,7 @@ describe("the package", () => {
   test("names the package version in the manifest, the lockfile and the changelog", () => {
     const version = pkg.version ?? ""
     expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
-    expect(version).toBe("0.0.0-beta.2")
+    expect(version).toBe("0.0.0-beta.3")
     expect(lock.version).toBe(version)
     expect(lock.packages?.[""]?.version).toBe(version)
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])
