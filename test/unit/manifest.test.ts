@@ -94,7 +94,7 @@ describe("the manifest", () => {
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
     expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toBe("0.0.0-beta.3")
+    expect(pkg.version).toBe("0.0.0-beta.4")
   })
 
   test("keeps the namespace line within the fixed budget", () => {

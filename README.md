@@ -112,7 +112,7 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.3
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.4
 
 # open OpenCode, open /mcps and choose affinity (or run: opencode mcp auth affinity), then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -417,7 +417,7 @@ Releases are tags, not npm packages. A release is prepared in one pull request, 
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
 `master`'s CI passed; the release workflow checks that the tag is on `master` and names the version, packs the tarball
 with the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
-`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.3`. `v0.0.0-beta.3` is a beta release for OpenCode 2.6.7.
+`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.4`. `v0.0.0-beta.4` is a beta release for OpenCode 2.6.7.
 
 ## Licence
 

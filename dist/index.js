@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/affinity-plugin 0.0.0-beta.3. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/affinity-plugin 0.0.0-beta.4. Built by scripts/build.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -28672,9 +28672,15 @@ var ENDPOINT = "https://mcp.affinity.co/mcp";
 function mcpServerUrl() {
   return ENDPOINT;
 }
+var UNIT_WORDS = "bytes?|kb|mb|gb|ms|s|sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?|rows?|items?|records?|results?|companies|people|persons?|notes?|meetings?|entr(?:y|ies)|fields?|chars?|characters?|lines?|words?|tokens?|calls?|requests?|pages?|users?|opportunities|lists?|files?";
+var STATUS_429 = new RegExp(`(?<![a-z0-9_/-])429(?![a-z0-9_/-])(?!:\\d)(?![ \\t]{1,8}(?:${UNIT_WORDS})\\b)`, "i");
+var STATUS_401 = new RegExp(`(?<![a-z0-9_/-])401(?![a-z0-9_/-])(?!:\\d)(?![ \\t]{1,8}(?:${UNIT_WORDS})\\b)`, "i");
+var RATE_LIMIT = /rate[-_ ]?limit|quota/i;
+var SCOPE_MISSING = /insufficient[-_ ]?scope/i;
+var AUTH_FAILURE = /\b(?:unauthori[sz]ed|unauthenticated|invalid[-_ ]token|needs[-_ ]auth|needs[-_ ]sign[-_ ]?in|sign[-_ ]?in[-_ ]required)\b/i;
 function vendorRefusal(error2, tool, account) {
   const text3 = redactReason(error2.message);
-  if (/\b429\b|rate.?limit|quota/i.test(error2.message)) {
+  if (STATUS_429.test(error2.message) || RATE_LIMIT.test(error2.message)) {
     return new RegisterError(
       refusal(
         "RATE_LIMITED",
@@ -28683,13 +28689,17 @@ function vendorRefusal(error2, tool, account) {
       )
     );
   }
-  if (/insufficient.?scope/i.test(error2.message)) {
+  if (SCOPE_MISSING.test(error2.message)) {
     return new RegisterError(
       refusal("SCOPE_MISSING", `the ${account} sign-in lacks a scope ${tool} needs (${text3})`, "Sign in to Affinity again with the mcp scope, then try again.", {
         account,
         shortfall: { what: `Affinity: allow the mcp scope for the ${account} account`, fix: "sign_in" }
       })
     );
+  }
+  if (STATUS_401.test(error2.message) || AUTH_FAILURE.test(error2.message)) {
+    const server = serverName(account);
+    return new RegisterError(refusal("NEEDS_SIGN_IN", `${server} needs a sign-in (${text3})`, `Open /mcps, choose ${server} and sign in, or run: opencode mcp auth ${server}`));
   }
   return new RegisterError(refusal("UNAVAILABLE", `Affinity's ${tool} failed: ${text3}`, "Try again; if it keeps failing, check the plugin's status."));
 }

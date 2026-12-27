@@ -153,6 +153,100 @@ describe("the provider", () => {
     expect(message).toContain("mcp scope")
   })
 
+  for (const variant of [
+    "HTTP 401",
+    "status:401",
+    "401: session expired",
+    "Unauthorized",
+    "unauthorised",
+    "unauthenticated",
+    "invalid_token",
+    "needs auth",
+    "needs sign-in",
+    "sign-in required",
+    "needs_sign_in"
+  ]) {
+    test(`maps provider auth failure "${variant}" to NEEDS_SIGN_IN with sign-in guidance`, async () => {
+      const fake = fakeContext({ fail: { tool: "get_meetings", message: variant } })
+      const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
+      expect(message).toMatch(/^NEEDS_SIGN_IN: /)
+      expect(message).toContain("affinity-work needs a sign-in")
+      expect(message).toContain("Open /mcps, choose affinity-work and sign in, or run: opencode mcp auth affinity-work")
+      expect(message.split("\n")).toHaveLength(1)
+    })
+  }
+
+  test("names the default server affinity for a vendor auth failure on the default alias", async () => {
+    const provider = createProvider({
+      tool: { list: async () => [{ id: toolAction("affinity", "get_meetings"), execute: async () => Promise.reject(new ToolError({ message: "HTTP 401" })) }] },
+      mcp: { list: async () => ({ data: [{ name: "affinity", status: { status: "connected" } }] }) }
+    } as unknown as ProviderContext)
+    const message = await refusalOf(() => provider.call("default", "get_meetings", {}, callOf("default")))
+    expect(message).toMatch(/^NEEDS_SIGN_IN: /)
+    expect(message).toContain("affinity needs a sign-in")
+    expect(message).toContain("Open /mcps, choose affinity and sign in, or run: opencode mcp auth affinity")
+  })
+
+  for (const variant of ["429 Too Many Requests", "status:429", "429: slowed down", "rate-limit exceeded", "monthly quota reached"]) {
+    test(`maps rate-limit variant "${variant}" to RATE_LIMITED`, async () => {
+      const fake = fakeContext({ fail: { tool: "get_meetings", message: variant } })
+      const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
+      expect(message).toMatch(/^RATE_LIMITED: /)
+    })
+  }
+
+  for (const variant of ["403 insufficient_scope", "401 insufficient_scope", "Unauthorized: insufficient_scope"]) {
+    test(`prefers SCOPE_MISSING over NEEDS_SIGN_IN for "${variant}"`, async () => {
+      const fake = fakeContext({ fail: { tool: "get_meetings", message: variant } })
+      const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
+      expect(message).toMatch(/^SCOPE_MISSING: /)
+    })
+  }
+
+  for (const variant of [
+    "Error at src/index.ts:401:9",
+    "Error at src/index.ts:401:12",
+    "Error at src/index.ts:429:12",
+    "missing entity rec-401",
+    "missing entity rec-429",
+    "failed for req_401",
+    "response was 401 bytes",
+    "response was 429 bytes",
+    "read 429 records",
+    "returned 401 items"
+  ]) {
+    test(`does not false-positive on "${variant}"`, async () => {
+      const fake = fakeContext({ fail: { tool: "get_meetings", message: variant } })
+      const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
+      expect(message).toMatch(/^UNAVAILABLE: /)
+    })
+  }
+
+  test("redacts bearer tokens and query parameter values on NEEDS_SIGN_IN", async () => {
+    const fake = fakeContext({
+      fail: {
+        tool: "get_meetings",
+        message: `HTTP 401: Bearer ${BEARER} https://mcp.affinity.co/mcp?token=${BEARER}&code=${BEARER}`
+      }
+    })
+    const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
+    expect(message).toMatch(/^NEEDS_SIGN_IN: /)
+    expect(message).not.toContain(BEARER)
+    expect(message).toContain("Bearer …")
+    expect(message).toContain("token=…")
+    expect(message).toContain("code=…")
+  })
+
+  test("classifies long adversarial failure messages in linear time", async () => {
+    const payloads = [`401${" ".repeat(100_000)}x`, `429${" ".repeat(100_000)}x`, `401${":".repeat(100_000)}`, `${"rec-401 ".repeat(15_000)}x`, `${"needs ".repeat(15_000)}x`]
+    const start = performance.now()
+    for (const payload of payloads) {
+      const fake = fakeContext({ fail: { tool: "get_meetings", message: payload } })
+      await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
+    }
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
   test("maps any other vendor failure to UNAVAILABLE and never leaks a token", async () => {
     const fake = fakeContext({ fail: { tool: "get_meetings", message: `Bad request: token Bearer ${BEARER} is expired` } })
     const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
