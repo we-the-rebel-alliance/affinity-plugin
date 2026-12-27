@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/affinity-plugin",
-  "version": "0.0.0-beta.4",
+  "version": "0.0.0-beta.5",
   "private": true,
   "type": "module",
   "description": "Affinity CRM for OpenCode: the firm's companies, people, deals, notes and meetings through its MCP tools",
@@ -51,7 +51,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.3",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.4",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vitest": "5.1.1",
@@ -133,6 +133,27 @@
           "default": false,
           "title": "Allow an untested host",
           "description": "Reserved. The beta supports OpenCode 2.6.7; any other release starts and reports untested status."
+        },
+        "oauth": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "format": "uri",
+              "description": "HTTPS Client ID Metadata Document URL (<app>/oauth/client.json). Omit for dynamic registration."
+            },
+            "redirectUri": {
+              "type": "string",
+              "minLength": 1,
+              "format": "uri",
+              "description": "HTTPS redirect URI (<app>/connected) with no explicit port."
+            }
+          },
+          "required": [
+            "redirectUri"
+          ]
         }
       },
       "additionalProperties": false
@@ -145,6 +166,16 @@
       "accounts_list": {
         "class": "read",
         "accounts": "none"
+      },
+      "accounts_add": {
+        "class": "admin",
+        "accounts": "none",
+        "effect": "ask"
+      },
+      "accounts_remove": {
+        "class": "admin",
+        "accounts": "none",
+        "effect": "ask"
       },
       "events_list": {
         "class": "read",

@@ -12,6 +12,7 @@ import type { CurrentUser } from "../provider/answers.ts"
 import type { Provider } from "../provider/index.ts"
 import { quotaCost } from "./quota.ts"
 import { signedInUser } from "./scope.ts"
+import type { VerifiedOwnerCache } from "./status.ts"
 
 /** The one source every page, probe and cursor names. `events_list` imports it, so the id is written once. */
 export const SOURCE = "affinity"
@@ -59,7 +60,7 @@ function scopesOf(user: CurrentUser): readonly string[] | undefined {
 }
 
 /** The `probe` handler. */
-export function probeHandler(provider: Provider): MethodHandler {
+export function probeHandler(provider: Provider, owners?: VerifiedOwnerCache): MethodHandler {
   return {
     description: "Read who is signed in to Affinity for one account alias, and the grant scopes the provider reports, without reading any recorded data.",
     input: {
@@ -75,9 +76,12 @@ export function probeHandler(provider: Provider): MethodHandler {
       if (source !== undefined && source !== SOURCE) {
         throw new RegisterError(refusal("SOURCE_UNKNOWN", "This plugin probes one source, affinity", 'Leave source out, or pass "affinity".'))
       }
+      const started = await owners?.begin(call.account)
       const user = await signedInUser(provider, call.account, call)
+      const owner = ownerOf(user)
+      if (started !== undefined) await owners?.record(call.account, owner, started)
       const scopes = scopesOf(user)
-      return probeResult({ source: SOURCE, account: call.account, owner: ownerOf(user) }, { ...(scopes === undefined ? {} : { scopes }), cost: quotaCost(1) })
+      return probeResult({ source: SOURCE, account: call.account, owner }, { ...(scopes === undefined ? {} : { scopes }), cost: quotaCost(1) })
     }
   }
 }

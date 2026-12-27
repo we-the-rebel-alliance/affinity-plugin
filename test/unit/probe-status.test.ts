@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest"
 import { ACCOUNTS_SCHEMA } from "../../src/handlers/accounts.ts"
 import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest } from "../../src/manifest.ts"
-import { createProvider, type Provider } from "../../src/provider/index.ts"
+import { createProvider, type Provider, type ProviderContext } from "../../src/provider/index.ts"
 import { fakeContext, whoami } from "../conformance/fake.ts"
 import { callOf, handlersFor, profiles, refusalOf, tableFor } from "./helpers.ts"
 
@@ -30,7 +30,7 @@ type StatusAnswer = {
   version: string
   host: { version: string; range: string; tested: string[] }
   state: string
-  accounts: { alias: string; state: string; reason?: string }[]
+  accounts: { alias: string; state: string; owner?: { id: string; label: string; orgs?: { id: string; label: string }[] }; reason?: string }[]
   unguardedAgents: string[]
   nextStep: string | null
 }
@@ -221,6 +221,94 @@ describe("status", () => {
     const answer = (await table.status.run({}, callOf("work"))) as StatusAnswer
     expect(answer).toMatchObject({ state: "error", accounts: [] })
   })
+
+  test("populates owner from a verified probe without extra provider calls and drops it when revision changes or throws", async () => {
+    const fake = fakeContext()
+    const revisions: Record<string, string> = { work: "rev-1", personal: "rev-1" }
+    let throwRevision = false
+    const table = tableFor({
+      provider: createProvider(fake.ctx),
+      hostVersion: "2.6.7",
+      accountProblems: [],
+      profiles: profiles(),
+      credentialRevision: async (alias) => {
+        if (throwRevision) throw new Error("host unavailable")
+        return revisions[alias]
+      }
+    })
+
+    await table.probe.run({}, callOf("work"))
+    const afterProbeCalls = fake.calls.length
+    const ready = (await table.status.run({}, callOf("work"))) as StatusAnswer
+    expect(fake.calls).toHaveLength(afterProbeCalls)
+    expect(ready.accounts[0]?.owner).toEqual({
+      id: "affinity:tenant:4821:user:77",
+      label: "Pilot Owner (Example Ventures)",
+      orgs: [{ id: "affinity:tenant:4821", label: "Example Ventures" }]
+    })
+    expect(ready.accounts[1]?.owner).toBeUndefined()
+
+    // A revision failure keeps status ready without crashing and omits owner.
+    throwRevision = true
+    const revisionErr = (await table.status.run({}, callOf("work"))) as StatusAnswer
+    expect(revisionErr.state).toBe("ready")
+    expect(revisionErr.accounts[0]?.owner).toBeUndefined()
+
+    // Re-probe and then change revision to simulate revoke / credential swap.
+    throwRevision = false
+    await table.probe.run({}, callOf("work"))
+    await table.probe.run({}, callOf("personal"))
+    revisions["work"] = "rev-2"
+    const swapped = (await table.status.run({}, callOf("work"))) as StatusAnswer
+    expect(swapped.accounts[0]?.owner).toBeUndefined()
+    expect(swapped.accounts[1]?.owner?.id).toBe("affinity:tenant:9001:user:88")
+  })
+
+  test("omits owner when a server is no longer connected", async () => {
+    let serverStatus: "connected" | "needs_auth" = "connected"
+    const fake = fakeContext()
+    const provider: Provider = {
+      async serverState(alias) {
+        return { name: `affinity-${alias}`, state: serverStatus }
+      },
+      call: createProvider(fake.ctx).call
+    }
+    const table = tableFor({ provider, hostVersion: "2.6.7", accountProblems: [], profiles: profiles() })
+    await table.probe.run({}, callOf("work"))
+    serverStatus = "needs_auth"
+    const answer = (await table.status.run({}, callOf("work"))) as StatusAnswer
+    expect(answer.accounts[0]?.state).toBe("needs_sign_in")
+    expect(answer.accounts[0]?.owner).toBeUndefined()
+  })
+
+  test("keeps sibling accounts healthy when one reports an unrecognized MCP status or list data is not an array", async () => {
+    const mixedProvider = createProvider({
+      tool: { list: async () => [] },
+      mcp: {
+        list: async () => ({
+          data: [
+            { name: "affinity-work", status: { status: "mystery_state?token=secretValue123456" } },
+            { name: "affinity-personal", status: { status: "connected" } }
+          ]
+        })
+      }
+    } as unknown as ProviderContext)
+    const mixed = (await tableFor({ provider: mixedProvider, hostVersion: "2.6.7", accountProblems: [], profiles: profiles() }).status.run({}, callOf("work"))) as StatusAnswer
+    expect(mixed.state).toBe("error")
+    expect(mixed.accounts[0]?.state).toBe("error")
+    expect(mixed.accounts[0]?.reason).toContain("unrecognized status")
+    expect(mixed.accounts[0]?.reason).not.toContain("secretValue123456")
+    expect(mixed.accounts[1]).toEqual({ alias: "personal", state: "ready" })
+
+    const badListProvider = createProvider({
+      tool: { list: async () => [] },
+      mcp: { list: async () => ({ data: "not-an-array" }) }
+    } as unknown as ProviderContext)
+    const badList = (await tableFor({ provider: badListProvider, hostVersion: "2.6.7", accountProblems: [], profiles: profiles() }).status.run({}, callOf("work"))) as StatusAnswer
+    expect(badList.state).toBe("error")
+    expect(badList.accounts[0]).toMatchObject({ alias: "work", state: "error", reason: "the MCP server list is unreadable" })
+    expect(badList.accounts[1]).toMatchObject({ alias: "personal", state: "error", reason: "the MCP server list is unreadable" })
+  })
 })
 
 describe("accounts_list and per-alias revoke", () => {
@@ -296,5 +384,74 @@ describe("accounts_list and per-alias revoke", () => {
     const { handlers } = handlersFor()
     const message = await refusalOf(() => handlers.accounts_list.run({ extra: "work" }, callOf("work")))
     expect(message).toMatch(/^INPUT_INVALID: /)
+  })
+
+  test("handles accounts_add and accounts_remove with strict schemas and live accounts_list", async () => {
+    const { createHandlers } = await import("../../src/handlers/index.ts")
+    const { createVerifiedOwners } = await import("../../src/handlers/status.ts")
+    const { createProvider } = await import("../../src/provider/index.ts")
+    const { fakeContext } = await import("../conformance/fake.ts")
+    const { WORK_USER } = await import("../conformance/fake.ts")
+    const { ownerOf } = await import("../../src/handlers/probe.ts")
+    const { readCurrentUser } = await import("../../src/provider/answers.ts")
+
+    const live: Array<{ readonly alias: string }> = [{ alias: "work" }]
+    const owners = createVerifiedOwners()
+    const user = readCurrentUser({ output: WORK_USER })
+    if (user === undefined) throw new Error("expected user")
+    const started = await owners.begin("work")
+    await owners.record("work", ownerOf(user), started)
+    expect(await owners.get("work")).toBeDefined()
+    owners.clear("work")
+    expect(await owners.get("work")).toBeUndefined()
+
+    const transport = fakeContext()
+    const table = createHandlers({
+      provider: createProvider(transport.ctx),
+      hostVersion: "2.6.7",
+      accountProblems: [],
+      profiles: [{ alias: "work" }],
+      getAccounts: () => live,
+      owners,
+      dynamicAccounts: {
+        add: async (input) => {
+          const alias = input?.alias ?? "a123456789abc"
+          if (live.some((entry) => entry.alias === alias)) {
+            return { ok: false as const, code: "ACCOUNT_DUPLICATE" as const, what: `account "${alias}" already exists`, next: "Choose another alias." }
+          }
+          live.push({ alias })
+          return { ok: true as const, value: { alias, name: `affinity-${alias}`, addedAt: "2026-12-27T00:00:00.000Z", problems: [] } }
+        },
+        remove: async (input) => {
+          if (input.alias === "work") {
+            return { ok: false as const, code: "ACCOUNT_STATIC" as const, what: "work is static", next: "Edit options.accounts." }
+          }
+          const idx = live.findIndex((entry) => entry.alias === input.alias)
+          if (idx < 0) {
+            return { ok: false as const, code: "ACCOUNT_UNKNOWN" as const, what: `no dynamic account "${input.alias}"`, next: "Add it first." }
+          }
+          live.splice(idx, 1)
+          owners.clear(input.alias)
+          return { ok: true as const, value: { alias: input.alias, name: `affinity-${input.alias}`, removed: true as const, problems: [] } }
+        }
+      }
+    })
+
+    const added = await table["accounts_add"]?.run({ alias: "second" }, callOf("work"))
+    expect(added).toMatchObject({ alias: "second", name: "affinity-second", problems: [] })
+    const listed = (await table["accounts_list"]?.run({}, callOf("work"))) as { readonly accounts: readonly { readonly account: string }[] }
+    expect(listed.accounts.map((entry) => entry.account)).toEqual(["work", "second"])
+
+    const add = table["accounts_add"]
+    const remove = table["accounts_remove"]
+    if (add === undefined || remove === undefined) throw new Error("expected dynamic account handlers")
+    expect(await refusalOf(() => add.run({ alias: "second" }, callOf("work")))).toMatch(/^INPUT_INVALID: /)
+    expect(await refusalOf(() => remove.run({ alias: "work" }, callOf("work")))).toMatch(/^INPUT_INVALID: /)
+    expect(await refusalOf(() => remove.run({ alias: "missing" }, callOf("work")))).toMatch(/^ACCOUNT_UNKNOWN: /)
+
+    const removed = await remove.run({ alias: "second" }, callOf("work"))
+    expect(removed).toEqual({ alias: "second", name: "affinity-second", removed: true, problems: [] })
+    const listedAfter = (await table["accounts_list"]?.run({}, callOf("work"))) as { readonly accounts: readonly { readonly account: string }[] }
+    expect(listedAfter.accounts.map((entry) => entry.account)).toEqual(["work"])
   })
 })

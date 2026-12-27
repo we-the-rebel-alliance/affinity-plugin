@@ -4,7 +4,7 @@
  * sign-in and credential revision, refuses a changed binding before dispatch, then checks the write scope and runs the
  * vendor tool once. Every commit answer carries the account, the vendor result and `trust: "untrusted"`.
  */
-import { createMcpActionAllowance, type HandlerTable, type MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
+import { createMcpActionAllowance, type HandlerTable, type MethodCall, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
 import { describe, expect, test } from "vitest"
 import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest } from "../../src/manifest.ts"
@@ -527,5 +527,28 @@ describe("the action handlers", () => {
       expect(calls.at(-2), action.id).toEqual({ alias: "work", tool: "get_current_user", input: {} })
       expect(calls.at(-1), action.id).toMatchObject({ alias: "work", tool: action.id.slice("affinity.".length).replaceAll("-", "_") })
     }
+  })
+
+  test("preserves retryAfterSec on an uncertain RATE_LIMITED commit failure", async () => {
+    const provider: Provider = {
+      serverState: async (alias) => ({ name: `affinity-${alias}`, state: "connected" }),
+      call: async (_alias, tool) => {
+        if (tool === "get_current_user") return { output: WORK_USER, content: [] } as unknown as ToolResult
+        throw new RegisterError(refusal("RATE_LIMITED", "rate limit exceeded", "Call it again later.", { retryAfterSec: 30 }))
+      }
+    }
+    const table = tableFor(provider)
+    const preview = await handlerFor(table, "preview_create_company").run({ name: "Northwind" }, callOf("work"))
+    let caught: unknown
+    try {
+      await handlerFor(table, "commit_create_company").run({ planId: "plan_1" }, commitCall(preview))
+    } catch (error) {
+      caught = error
+    }
+    expect((caught as { refusal?: { code?: string; retryAfterSec?: number; next?: string } })?.refusal).toMatchObject({
+      code: "RATE_LIMITED",
+      retryAfterSec: 30
+    })
+    expect((caught as { refusal?: { next?: string } })?.refusal?.next).toContain("do not retry automatically")
   })
 })

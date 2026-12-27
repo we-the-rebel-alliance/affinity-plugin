@@ -10,6 +10,8 @@ are generated from the manifest.
 |---|---|---|---|
 | `status` | read | none | none |
 | `accounts_list` | read | none | none |
+| `accounts_add` | admin | none | none |
+| `accounts_remove` | admin | none | none |
 | `events_list` | read | optional | `get_current_user`, `get_meetings`, `search_all_companies` |
 | `probe` | read | optional | `get_current_user` |
 | `mcp:get_current_user` | read | none | `get_current_user` |

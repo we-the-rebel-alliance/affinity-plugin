@@ -22,7 +22,7 @@ import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest, PACKAGE } from "../../src/manifest.ts"
 import { createProvider } from "../../src/provider/index.ts"
 import { named, type TestHandlers } from "../support/handlers.ts"
-import { fakeContext, NOW } from "./fake.ts"
+import { fakeContext, NOW, whoami } from "./fake.ts"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const FIXTURE = join(ROOT, "fixtures", "conformance.json")
@@ -144,6 +144,23 @@ async function record() {
   )
 
   const crossed = await page(first.handlers, "a work cursor passed under personal", { source: "affinity", account: "personal", cursor }, "CURSOR_INVALID")
+  const swapped = handlersFor({
+    users: {
+      work: whoami(4821, "Example Ventures", 99, "Swapped", "Owner", "swapped.owner@example.com", ["mcp", "mcp.read", "offline_access"])
+    }
+  })
+  const ownerSwapCall = await page(swapped.handlers, "a work cursor passed after signing in as a third owner", { source: "affinity", account: "work", cursor }, "CURSOR_INVALID")
+  if (ownerSwapCall.refuses === undefined || !ownerSwapCall.refuses.startsWith("CURSOR_INVALID:")) {
+    throw new Error(`the owner-swap check did not refuse with CURSOR_INVALID: ${String(ownerSwapCall.refuses ?? ownerSwapCall.answer)}`)
+  }
+  const workAnswer = workFirst.answer as { readonly owner?: { readonly id?: string }; readonly events?: readonly { readonly account?: string; readonly external_id?: string }[] }
+  const personalAnswer = personal.answer as { readonly owner?: { readonly id?: string }; readonly events?: readonly { readonly account?: string; readonly external_id?: string }[] }
+  const workIds = new Set((workAnswer.events ?? []).map((event) => event.external_id))
+  const isolated =
+    workAnswer.owner?.id !== personalAnswer.owner?.id &&
+    (workAnswer.events ?? []).every((event) => event.account === "work") &&
+    (personalAnswer.events ?? []).every((event) => event.account === "personal" && !workIds.has(event.external_id))
+  if (!isolated) throw new Error("work and personal event results were not isolated")
   const unknownSource = await page(first.handlers, "a source this plugin does not have", { source: "notes", account: "work" }, "SOURCE_UNKNOWN")
   const unknownList = await page(first.handlers, "a list this plugin does not have", { source: "affinity", account: "work", list: "notes" }, "SOURCE_UNKNOWN")
   const scoped = await page(
@@ -191,7 +208,20 @@ async function record() {
       aliases: PROFILES.map((profile) => profile.alias),
       required: { method: "events_list", code: required.code },
       unknown: { method: "events_list", account: "nobodyhere", code: unknown.code },
-      cursors: [{ method: "events_list", account: "work", other: "personal", code: "CURSOR_INVALID" }]
+      cursors: [{ method: "events_list", account: "work", other: "personal", code: "CURSOR_INVALID" }],
+      ownerSwap: {
+        method: "events_list",
+        account: "work",
+        previousOwner: workAnswer.owner?.id ?? "affinity:tenant:4821:user:77",
+        nextOwner: "affinity:tenant:4821:user:99",
+        code: "CURSOR_INVALID"
+      },
+      isolation: {
+        method: "events_list",
+        first: "work",
+        second: "personal",
+        isolated: true
+      }
     },
     sources: {
       "affinity.meetings": {

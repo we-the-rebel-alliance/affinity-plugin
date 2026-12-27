@@ -24,7 +24,20 @@
         "other": "personal",
         "code": "CURSOR_INVALID"
       }
-    ]
+    ],
+    "ownerSwap": {
+      "method": "events_list",
+      "account": "work",
+      "previousOwner": "affinity:tenant:4821:user:77",
+      "nextOwner": "affinity:tenant:4821:user:99",
+      "code": "CURSOR_INVALID"
+    },
+    "isolation": {
+      "method": "events_list",
+      "first": "work",
+      "second": "personal",
+      "isolated": true
+    }
   },
   "sources": {
     "affinity.meetings": {
@@ -125,7 +138,7 @@
                 "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDU2NzYwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9",
             "more": false,
             "trust": "untrusted",
             "refused": [
@@ -222,7 +235,7 @@
                 "hash": "sha256:fee17ea4280a7702eb1522c8ce80028d03581c6371d712a180d6bbf9b21424fe"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ0NzQwMDAwMDAsImkiOiIxMDAxIiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDQ3NDAwMDAwMCwiaSI6IjEwMDEiLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9",
             "more": true,
             "trust": "untrusted",
             "refused": [
@@ -249,7 +262,7 @@
           "input": {
             "source": "affinity",
             "account": "work",
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ0NzQwMDAwMDAsImkiOiIxMDAxIiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ"
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDQ3NDAwMDAwMCwiaSI6IjEwMDEiLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9"
           },
           "answer": {
             "source": "affinity",
@@ -288,7 +301,7 @@
                 "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTQ0NzQwMDAwMDAsIjEwMDEiXSwicCI6WzE3OTQ0NzQwMDAwMDAsIjEwMDEiXSwieCI6MTEwNTkyMDAwMDAsInkiOjQ4Mzg0MDAwMDB9",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDU2NzYwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5NDQ3NDAwMDAwMCwiMTAwMSJdLCJwIjpbMTc5NDQ3NDAwMDAwMCwiMTAwMSJdLCJ4IjoxMTA1OTIwMDAwMCwieSI6NDgzODQwMDAwMH0",
             "more": false,
             "trust": "untrusted",
             "cost": {
@@ -351,7 +364,7 @@
                 "hash": "sha256:af75c89676a35af120aa1ce3d7465902b64ab3574ba479b31449a8f19fe88307"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiYTZlNzI2NWFmM2ExNzBkOSIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiYTZlNzI2NWFmM2ExNzBkOSIsImwiOiJtZWV0aW5ncyIsIm8iOiIxOGZhYTNjMzkzZDA5ODQ3IiwidCI6MTc5NDU2NzYwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9",
             "more": false,
             "trust": "untrusted",
             "cost": {
@@ -388,7 +401,7 @@
               ]
             },
             "events": [],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTQ1MjgwMDAwMDAsIiJdLCJwIjpbMTc5NDUyODAwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoxMjA5NjAwMDAwfQ",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDU2NzYwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5NDUyODAwMDAwMCwiIl0sInAiOlsxNzk0NTI4MDAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjEyMDk2MDAwMDB9",
             "more": false,
             "trust": "untrusted",
             "cost": {
@@ -499,7 +512,7 @@
                 "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3ODY3OTUyMDAwMDAsIiJdLCJwIjpbMTc4Njc5NTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5Ijo5Njc2ODAwMDAwfQ",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDU2NzYwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc4Njc5NTIwMDAwMCwiIl0sInAiOlsxNzg2Nzk1MjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjk2NzY4MDAwMDB9",
             "more": false,
             "trust": "untrusted",
             "refused": [
@@ -530,7 +543,7 @@
           "input": {
             "source": "affinity",
             "account": "work",
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3ODQxOTk2MDAwMDAsImkiOiJ-IiwiZyI6MTc4NDIwMzIwMDAwMCwidyI6MTc4NDIwMzIwMDAwMCwiZSI6WzE3ODQxMTY4MDAwMDAsIiJdLCJwIjpbMTc4NDExNjgwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoxMjA5NjAwMDAwfQ"
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc4NDE5OTYwMDAwMCwiaSI6In4iLCJnIjoxNzg0MjAzMjAwMDAwLCJ3IjoxNzg0MjAzMjAwMDAwLCJlIjpbMTc4NDExNjgwMDAwMCwiIl0sInAiOlsxNzg0MTE2ODAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjEyMDk2MDAwMDB9"
           },
           "expect": "expired",
           "answer": {
@@ -622,7 +635,7 @@
                 "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ1Njc2MDAwMDAsImkiOiJ-IiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3ODY3OTUyMDAwMDAsIiJdLCJwIjpbMTc4Njc5NTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5Ijo5Njc2ODAwMDAwfQ",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDU2NzYwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc4Njc5NTIwMDAwMCwiIl0sInAiOlsxNzg2Nzk1MjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjk2NzY4MDAwMDB9",
             "more": false,
             "trust": "untrusted",
             "refused": [
@@ -653,7 +666,7 @@
           "input": {
             "source": "affinity",
             "account": "personal",
-            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsInQiOjE3OTQ0NzQwMDAwMDAsImkiOiIxMDAxIiwiZyI6MTc5NDU3MTIwMDAwMCwidyI6MTc5NDU3MTIwMDAwMCwiZSI6WzE3OTM0OTEyMDAwMDAsIiJdLCJwIjpbMTc5MzQ5MTIwMDAwMCwiIl0sIngiOjExMDU5MjAwMDAwLCJ5IjoyNDE5MjAwMDAwfQ"
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDQ3NDAwMDAwMCwiaSI6IjEwMDEiLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9"
           },
           "expect": {
             "refuses": "CURSOR_INVALID"
@@ -3262,7 +3275,7 @@
     "emitted": [],
     "status": {
       "name": "affinity",
-      "version": "0.0.0-beta.4",
+      "version": "0.0.0-beta.5",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",
@@ -3273,11 +3286,31 @@
       "accounts": [
         {
           "alias": "work",
-          "state": "ready"
+          "state": "ready",
+          "owner": {
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
+          }
         },
         {
           "alias": "personal",
-          "state": "ready"
+          "state": "ready",
+          "owner": {
+            "id": "affinity:tenant:9001:user:88",
+            "label": "Pilot Owner (Owner Family Office)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:9001",
+                "label": "Owner Family Office"
+              }
+            ]
+          }
         }
       ],
       "unguardedAgents": [],

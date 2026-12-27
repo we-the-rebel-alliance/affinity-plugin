@@ -75,7 +75,7 @@ afterAll(async () => {
 })
 
 describe("the built plugin's skills on OpenCode 2.6.7", () => {
-  test("registers every skills/*/SKILL.md in an empty project with its YAML description", async () => {
+  test("keeps bundled skills quiet when no account is connected", async () => {
     const { OpenCode } = await import("@opencode/sdk")
     const loaded = (await import(new URL("../../dist/index.js", import.meta.url).href)) as { readonly default: Plugin.Plugin }
     const host = await OpenCode.create({
@@ -100,18 +100,13 @@ describe("the built plugin's skills on OpenCode 2.6.7", () => {
         .map((skill) => skill.id)
         .sort()
       expect(bundled.length).toBeGreaterThan(0)
-      expect(own).toEqual(bundled)
+      expect(own).toEqual([])
       for (const id of bundled) {
-        const skill = listed.data.find((entry) => entry.id === id)
         const parsed = frontmatter(await readFile(join(skillsDir, id, "SKILL.md"), "utf8"))
         const expected = parsed["description"]
         if (typeof expected !== "string") throw new Error(`SKILL.md for "${id}" has no description`)
         expect(expected.trim()).not.toBe("")
         for (const marker of [">", "|", ">-", "|-", ">+", "|+"]) expect(expected.trim(), `the ${id} skill registers the block marker ${marker}`).not.toBe(marker)
-        expect(skill?.path).toBe(join(skillsDir, id, "SKILL.md"))
-        expect(skill?.name).toBe(id)
-        expect(skill?.description).toBe(expected)
-        expect(skill?.content.trim()).not.toBe("")
       }
     } finally {
       await host.close()

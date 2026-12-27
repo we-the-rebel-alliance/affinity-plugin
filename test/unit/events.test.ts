@@ -161,17 +161,76 @@ describe("the meetings page", () => {
 
   test("refuses another account's cursor as CURSOR_INVALID, never as an empty page", async () => {
     const first = await page({}, { since: "2026-11-01T00:00:00Z", limit: 1 })
-    const message = await refusalOf(() => handlersFor().handlers.events_list.run({ cursor: first.cursor }, callOf("personal")))
+    const { handlers, calls } = handlersFor()
+    const message = await refusalOf(() => handlers.events_list.run({ cursor: first.cursor }, callOf("personal")))
     expect(message).toMatch(/^CURSOR_INVALID: /)
     expect(message).toContain("Next step: ")
+    expect(calls).toEqual([])
   })
 
-  test("refuses a malformed cursor and a cursor made for another source", async () => {
-    const { handlers } = handlersFor()
-    for (const cursor of ["not-a-cursor", Buffer.from(JSON.stringify({ v: 2, b: "0000000000000000", l: "meetings" })).toString("base64url")]) {
+  test("binds cursors to the owner id digest without raw id or label and refuses a swapped owner under the same alias", async () => {
+    const { createHash } = await import("node:crypto")
+    const { decodeBoundCursor } = await import("@we-the-rebel-alliance/plugin-contract/cursor")
+    const user = JSON.parse(JSON.stringify(WORK_USER)) as typeof WORK_USER
+    const { handlers, calls } = handlersFor({ users: { work: user } })
+    const first = (await handlers.events_list.run({ since: "2026-11-01T00:00:00Z", limit: 1 }, callOf("work"))) as EventsListResult
+    expect(first.owner.id).toBe("affinity:tenant:4821:user:77")
+    if (typeof first.cursor !== "string") throw new Error("expected a string cursor")
+
+    const decoded = decodeBoundCursor({ plugin: "affinity", source: "affinity", account: "work" }, first.cursor)
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    const expectedDigest = createHash("sha256").update("affinity:tenant:4821:user:77", "utf8").digest("hex").slice(0, 16)
+    expect(decoded.state["o"]).toBe(expectedDigest)
+    const rawState = JSON.stringify(decoded.state)
+    expect(rawState).not.toContain("4821")
+    expect(rawState).not.toContain("Example Ventures")
+    expect(rawState).not.toContain("Pilot Owner")
+    expect(rawState).not.toContain("pilot.owner@example.com")
+
+    // Swap to a 3rd account (new tenant and user) under the same `work` alias.
+    user.tenant.id = 7777
+    user.tenant.name = "Third Firm"
+    user.user.id = 303
+    user.user.firstName = "Third"
+    user.user.lastName = "Owner"
+    user.user.emailAddress = "third.owner@example.test"
+
+    const before = calls.length
+    const message = await refusalOf(() => handlers.events_list.run({ cursor: first.cursor }, callOf("work")))
+    expect(message).toMatch(/^CURSOR_INVALID: /)
+    expect(message).not.toContain("4821")
+    expect(message).not.toContain("7777")
+    expect(message).not.toContain("Third Owner")
+    expect(calls.slice(before).map((call) => call.tool)).toEqual(["get_current_user"])
+
+    const fresh = (await handlers.events_list.run({ since: "2026-11-01T00:00:00Z" }, callOf("work"))) as EventsListResult
+    expect(fresh.owner.id).toBe("affinity:tenant:7777:user:303")
+    expect(fresh.events).toEqual([])
+
+    // An expired cursor from the old owner is still refused as CURSOR_INVALID rather than emitting an expired gap.
+    const old = handlersFor({ now: NOW - 120 * 86_400_000 })
+    const aged = (await old.handlers.events_list.run({ since: new Date(NOW - 121 * 86_400_000).toISOString() }, callOf("work"))) as EventsListResult
+    const expiredSwap = await refusalOf(() => handlers.events_list.run({ cursor: aged.cursor }, callOf("work")))
+    expect(expiredSwap).toMatch(/^CURSOR_INVALID: /)
+  })
+
+  test("refuses a malformed cursor, a cursor missing owner digest and a cursor made for another source before any call", async () => {
+    const { encodeBoundCursor } = await import("@we-the-rebel-alliance/plugin-contract/cursor")
+    const { handlers, calls } = handlersFor()
+    const missingOwner = encodeBoundCursor(
+      { plugin: "affinity", source: "affinity", account: "work" },
+      { l: "meetings", t: NOW, i: "", g: NOW, w: NOW, e: [NOW, ""], p: [NOW, ""], x: 86_400_000, y: 86_400_000 }
+    )
+    const badOwner = encodeBoundCursor(
+      { plugin: "affinity", source: "affinity", account: "work" },
+      { l: "meetings", o: "not-hex", t: NOW, i: "", g: NOW, w: NOW, e: [NOW, ""], p: [NOW, ""], x: 86_400_000, y: 86_400_000 }
+    )
+    for (const cursor of ["not-a-cursor", Buffer.from(JSON.stringify({ v: 2, b: "0000000000000000", l: "meetings" })).toString("base64url"), missingOwner, badOwner]) {
       const message = await refusalOf(() => handlers.events_list.run({ cursor }, callOf("work")))
       expect(message).toMatch(/^CURSOR_INVALID: /)
     }
+    expect(calls).toEqual([])
   })
 
   test("answers a gap once when the window is truncated, and reads on from its own cursor", async () => {

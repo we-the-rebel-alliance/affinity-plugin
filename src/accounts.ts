@@ -1,12 +1,22 @@
 /**
- * Affinity's accounts: one vendor MCP server per alias, the profile each alias carries, and per-alias disconnect/revoke
- * cleanup.
+ * Affinity's accounts: dynamic runtime accounts (Way B), validated `options.oauth` forwarding (no env vars, no
+ * `client_secret`, no fixed port), one vendor MCP server per alias, the profile each alias carries, and per-alias
+ * disconnect/revoke cleanup.
  *
  * The mechanism is `mcp` (contract §5): Affinity's server holds the credentials, and OpenCode keys its OAuth per server.
  * The names come from the contract's one rule, `<name>` for `default` and `<name>-<alias>` otherwise, so a person signs
  * in and a tool is permitted under one name. The server URL is named once, in `provider/`.
  */
-import { type AccountsRegistration, accountName, accountsOf, registerAccounts } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import {
+  type AccountProfile,
+  type AccountStorage,
+  type AccountsRegistration,
+  accountName,
+  createDynamicAccountsManager,
+  type DynamicAccountsManager,
+  oauthClientOptions,
+  openCodeOAuthConfig
+} from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { mcpServerUrl } from "./provider/index.ts"
 
@@ -39,16 +49,20 @@ export function serverName(alias: string): string {
 }
 
 /**
- * The vendor MCP server config for one alias. `oauth` carries the pinned scope, and the profile's `clientId` when it has
- * one: with it OpenCode signs in as the organisation's own OAuth app, and without it the server sets no client id, so
- * OpenCode's own client metadata works. The server's name is the alias's, derived by `registerAccounts`; the URL is the
- * same for every alias.
+ * The vendor MCP server config for one alias. `oauth` carries the pinned scope, any validated `options.oauth` fields
+ * (without `client_secret` or a fixed callback port), and the profile's `clientId` when it has one: with a client id
+ * OpenCode signs in as that OAuth app, and without one the server sets no client id so OpenCode's own client metadata
+ * works. The server's name is the alias's, derived by `registerAccounts`; the URL is the same for every alias.
  */
-export function serverConfig(profile: AffinityProfile): Record<string, unknown> {
+export function serverConfig(profile: AffinityProfile, oauthOptions: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
   return {
     type: "remote",
     url: mcpServerUrl(),
-    oauth: profile.clientId === undefined ? { scope: OAUTH_SCOPE } : { client_id: profile.clientId, scope: OAUTH_SCOPE }
+    oauth: {
+      scope: OAUTH_SCOPE,
+      ...oauthOptions,
+      ...(profile.clientId === undefined ? {} : { client_id: profile.clientId })
+    }
   }
 }
 
@@ -59,16 +73,19 @@ interface McpServerInfo {
   readonly integrationID?: string | undefined
 }
 
-/** The context part registration needs: the two transforms, plus optional event/mcp/integration listeners for revoke cleanup. */
+/** The context part registration needs: storage, transforms, optional reload hooks, and optional event/list listeners. */
 export interface AccountsContext {
+  readonly storage: AccountStorage
   readonly integration: {
     readonly transform: (callback: (editor: unknown) => void) => Promise<unknown>
+    readonly reload?: (() => Promise<unknown>) | undefined
     readonly connection?: {
       readonly active: (integrationID: string) => Promise<{ readonly type: string; readonly id?: string; readonly label?: string } | undefined>
     }
   }
   readonly mcp: {
     readonly transform: (callback: (editor: unknown) => void) => Promise<unknown>
+    readonly reload?: (() => Promise<unknown>) | undefined
     readonly list?: () => Promise<{ readonly data: readonly McpServerInfo[] }>
   }
   readonly event?:
@@ -92,14 +109,15 @@ export interface AccountListEntry {
   readonly active: boolean
 }
 
-/** Account registration result with per-alias revoke cleanup and watcher disposal. */
-export interface AffinityAccountsRegistration extends AccountsRegistration {
+/** Account registration result with live dynamic-account controls, per-alias revoke cleanup and watcher disposal. */
+export interface AffinityAccountsRegistration extends AccountsRegistration, DynamicAccountsManager {
   revoke(alias: string): Promise<void>
   dispose(): Promise<void>
 }
 
 interface RegisterHooks {
   readonly onRevoke?: (alias: string) => void | Promise<void>
+  readonly onStatusChange?: () => void | Promise<void>
 }
 
 const WATCHED_EVENTS = ["integration.updated", "mcp.status.changed", "credential.updated", "credential.switched"] as const
@@ -134,26 +152,39 @@ export async function accountDetailsFor(context: AccountsContext, alias: string)
   }
 }
 
-/** Register one Affinity MCP server per alias, wire per-alias revoke cleanup, and return what was registered. */
+/** Register one Affinity MCP server per static and dynamic alias, forward validated `options.oauth`, and wire revoke cleanup. */
 export async function registerAffinityAccounts(
   context: AccountsContext,
   manifest: Manifest,
   options: Readonly<Record<string, unknown>>,
   hooks: RegisterHooks = {}
 ): Promise<AffinityAccountsRegistration> {
-  const registration = await registerAccounts(context, {
+  const oauthChecked = oauthClientOptions(options)
+  if (!oauthChecked.ok) {
+    throw new Error(`OPTIONS_INVALID: ${oauthChecked.problems.join("; ")}. Next step: fix options.oauth in this plugin's options.`)
+  }
+  const oauth = oauthChecked.value === undefined ? {} : openCodeOAuthConfig(oauthChecked.value)
+
+  const manager = createDynamicAccountsManager(context, {
     manifest,
     options,
-    server: (account) => serverConfig(profileOf(account.profile))
+    server: (account) => serverConfig(profileOf(account.profile), oauth as unknown as Record<string, unknown>)
   })
+  const registration = await manager.sync()
 
-  const plan = accountsOf(manifest, options)
-  const aliases = plan.ok ? plan.value.accounts.map((account) => account.alias) : []
   const lastState = new Map<string, { readonly connected: boolean; readonly credentialID?: string }>()
-  const serverToAlias = new Map<string, string>(aliases.map((alias) => [accountName(manifest.plugin.name, alias), alias]))
+  const currentAliases = () => manager.profiles().map((account) => account.alias)
+  const currentServerToAlias = () => new Map<string, string>(currentAliases().map((alias) => [accountName(manifest.plugin.name, alias), alias]))
+
+  const pruneLastState = (aliases: readonly string[]): void => {
+    const active = new Set(aliases)
+    for (const alias of lastState.keys()) {
+      if (!active.has(alias)) lastState.delete(alias)
+    }
+  }
 
   const revoke = async (alias: string): Promise<void> => {
-    if (!aliases.includes(alias)) return
+    if (!currentAliases().includes(alias)) return
     lastState.delete(alias)
     await hooks.onRevoke?.(alias)
   }
@@ -182,28 +213,36 @@ export async function registerAffinityAccounts(
     }
   }
 
+  const checkAll = async (targetServer?: string): Promise<void> => {
+    const aliases = currentAliases()
+    pruneLastState(aliases)
+    if (targetServer !== undefined) {
+      const alias = currentServerToAlias().get(targetServer)
+      if (alias !== undefined) await checkAlias(alias).catch(() => undefined)
+    } else {
+      for (const alias of aliases) {
+        if (stopped.signal.aborted) break
+        await checkAlias(alias).catch(() => undefined)
+      }
+    }
+    await hooks.onStatusChange?.()
+  }
+
   const stopped = new AbortController()
   let watchTask: Promise<void> | undefined
   const subscribe = context.event?.subscribe
-  if (subscribe !== undefined && context.mcp.list !== undefined && aliases.length > 0) {
+  if (subscribe !== undefined && context.mcp.list !== undefined) {
     watchTask = (async () => {
       try {
-        for (const alias of aliases) {
-          if (stopped.signal.aborted) break
-          await checkAlias(alias).catch(() => undefined)
-        }
+        await checkAll().catch(() => undefined)
         for await (const event of subscribe({ types: [...WATCHED_EVENTS], signal: stopped.signal })) {
           if (stopped.signal.aborted) break
           const fired = event as { readonly type?: string; readonly data?: { readonly server?: string } }
           if (fired.type === "mcp.status.changed" && fired.data?.server !== undefined) {
-            const alias = serverToAlias.get(fired.data.server)
-            if (alias !== undefined) await checkAlias(alias).catch(() => undefined)
+            await checkAll(fired.data.server).catch(() => undefined)
             continue
           }
-          for (const alias of aliases) {
-            if (stopped.signal.aborted) break
-            await checkAlias(alias).catch(() => undefined)
-          }
+          await checkAll().catch(() => undefined)
         }
       } catch {
         // Subscription errors never break plugin lifecycle.
@@ -213,6 +252,23 @@ export async function registerAffinityAccounts(
 
   return {
     ...registration,
+    add: async (input) => {
+      const result = await manager.add(input)
+      if (result.ok) await hooks.onStatusChange?.()
+      return result
+    },
+    remove: async (input) => {
+      const result = await manager.remove(input)
+      if (result.ok) {
+        lastState.delete(result.value.alias)
+        await hooks.onRevoke?.(result.value.alias)
+        await hooks.onStatusChange?.()
+      }
+      return result
+    },
+    list: () => manager.list(),
+    profiles: (): readonly AccountProfile[] => manager.profiles(),
+    sync: () => manager.sync(),
     revoke,
     async dispose() {
       stopped.abort()
