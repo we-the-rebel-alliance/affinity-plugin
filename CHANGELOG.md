@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.0-beta.5 (2026-12-27)
+
+- **Contract:** pins `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.4`, commit `df67af905f984eb7d88ec2eae63bedfa25e61bc2`.
+- **OAuth options:** adds `options.oauth` forwarding (`redirectUri` and `clientId`) to Affinity MCP server configurations via `oauthClientOptions` and `openCodeOAuthConfig`.
+- **Quiet skills:** gates skill registration with `createQuietSurface` until an account is connected, updating on status changes and disposing on teardown.
+- **Dynamic accounts:** adds `accounts_add` and `accounts_remove` (`class: "admin"`, `effect: "ask"`, `accounts: "none"`) using `createDynamicAccountsManager`, with live `getAccounts` registration.
+- **Cursor owner binding:** binds `events_list` cursors to the signed-in owner digest.
+- **Status owner caching:** caches verified account owners keyed by credential revision and clears only the affected alias on revoke or disconnect.
+- **Retry hints:** preserves `retryAfterSec` across rate-limited provider and action errors.
+- **MCP status validation:** validates server status entries reported during status checks.
+- **Conformance:** adds `ownerSwap` and `isolation` cases to `fixtures/conformance.json`.
+
 ## 0.0.0-beta.4 (2026-12-27)
 
 - **Provider auth error mapping:** maps Affinity authentication failures (`HTTP 401`, `status:401`, `401: ...`, `unauthorized`/`unauthorised`, `unauthenticated`, `invalid_token`, `needs auth`, `needs sign-in`, `sign-in required`, `needs_sign_in`) to `NEEDS_SIGN_IN` with a redacted reason and `/mcps` / `opencode mcp auth <server>` sign-in guidance.

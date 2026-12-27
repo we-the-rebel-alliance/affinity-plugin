@@ -34,6 +34,7 @@
  * that breaks the shape is refused rather than passed on.
  */
 
+import { createHash } from "node:crypto"
 import { type CursorBinding, decodeBoundCursor, encodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
 import {
   EVENTS_LIST_INPUT_SCHEMA,
@@ -67,6 +68,7 @@ import type { Provider, ToolResult } from "../provider/index.ts"
 import { ownerOf, SOURCE } from "./probe.ts"
 import { QUOTA_COST_SCHEMA, quotaCost } from "./quota.ts"
 import { READ_SCOPE, requireScope, signedInUser } from "./scope.ts"
+import type { VerifiedOwnerCache } from "./status.ts"
 
 /** The most bytes of JSON one page holds: the descriptor's `maxBytes`. */
 export const MAX_BYTES = 65_536
@@ -113,6 +115,8 @@ interface EventsParts {
   readonly provider: Provider
   /** The clock; tests fix it. */
   readonly now: () => number
+  /** Optional revision-checked owner cache for `status`, never read for authorization or cursors. */
+  readonly owners?: VerifiedOwnerCache | undefined
 }
 
 /**
@@ -150,6 +154,10 @@ const OUTPUT = { anyOf: [PAGE_SCHEMA, SNAPSHOT_OUTPUT] }
 /** What a cursor is bound to: this plugin, its one source and the account. The snapshot carries no cursor. */
 const bindingOf = (account: string): CursorBinding => ({ plugin: "affinity", source: SOURCE, account })
 
+/** A 16-hex SHA-256 digest of the signed-in owner id; no raw id or label is stored in a cursor. */
+const ownerDigest = (ownerId: string): string => createHash("sha256").update(ownerId, "utf8").digest("hex").slice(0, 16)
+const isOwnerDigest = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{16}$/.test(value)
+
 /**
  * (start, meeting id) as a string: the total order events are listed in, and each feed's position.
  *
@@ -171,6 +179,8 @@ const compare = (a: Key, b: Key) => {
 
 /** Where a listing stands; the cursor holds all of it. */
 interface State {
+  /** SHA-256 digest prefix of the signed-in owner id this cursor belongs to; no raw id or label. */
+  owner: string
   /** The main feed's position: the last meeting listed, or the end of the last slice read. */
   pos: Key
   /** The late feed's generation: its start G (the listing's clock) and the previous generation's, W. */
@@ -184,12 +194,8 @@ interface State {
   zm: number
 }
 
-const cursorInvalid = () =>
-  fail(
-    "CURSOR_INVALID",
-    "The cursor was not issued by events_list for this account and source",
-    "Pass a cursor from a previous result for the same account, or start again with since."
-  )
+const cursorInvalid = (message = "The cursor was not issued by events_list for this account and source") =>
+  fail("CURSOR_INVALID", message, "Pass a cursor from a previous result for the same account, or start again with since.")
 
 const whole = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value)
 /** Whether a cursor's tie-breaker is one this listing writes: a digit id, or one of its two sentinels. */
@@ -202,16 +208,18 @@ function stateOf(cursor: string, account: string): State {
   const decoded = decodeBoundCursor(bindingOf(account), cursor)
   if (!decoded.ok) throw cursorInvalid()
   const { state } = decoded
+  const owner = state["o"]
   const pos = pair([state["t"], state["i"]])
   const [le, lp] = [pair(state["e"]), pair(state["p"])]
   const [g, w, zl, zm] = [state["g"], state["w"], state["x"], state["y"]]
-  if (state["l"] !== "meetings" || !pos || !le || !lp || !whole(g) || !whole(w) || !span(zl) || !span(zm)) throw cursorInvalid()
-  return { pos, g, w, le, lp, zl, zm }
+  if (state["l"] !== "meetings" || !isOwnerDigest(owner) || !pos || !le || !lp || !whole(g) || !whole(w) || !span(zl) || !span(zm)) throw cursorInvalid()
+  return { owner, pos, g, w, le, lp, zl, zm }
 }
 
 const encodeState = (account: string, state: State) =>
   encodeBoundCursor(bindingOf(account), {
     l: "meetings",
+    o: state.owner,
     t: state.pos.t,
     i: state.pos.i,
     g: state.g,
@@ -223,7 +231,8 @@ const encodeState = (account: string, state: State) =>
   })
 
 /** A fresh listing from `start`: no late reach yet, since nothing was listed before it. */
-const fresh = (start: number, now: number): State => ({
+const fresh = (start: number, now: number, owner: string): State => ({
+  owner,
   pos: { t: start, i: BEFORE_ALL },
   g: now,
   w: now,
@@ -312,9 +321,12 @@ function toEvent(account: string, meeting: Dated): SourceEvent {
  * switch or scope change must be observed before any meeting or company read is dispatched.
  */
 async function identityOf(parts: EventsParts, account: string, call: MethodCall): Promise<{ readonly identity: Identity; readonly calls: number }> {
+  const started = await parts.owners?.begin(account)
   const user = await signedInUser(parts.provider, account, call)
+  const owner = ownerOf(user)
+  if (started !== undefined) await parts.owners?.record(account, owner, started)
   requireScope(user, READ_SCOPE, account)
-  return { identity: { account, owner: ownerOf(user), email: user.email }, calls: 1 }
+  return { identity: { account, owner, email: user.email }, calls: 1 }
 }
 
 /**
@@ -331,13 +343,20 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
   // strictly after it and never restarts at `since`. A caller's `since` on a cursor call is ignored, as the contract says.
   const given = request.cursor === undefined ? undefined : stateOf(request.cursor, account)
 
+  const read = await identityOf(parts, account, call)
+  const identity = read.identity
+  const currentOwner = ownerDigest(identity.owner.id)
+  if (given !== undefined && given.owner !== currentOwner) {
+    throw cursorInvalid("The cursor was issued for a different signed-in identity under this account")
+  }
+
   // Where this listing starts: the cursor's state, or since; never before the read-back, and a page that starts at the
   // read-back instead says so with a gap, once.
   const horizon = now - READ_BACK_DAYS * DAY_MS
   let state: State
   let gap: EventsGap | undefined
   if (given !== undefined && given.pos.t < now - EXPIRE_DAYS * DAY_MS) {
-    state = fresh(horizon, now)
+    state = fresh(horizon, now, currentOwner)
     gap = { reason: "expired", since: new Date(horizon).toISOString() }
   } else if (given !== undefined) {
     state = { ...given }
@@ -346,12 +365,9 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
     if (compare(state.lp, state.le) >= 0) state = { ...state, w: state.g, g: now, le: state.pos, lp: { t: horizon, i: BEFORE_ALL } }
   } else {
     const start = startTime(request, now)
-    state = fresh(Math.max(start, horizon), now)
+    state = fresh(Math.max(start, horizon), now, currentOwner)
     if (start < horizon) gap = { reason: "window-truncated", since: new Date(horizon).toISOString() }
   }
-
-  const read = await identityOf(parts, account, call)
-  const identity = read.identity
   const end = now - SETTLE_MS
   // A meeting added at or after `owned` belongs to the next generation; the late feed asks from `addedFrom`.
   const owned = state.g - MARGIN_MS

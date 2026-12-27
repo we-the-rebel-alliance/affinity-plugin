@@ -94,7 +94,7 @@ describe("the manifest", () => {
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
     expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toBe("0.0.0-beta.4")
+    expect(pkg.version).toBe("0.0.0-beta.5")
   })
 
   test("keeps the namespace line within the fixed budget", () => {
@@ -135,6 +135,13 @@ describe("the manifest", () => {
     expect(access["default"]).toBe("all")
     const untested = (OPTIONS["allowUntestedHost"] ?? {}) as Record<string, unknown>
     expect(untested["default"]).toBe(false)
+    const oauth = (OPTIONS["oauth"] ?? {}) as Record<string, unknown>
+    expect(oauth["type"]).toBe("object")
+    expect(oauth["additionalProperties"]).toBe(false)
+    expect(oauth["required"]).toEqual(["redirectUri"])
+    const oauthProps = (oauth["properties"] ?? {}) as Record<string, Record<string, unknown>>
+    expect(oauthProps["clientId"]).toMatchObject({ type: "string", minLength: 1, format: "uri" })
+    expect(oauthProps["redirectUri"]).toMatchObject({ type: "string", minLength: 1, format: "uri" })
   })
 
   test("classifies every one of the vendor's 103 tools, and nothing it does not have", () => {
@@ -152,8 +159,8 @@ describe("the manifest", () => {
     }
   })
 
-  test("has 177 rows: 4 reads, 70 action wrappers and 103 pass-through tools", () => {
-    expect(Object.keys(manifest.methods)).toHaveLength(177)
+  test("has 179 rows: 6 own methods, 70 action wrappers and 103 pass-through tools", () => {
+    expect(Object.keys(manifest.methods)).toHaveLength(179)
     const counts: Record<string, number> = {}
     for (const [method, item] of Object.entries(manifest.methods)) {
       if (!method.startsWith("mcp:")) continue
@@ -163,6 +170,8 @@ describe("the manifest", () => {
     expect(Object.keys(manifest.methods).filter((method) => method.startsWith("preview_") || method.startsWith("commit_"))).toHaveLength(70)
     expect(manifest.methods["status"]).toEqual({ class: "read", accounts: "none" })
     expect(manifest.methods["accounts_list"]).toEqual({ class: "read", accounts: "none" })
+    expect(manifest.methods["accounts_add"]).toEqual({ class: "admin", accounts: "none", effect: "ask" })
+    expect(manifest.methods["accounts_remove"]).toEqual({ class: "admin", accounts: "none", effect: "ask" })
     expect(manifest.methods["events_list"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user", "get_meetings", "search_all_companies"] })
     expect(manifest.methods["probe"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user"] })
   })
@@ -209,13 +218,13 @@ describe("the manifest", () => {
     }
   })
 
-  test("marks every raw write and action commit for an explicit ask, and leaves raw reads and previews unasked", () => {
-    const asked = new Set<string>()
+  test("marks every raw write, action commit and dynamic account mutation for an explicit ask, and leaves reads and previews unasked", () => {
+    const asked = new Set<string>(["accounts_add", "accounts_remove"])
     for (const action of manifest.actions) {
       asked.add(action.commit)
       asked.add(`mcp:${action.id.slice("affinity.".length).replaceAll("-", "_")}`)
     }
-    expect(asked.size).toBe(70)
+    expect(asked.size).toBe(72)
     for (const [method, item] of Object.entries(manifest.methods)) {
       if (asked.has(method)) expect(item.effect, method).toBe("ask")
       else expect(item.effect, method).toBeUndefined()

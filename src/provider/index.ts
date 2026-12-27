@@ -17,7 +17,7 @@ import type { Plugin } from "@opencode/plugin"
 import { type ToolContext, Error as ToolError } from "@opencode/plugin/promise/tool"
 import { toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import { redactReason } from "@we-the-rebel-alliance/plugin-contract/accounts"
-import { declined, type McpActionAllowance, type MethodCall, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
+import { declined, type McpActionAllowance, type MethodCall, RegisterError, refusal, refusalOf } from "@we-the-rebel-alliance/plugin-contract/register"
 import { serverName } from "../accounts.ts"
 
 /** Affinity's hosted MCP server. This is the only place the endpoint is named. */
@@ -60,15 +60,33 @@ const RATE_LIMIT = /rate[-_ ]?limit|quota/i
 const SCOPE_MISSING = /insufficient[-_ ]?scope/i
 const AUTH_FAILURE = /\b(?:unauthori[sz]ed|unauthenticated|invalid[-_ ]token|needs[-_ ]auth|needs[-_ ]sign[-_ ]?in|sign[-_ ]?in[-_ ]required)\b/i
 
+/** Valid non-negative retry-after seconds carried on a provider error, if any. */
+function retryAfterOf(error: unknown): number | undefined {
+  const held = refusalOf(error)
+  if (held?.retryAfterSec !== undefined) return held.retryAfterSec
+  if (typeof error !== "object" || error === null) return undefined
+  const record = error as Record<string, unknown>
+  const direct = record["retryAfterSec"]
+  if (typeof direct === "number" && Number.isFinite(direct) && direct >= 0) return direct === 0 ? 0 : direct
+  const data = record["data"]
+  if (typeof data === "object" && data !== null && !Array.isArray(data)) {
+    const nested = (data as Record<string, unknown>)["retryAfterSec"]
+    if (typeof nested === "number" && Number.isFinite(nested) && nested >= 0) return nested === 0 ? 0 : nested
+  }
+  return undefined
+}
+
 /** Affinity's own failure, in the contract's form. */
 function vendorRefusal(error: ToolError, tool: string, account: string): RegisterError {
   const text = redactReason(error.message)
   if (STATUS_429.test(error.message) || RATE_LIMIT.test(error.message)) {
+    const retryAfterSec = retryAfterOf(error)
     return new RegisterError(
       refusal(
         "RATE_LIMITED",
         `${tool} was refused for a rate limit or the firm's shared monthly API quota (${text})`,
-        `Call it again later; if it says the monthly quota, ask an Affinity admin.`
+        `Call it again later; if it says the monthly quota, ask an Affinity admin.`,
+        retryAfterSec === undefined ? {} : { retryAfterSec }
       )
     )
   }
@@ -87,16 +105,30 @@ function vendorRefusal(error: ToolError, tool: string, account: string): Registe
   return new RegisterError(refusal("UNAVAILABLE", `Affinity's ${tool} failed: ${text}`, "Try again; if it keeps failing, check the plugin's status."))
 }
 
+const KNOWN_SERVER_STATES = new Set<Exclude<ServerState["state"], "missing">>(["connected", "pending", "needs_auth", "failed", "disabled", "unknown"])
+
+function isKnownServerState(value: unknown): value is Exclude<ServerState["state"], "missing"> {
+  return typeof value === "string" && KNOWN_SERVER_STATES.has(value as Exclude<ServerState["state"], "missing">)
+}
+
 /** The state of one alias's server, read from the host's own list. */
 async function serverState(ctx: ProviderContext, alias: string): Promise<ServerState> {
   const name = serverName(alias)
-  const servers: readonly Server[] = (await ctx.mcp.list()).data
-  const server = servers.find((entry) => entry.name === name)
+  const listed = await ctx.mcp.list()
+  if (!Array.isArray(listed?.data)) return { name, state: "unknown", reason: "the MCP server list is unreadable" }
+  const servers: readonly Server[] = listed.data
+  const server = servers.find((entry) => entry?.name === name)
   if (server === undefined) return { name, state: "missing" }
-  const status = server.status as { readonly status?: ServerState["state"]; readonly error?: string } | undefined
-  if (status?.status === undefined) return { name, state: "unknown", reason: "the MCP server status is unknown" }
-  if (status.status === "failed" || status.status === "needs_auth") return { name, state: status.status, ...(status.error === undefined ? {} : { reason: status.error }) }
-  return { name, state: status.status }
+  const status = server.status as { readonly status?: unknown; readonly error?: unknown } | undefined
+  const raw = status?.status
+  if (raw === undefined) return { name, state: "unknown", reason: "the MCP server status is unknown" }
+  if (!isKnownServerState(raw)) {
+    return { name, state: "unknown", reason: redactReason(`the MCP server reported an unrecognized status: ${String(raw)}`) }
+  }
+  const error = typeof status?.error === "string" ? status.error : undefined
+  if (raw === "failed" || raw === "needs_auth") return { name, state: raw, ...(error === undefined ? {} : { reason: error }) }
+  if (raw === "unknown") return { name, state: "unknown", reason: error === undefined ? "the MCP server status is unknown" : redactReason(error) }
+  return { name, state: raw }
 }
 
 /** A refusal for a server that cannot take a call, with the state and the next step a person needs. */

@@ -104,6 +104,47 @@ describe("the provider", () => {
     expect(message).toContain("status is unknown")
   })
 
+  test("maps unrecognized MCP statuses to unknown with a redacted reason without affecting sibling accounts", async () => {
+    const provider = createProvider({
+      tool: { list: async () => [] },
+      mcp: {
+        list: async () => ({
+          data: [
+            { name: "affinity-work", status: { status: `retrying Bearer ${BEARER}` } },
+            { name: "affinity-personal", status: { status: "connected" } }
+          ]
+        })
+      }
+    } as unknown as ProviderContext)
+    const work = await provider.serverState("work")
+    expect(work.name).toBe("affinity-work")
+    expect(work.state).toBe("unknown")
+    expect(work.reason).toContain("unrecognized status")
+    expect(work.reason).not.toContain(BEARER)
+    expect(work.reason).toContain("Bearer …")
+    expect(await provider.serverState("personal")).toEqual({ name: "affinity-personal", state: "connected" })
+
+    const missingLiteral = createProvider({
+      tool: { list: async () => [] },
+      mcp: { list: async () => ({ data: [{ name: "affinity-work", status: { status: "missing" } }] }) }
+    } as unknown as ProviderContext)
+    expect((await missingLiteral.serverState("work")).state).toBe("unknown")
+  })
+
+  test("guards non-array mcp.list() data without throwing", async () => {
+    for (const listed of [undefined, null, {}, { data: "not-an-array" }, { data: 42 }]) {
+      const provider = createProvider({
+        tool: { list: async () => [] },
+        mcp: { list: async () => listed }
+      } as unknown as ProviderContext)
+      expect(await provider.serverState("work")).toEqual({
+        name: "affinity-work",
+        state: "unknown",
+        reason: "the MCP server list is unreadable"
+      })
+    }
+  })
+
   test("refuses a missing server with UNAVAILABLE, a state and a next step", async () => {
     const fake = fakeContext({ state: "missing" })
     const message = await refusalOf(() => createProvider(fake.ctx).call("work", "get_meetings", {}, AT))
@@ -144,6 +185,21 @@ describe("the provider", () => {
     expect(message).toContain("req_0001_get_meetings")
     expect(message).toContain("Next step: ")
     expect(message.split("\n")).toHaveLength(1)
+  })
+
+  test("preserves retryAfterSec on RATE_LIMITED vendor errors", async () => {
+    const err = Object.assign(new ToolError({ message: "429 Too Many Requests" }), { retryAfterSec: 42 })
+    const provider = createProvider(throwingContext(err))
+    let caught: unknown
+    try {
+      await provider.call("work", "get_meetings", {}, AT)
+    } catch (error) {
+      caught = error
+    }
+    expect((caught as { refusal?: { code?: string; retryAfterSec?: number } })?.refusal).toMatchObject({
+      code: "RATE_LIMITED",
+      retryAfterSec: 42
+    })
   })
 
   test("maps a missing scope to SCOPE_MISSING", async () => {

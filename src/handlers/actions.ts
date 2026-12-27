@@ -394,7 +394,14 @@ function uncertain(error: unknown): never {
   const code = held?.code ?? "UNAVAILABLE"
   const fallback = error instanceof Error ? (error.message.split(/\r?\n/, 1)[0] ?? "the commit failed") : String(error)
   const what = held?.what ?? (fallback === "" ? "the commit failed" : fallback)
-  const details = held !== undefined && (held.account !== undefined || held.shortfall !== undefined) ? { account: held.account, shortfall: held.shortfall } : {}
+  const details =
+    held === undefined
+      ? {}
+      : {
+          ...(held.account === undefined ? {} : { account: held.account }),
+          ...(held.shortfall === undefined ? {} : { shortfall: held.shortfall }),
+          ...(held.retryAfterSec === undefined ? {} : { retryAfterSec: held.retryAfterSec })
+        }
   throw new RegisterError(refusal(code, what, CHECK_FIRST, details))
 }
 

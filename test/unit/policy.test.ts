@@ -27,14 +27,21 @@ const ASKED_RAW = WRITE_TOOLS
 const ASKED_COMMITS = manifest.actions.map((action) => action.commit)
 
 describe("the confirmation policy", () => {
-  test("narrows every raw write and every action commit, and no read or preview", () => {
+  test("narrows every raw write, action commit and dynamic account mutation, and no read or preview", () => {
     const narrowed = Object.entries(manifest.methods)
       .filter(([, item]) => item.effect !== undefined)
       .map(([method, item]) => [method, item.effect])
       .sort()
-    const expected = [...ASKED_RAW.map((tool) => [`mcp:${tool}`, "ask"] as const), ...ASKED_COMMITS.map((method) => [method, "ask"] as const)].sort()
+    const expected = [
+      ["accounts_add", "ask"] as const,
+      ["accounts_remove", "ask"] as const,
+      ...ASKED_RAW.map((tool) => [`mcp:${tool}`, "ask"] as const),
+      ...ASKED_COMMITS.map((method) => [method, "ask"] as const)
+    ].sort()
     expect(narrowed).toEqual(expected)
-    expect(narrowed).toHaveLength(70)
+    expect(narrowed).toHaveLength(72)
+    expect(manifest.methods["accounts_add"]?.class).toBe("admin")
+    expect(manifest.methods["accounts_remove"]?.class).toBe("admin")
     expect(manifest.methods["mcp:send_feedback"]?.class).toBe("send")
     expect(manifest.methods["mcp:create_list"]?.class).toBe("share")
     expect(manifest.methods["mcp:issue_entity_files_download_token"]?.class).toBe("export")
