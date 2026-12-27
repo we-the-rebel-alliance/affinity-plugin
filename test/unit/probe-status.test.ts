@@ -7,8 +7,9 @@ import { PROBE_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/events"
 import { inlineOutputSchema } from "@we-the-rebel-alliance/plugin-contract/outputs"
 import { describe, expect, test } from "vitest"
 import { ACCOUNTS_SCHEMA } from "../../src/handlers/accounts.ts"
+import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest } from "../../src/manifest.ts"
-import { createProvider } from "../../src/provider/index.ts"
+import { createProvider, type Provider } from "../../src/provider/index.ts"
 import { fakeContext, whoami } from "../conformance/fake.ts"
 import { callOf, handlersFor, profiles, refusalOf, tableFor } from "./helpers.ts"
 
@@ -130,16 +131,36 @@ describe("status", () => {
     expect(calls).toEqual([])
   })
 
-  test("marks a server that needs a sign-in, and one that failed, with a redacted one-line reason", async () => {
+  test("marks a server that needs a sign-in, one that is pending, one that is unknown, and one that failed", async () => {
     const auth = (await handlersFor({ state: "needs_auth" }).handlers.status.run({}, callOf("work"))) as StatusAnswer
     expect(auth).toMatchObject({
       state: "needs_sign_in",
       accounts: [
-        { alias: "work", state: "needs_sign_in" },
-        { alias: "personal", state: "needs_sign_in" }
+        { alias: "work", state: "needs_sign_in", reason: expect.stringContaining("affinity-work needs a sign-in") },
+        { alias: "personal", state: "needs_sign_in", reason: expect.stringContaining("affinity-personal needs a sign-in") }
       ]
     })
+    expect(auth.accounts[0]?.reason).toContain("Open /mcps, choose affinity-work and sign in, or run: opencode mcp auth affinity-work")
     expect(typeof auth.nextStep).toBe("string")
+
+    const pending = (await handlersFor({ state: "pending" }).handlers.status.run({}, callOf("work"))) as StatusAnswer
+    expect(pending.state).toBe("error")
+    expect(pending.accounts[0]).toMatchObject({ alias: "work", state: "error", reason: "the server is still connecting" })
+    expect(pending.nextStep).toContain("Ask again in a few seconds.")
+
+    const unknownProvider: Provider = {
+      async serverState(alias) {
+        return { name: `affinity-${alias}`, state: "unknown", reason: "the MCP server status is unknown" }
+      },
+      async call() {
+        throw new Error("unused")
+      }
+    }
+    const unknownHandler = createHandlers({ provider: unknownProvider, hostVersion: "2.6.7", accountProblems: [], profiles: profiles() }).status
+    if (unknownHandler === undefined) throw new Error("missing status handler")
+    const unknown = (await unknownHandler.run({}, callOf("work"))) as StatusAnswer
+    expect(unknown.state).toBe("error")
+    expect(unknown.accounts[0]).toMatchObject({ alias: "work", state: "error", reason: "the MCP server status is unknown" })
 
     const failed = (await handlersFor({ state: "failed" }).handlers.status.run({}, callOf("work"))) as StatusAnswer
     expect(failed.state).toBe("error")
@@ -147,6 +168,17 @@ describe("status", () => {
     const reason = failed.accounts[0]?.reason ?? ""
     expect(reason.length).toBeLessThanOrEqual(160)
     expect(reason).not.toMatch(/[\r\n]/)
+  })
+
+  test("never sends a person to /connect in src/ for MCP server sign-in", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs")
+    const { join } = await import("node:path")
+    const { fileURLToPath } = await import("node:url")
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : entry.name.endsWith(".ts") ? [join(dir, entry.name)] : []))
+    const srcRoot = fileURLToPath(new URL("../../src", import.meta.url))
+    const hits = walk(srcRoot).filter((file) => readFileSync(file, "utf8").includes("/connect"))
+    expect(hits).toEqual([])
   })
 
   test("marks a missing server as an error with the next step, not as ready", async () => {

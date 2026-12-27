@@ -96,8 +96,9 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
   an item it did not see. Every read verifies the current sign-in and scope freshly with no reused alias identity.
   Pages stay within their byte and item bounds; the companies table reads provider pages and marks itself
   `truncated: true` with a notice when incomplete.
-- **One account per alias.** `affinity` for the default, `affinity-<alias>` for the others, each signed in with
-  `/connect`. The plugin's methods take `account`; pass-through MCP tools are `accounts: "none"` and are selected by
+- **One account per alias.** `affinity` for the default, `affinity-<alias>` for the others, each signed in through
+  `/mcps` (or `opencode mcp auth <server>`). In an app that has no `/mcps`, open its list of MCP servers in the settings
+  and sign in there. The plugin's methods take `account`; pass-through MCP tools are `accounts: "none"` and are selected by
   their server namespace.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's methods and the pass-through
   tools. A method's `effect: "ask"` only narrows the level; a missing or unreported scope refuses before dispatch.
@@ -111,9 +112,9 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.2
 
-# open OpenCode, run /connect and choose affinity, then ask:
+# open OpenCode, open /mcps and choose affinity (or run: opencode mcp auth affinity), then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
 opencode
 ```
@@ -416,7 +417,7 @@ Releases are tags, not npm packages. A release is prepared in one pull request, 
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
 `master`'s CI passed; the release workflow checks that the tag is on `master` and names the version, packs the tarball
 with the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
-`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.1`. `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
+`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.2`. `v0.0.0-beta.2` is a beta release for OpenCode 2.6.7.
 
 ## Licence
 

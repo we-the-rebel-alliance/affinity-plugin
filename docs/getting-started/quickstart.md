@@ -1,6 +1,6 @@
 # Quickstart
 
-After [installation](installation.md) and the `/connect` sign-in, ask OpenCode for something only the firm's CRM knows:
+After [installation](installation.md) and signing in through `/mcps` (or `opencode mcp auth affinity`), ask OpenCode for something only the firm's CRM knows:
 
 ```text
 Which companies in our pipeline did I meet in the last 30 days?

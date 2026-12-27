@@ -91,6 +91,13 @@ describe("the account event envelope", () => {
       ["account.signed_in@1", "personal", "ready"]
     ])
 
+    // A reconnect says nothing about the sign-in: no event now, none when it is ready again, and the sign-out stays one.
+    for (const next of ["pending", "connected", "unknown", "connected", "pending"] as const) {
+      state.value = next
+      await status.run({}, callOf("work"))
+      expect(events(data)).toHaveLength(2)
+    }
+
     state.value = "needs_auth"
     await status.run({}, callOf("work"))
     expect(events(data).slice(2).map(tuple)).toEqual([
