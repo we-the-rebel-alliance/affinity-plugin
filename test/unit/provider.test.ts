@@ -49,12 +49,13 @@ describe("the provider", () => {
   })
 
   test("sets the pinned scope, and the profile's client id only when it has one", () => {
-    expect(serverConfig({})).toEqual({ type: "remote", url: "https://mcp.affinity.co/mcp", oauth: { scope: OAUTH_SCOPE } })
+    expect(serverConfig({})).toEqual({ type: "remote", url: "https://mcp.affinity.co/mcp", oauth: { scope: OAUTH_SCOPE }, timeout: { execution: 120_000 } })
     const clientId = "5d8b4c1e-7a2f-4d3b-9c6e-1f0a2b3c4d5e"
     expect(serverConfig({ clientId })).toEqual({
       type: "remote",
       url: "https://mcp.affinity.co/mcp",
-      oauth: { client_id: clientId, scope: "mcp mcp.read offline_access" }
+      oauth: { client_id: clientId, scope: "mcp mcp.read offline_access" },
+      timeout: { execution: 120_000 }
     })
   })
 

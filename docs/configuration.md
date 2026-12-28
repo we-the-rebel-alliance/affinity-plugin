@@ -8,6 +8,7 @@ is the same schema the plugin validates.
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all runs every method, ask-changes asks before a change, read-only runs reads only. |
 | `accounts` | object | none | One profile per account alias, such as work or personal. Each alias signs in to its own Affinity MCP server, affinity or affinity-<alias>. |
+| `dailyCallLimit` | integer | `60` | Maximum Affinity MCP calls per account and UTC day across affinity.meetings and affinity.companies. |
 | `allowUntestedHost` | boolean | `false` | Reserved. The beta supports OpenCode 2.6.7; any other release starts and reports untested status. |
 | `oauth` | object | none |  |
 <!-- /generated:configuration -->
@@ -16,12 +17,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in through `/mcps` (or `opencode mcp auth affinity`). Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -29,7 +30,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
       "options": {
         "accounts": {
           "work": {},
@@ -49,7 +50,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -65,7 +66,7 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]

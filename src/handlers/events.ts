@@ -52,6 +52,7 @@ import {
 } from "@we-the-rebel-alliance/plugin-contract/events"
 import { checkOutput, TABLE_LIMITS } from "@we-the-rebel-alliance/plugin-contract/outputs"
 import { type MethodCall, type MethodHandler, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
+import { type DailyCallBudget, dailyLimitRefusal } from "../daily-limit.ts"
 import { PACKAGE } from "../manifest.ts"
 import {
   COMPANIES_LIST,
@@ -117,6 +118,8 @@ interface EventsParts {
   readonly now: () => number
   /** Optional revision-checked owner cache for `status`, never read for authorization or cursors. */
   readonly owners?: VerifiedOwnerCache | undefined
+  /** Optional persisted per-account UTC-day call budget shared by both metered sources. */
+  readonly dailyBudget?: DailyCallBudget | undefined
 }
 
 /**
@@ -251,6 +254,8 @@ interface Listing {
   readonly account: string
   readonly email: string
   calls: number
+  succeededPages: number
+  dailyLimited: boolean
 }
 
 /** True when the signed-in person organised, created or attended the meeting, as far as Affinity's preview shows. */
@@ -270,14 +275,30 @@ const clause = (slice: Slice) =>
  * Every dated meeting of one or two slices (one filter, joined by `|`), from every page of `get_meetings`, or undefined
  * when they take more than `pages` pages.
  */
-async function readSlices(provider: Provider, listing: Listing, slices: readonly Slice[], pages: number, call: MethodCall): Promise<Dated[] | undefined> {
+async function readSlices(
+  provider: Provider,
+  listing: Listing,
+  slices: readonly Slice[],
+  pages: number,
+  call: MethodCall,
+  budget: { readonly dailyBudget?: DailyCallBudget | undefined; readonly now: number }
+): Promise<Dated[] | undefined> {
   const filter = slices.length === 1 ? clause(slices[0]!) : slices.map((slice) => `(${clause(slice)})`).join(" | ")
   const found: Dated[] = []
   let cursor: string | undefined
   for (let page = 0; ; page++) {
     if (page >= pages) return undefined
+    if (budget.dailyBudget !== undefined) {
+      const reserved = await budget.dailyBudget.tryReserve(listing.account, 1, budget.now)
+      if (!reserved.ok) {
+        if (listing.succeededPages === 0 && page === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+        listing.dailyLimited = true
+        return undefined
+      }
+    }
     listing.calls++
     const result: ToolResult = await provider.call(listing.account, "get_meetings", { filter_expr: filter, limit: PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) }, call)
+    listing.succeededPages++
     const read = readMeetingsPage(result)
     if (read === undefined) {
       throw fail("UNAVAILABLE", "Affinity's get_meetings answered in a shape this plugin does not read", "Try again; if it keeps failing, report it with the plugin's version.")
@@ -343,6 +364,10 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
   // strictly after it and never restarts at `since`. A caller's `since` on a cursor call is ignored, as the contract says.
   const given = request.cursor === undefined ? undefined : stateOf(request.cursor, account)
 
+  if (parts.dailyBudget !== undefined) {
+    const reserved = await parts.dailyBudget.tryReserve(account, 1, now, 2)
+    if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+  }
   const read = await identityOf(parts, account, call)
   const identity = read.identity
   const currentOwner = ownerDigest(identity.owner.id)
@@ -372,7 +397,7 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
   // A meeting added at or after `owned` belongs to the next generation; the late feed asks from `addedFrom`.
   const owned = state.g - MARGIN_MS
   const addedFrom = state.w - MARGIN_MS
-  const listing: Listing = { account, email: identity.email, calls: 0 }
+  const listing: Listing = { account, email: identity.email, calls: 0, succeededPages: 0, dailyLimited: false }
   const page: SourceEvent[] = []
   const refused: RefusedEvent[] = []
   let stopped = false
@@ -421,8 +446,9 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
     const slices = [late, main].filter((slice): slice is Slice => slice !== undefined)
     const narrowest = slices.length === 1 && slices[0]!.to.t - slices[0]!.from.t <= NARROWEST_MS
     const pages = narrowest ? left : Math.min(ATTEMPT_PAGES, left)
-    const meetings = await readSlices(parts.provider, listing, slices, pages, call)
+    const meetings = await readSlices(parts.provider, listing, slices, pages, call, { dailyBudget: parts.dailyBudget, now })
     if (meetings === undefined) {
+      if (listing.dailyLimited) break
       // Out of budget before the slice was read whole: the next listing tries it again.
       if (pages < ATTEMPT_PAGES && !narrowest) break
       if (narrowest) {
@@ -459,7 +485,7 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
     }
   }
 
-  const more = stopped || latePending() || mainPending()
+  const more = stopped || listing.dailyLimited || latePending() || mainPending()
   return eventsListResult({ source: SOURCE, account, owner: identity.owner }, page, encodeState(account, state), more, {
     refused,
     ...(gap === undefined ? {} : { gap }),
@@ -502,6 +528,11 @@ async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<stri
   for (const key of ["since", "cursor", "limit", "scope"]) {
     if (input[key] !== undefined) throw fail("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.")
   }
+  const now = parts.now()
+  if (parts.dailyBudget !== undefined) {
+    const reserved = await parts.dailyBudget.tryReserve(call.account, 1, now, 2)
+    if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+  }
   const read = await identityOf(parts, call.account, call)
   const companies: CompanyFacts[] = []
   let cursor: string | undefined
@@ -509,6 +540,14 @@ async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<stri
   let truncated = false
   let totalCount: number | undefined
   for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
+    if (parts.dailyBudget !== undefined) {
+      const reserved = await parts.dailyBudget.tryReserve(call.account, 1, now)
+      if (!reserved.ok) {
+        if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+        truncated = true
+        break
+      }
+    }
     calls++
     const result = await parts.provider.call(
       call.account,

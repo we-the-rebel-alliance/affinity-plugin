@@ -9,6 +9,7 @@
 import type { AccountProfile, AccountStatus, DynamicAccountsManager } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { AccountListEntry } from "../accounts.ts"
+import type { DailyCallBudget } from "../daily-limit.ts"
 import type { Provider } from "../provider/index.ts"
 import { accountsAddHandler, accountsHandler, accountsRemoveHandler } from "./accounts.ts"
 import { actionHandlers } from "./actions.ts"
@@ -38,6 +39,8 @@ interface HandlerParts {
   readonly accountDetails?: ((alias: string) => Promise<AccountListEntry>) | undefined
   /** Optional non-secret host credential/account revision, re-read for action plan binding. */
   readonly credentialRevision?: CredentialRevision | undefined
+  /** Optional persisted per-account UTC-day call budget shared by both metered sources. */
+  readonly dailyBudget?: DailyCallBudget | undefined
   /** The clock; tests fix it. */
   readonly now?: (() => number) | undefined
 }
@@ -66,7 +69,7 @@ export function createHandlers(parts: HandlerParts): HandlerTable {
     accounts_list: accountsHandler(accountParts),
     accounts_add: accountsAddHandler(accountParts),
     accounts_remove: accountsRemoveHandler(accountParts),
-    events_list: eventsHandler({ provider: parts.provider, now, owners }),
+    events_list: eventsHandler({ provider: parts.provider, now, owners, dailyBudget: parts.dailyBudget }),
     probe: probeHandler(parts.provider, owners),
     ...actionHandlers(parts.provider, parts.credentialRevision === undefined ? {} : { credentialRevision: parts.credentialRevision })
   }

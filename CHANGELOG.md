@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.0-beta.7 (2026-12-28)
+
+- **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.8`, commit `e8a2dbce6b531a683e8015b1d7c0f1b91029b831`, and rebuilds `dist/index.js`.
+- **Daily call limit:** declares `dailyLimit: { limit: 60, unit: "call" }` on `affinity.meetings` and `affinity.companies`, sharing a persisted per-account UTC-day call counter configurable via `options.dailyCallLimit` (`1`–`1000000`, default `60`). Reads that hit the cap return `RATE_LIMITED` with `retryAfterSec` to `00:00 UTC`; mid-pagination reads stop with `more: true` (or `truncated: true` for companies) while keeping earlier progress. Storage read/write failures fail closed with `UNAVAILABLE`.
+- **Persisted status owner cache:** persists verified account owners in plugin storage bound to each alias's active `(integrationID, credentialID)`, so `status` keeps showing the owner across restarts and omits it after sign-out or a new sign-in.
+- **Affinity administrator setup:** documents the one-time workspace setup steps for allowing the host's Client ID Metadata Document URL (`options.oauth.clientId`) in Affinity under **Settings → Manage Apps → New App → Client URL (CIMD)** (requiring the **Manage all OAuth apps** permission on a Scale, Advanced, or Enterprise plan), refreshing cached metadata, or supplying an organisation's own Public OAuth app UUID via `accounts.<alias>.clientId`.
+- **Execution timeout:** sets a 120-second `timeout.execution` limit (`EXECUTION_TIMEOUT_MS = 120_000`) on every registered Affinity MCP server.
+
 ## 0.0.0-beta.6 (2026-12-27)
 
 - **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.5`, commit `3081bcae078bbaa07cdee097e6dc96427004bce5`, and rebuilds `dist/index.js`.

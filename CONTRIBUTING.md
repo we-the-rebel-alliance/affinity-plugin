@@ -36,7 +36,7 @@ file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.5`, at commit `3081bcae078bbaa07cdee097e6dc96427004bce5`.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.8`, at commit `e8a2dbce6b531a683e8015b1d7c0f1b91029b831`.
 Never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.
@@ -71,7 +71,7 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## Releases
 
-Releases are tags, not npm packages. `v0.0.0-beta.6` is a beta release for OpenCode 2.6.7. A release is prepared in one
+Releases are tags, not npm packages. `v0.0.0-beta.7` is a beta release for OpenCode 2.6.7. A release is prepared in one
 pull request, `chore(release): prepare vX.Y.Z`: the version in `package.json` and `package-lock.json`, the
 `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest changed. An annotated tag `v<version>` on a green
 commit of `master` starts `release.yml`, which checks that the tag is on `master` and names the package's version, then

@@ -48,6 +48,9 @@ export function serverName(alias: string): string {
   return accountName(PLUGIN_NAME, alias)
 }
 
+/** Hard execution deadline in milliseconds for each vendor MCP tool call. */
+export const EXECUTION_TIMEOUT_MS = 120_000
+
 /**
  * The vendor MCP server config for one alias. `oauth` carries the pinned scope, any validated `options.oauth` fields
  * (without `client_secret` or a fixed callback port), and the profile's `clientId` when it has one: with a client id
@@ -62,7 +65,8 @@ export function serverConfig(profile: AffinityProfile, oauthOptions: Readonly<Re
       scope: OAUTH_SCOPE,
       ...oauthOptions,
       ...(profile.clientId === undefined ? {} : { client_id: profile.clientId })
-    }
+    },
+    timeout: { execution: EXECUTION_TIMEOUT_MS }
   }
 }
 

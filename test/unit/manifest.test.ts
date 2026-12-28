@@ -94,7 +94,7 @@ describe("the manifest", () => {
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
     expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toBe("0.0.0-beta.6")
+    expect(pkg.version).toBe("0.0.0-beta.7")
   })
 
   test("keeps the namespace line within the fixed budget", () => {
@@ -135,6 +135,8 @@ describe("the manifest", () => {
     expect(access["default"]).toBe("all")
     const untested = (OPTIONS["allowUntestedHost"] ?? {}) as Record<string, unknown>
     expect(untested["default"]).toBe(false)
+    const dailyCallLimit = (OPTIONS["dailyCallLimit"] ?? {}) as Record<string, unknown>
+    expect(dailyCallLimit).toMatchObject({ type: "integer", minimum: 1, maximum: 1_000_000, default: 60 })
     const oauth = (OPTIONS["oauth"] ?? {}) as Record<string, unknown>
     expect(oauth["type"]).toBe("object")
     expect(oauth["additionalProperties"]).toBe(false)
@@ -298,6 +300,7 @@ describe("the manifest", () => {
       expect(source.service).toEqual({ id: "affinity.crm", label: "CRM" })
       expect(source.cost).toEqual({ class: "metered" })
       expect(source.cost).not.toHaveProperty("units")
+      expect(source.dailyLimit).toEqual({ limit: 60, unit: "call" })
       expect(source.maxBytes).toBe(65536)
       expect(source.signals).toBeUndefined()
       expect(source.identityService).toBeUndefined()

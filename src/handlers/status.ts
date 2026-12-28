@@ -31,10 +31,10 @@ export type RevisionSnapshot = { readonly ok: true; readonly revision: string | 
  * cursor binding.
  */
 export interface VerifiedOwnerCache {
-  begin(alias: string): Promise<RevisionSnapshot>
-  record(alias: string, owner: EventsOwner, started: RevisionSnapshot): Promise<void>
+  begin(alias: string): Promise<unknown>
+  record(alias: string, owner: EventsOwner, started: unknown): Promise<void>
   get(alias: string): Promise<EventsOwner | undefined>
-  clear(alias: string): void
+  clear(alias: string): void | Promise<void>
 }
 
 /** Build a verified-owner cache keyed by alias and invalidated whenever `credentialRevision` changes or fails. */
@@ -51,12 +51,13 @@ export function createVerifiedOwners(credentialRevision?: CredentialRevision): V
   return {
     begin: snapshot,
     async record(alias, owner, started) {
-      if (!started.ok) {
+      const snap = started as RevisionSnapshot
+      if (!snap.ok) {
         entries.delete(alias)
         return
       }
       const current = await snapshot(alias)
-      if (!current.ok || current.revision !== started.revision) {
+      if (!current.ok || current.revision !== snap.revision) {
         entries.delete(alias)
         return
       }
