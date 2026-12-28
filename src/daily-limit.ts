@@ -12,6 +12,9 @@ import { RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/r
 /** Default maximum Affinity MCP calls per account alias and UTC day across `affinity.meetings` and `affinity.companies`. */
 export const DEFAULT_DAILY_CALL_LIMIT = 60
 
+/** Lower bound accepted for `options.dailyCallLimit` (each read requires identity verification plus at least one data call). */
+export const MIN_DAILY_CALL_LIMIT = 2
+
 /** Upper bound accepted for `options.dailyCallLimit`. */
 export const MAX_DAILY_CALL_LIMIT = 1_000_000
 
@@ -38,9 +41,9 @@ export function secondsUntilUtcMidnight(nowMs: number): number {
 export function readDailyCallLimit(options: Readonly<Record<string, unknown>>): number {
   const raw = options["dailyCallLimit"]
   if (raw === undefined) return DEFAULT_DAILY_CALL_LIMIT
-  if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 1 || raw > MAX_DAILY_CALL_LIMIT) {
+  if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < MIN_DAILY_CALL_LIMIT || raw > MAX_DAILY_CALL_LIMIT) {
     throw new Error(
-      `OPTIONS_INVALID: dailyCallLimit must be a whole number from 1 to ${MAX_DAILY_CALL_LIMIT}. Next step: fix options.dailyCallLimit in opencode.json, then reload OpenCode.`
+      `OPTIONS_INVALID: dailyCallLimit must be a whole number from ${MIN_DAILY_CALL_LIMIT} to ${MAX_DAILY_CALL_LIMIT}. Next step: fix options.dailyCallLimit in opencode.json, then reload OpenCode.`
     )
   }
   return raw

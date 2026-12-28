@@ -22,16 +22,16 @@ function memoryStorage(initial: Record<string, unknown> = {}): AccountStorage & 
 }
 
 describe("readDailyCallLimit", () => {
-  test("defaults to 60 and accepts positive integers up to 1000000", () => {
+  test("defaults to 60 and accepts integers from 2 up to 1000000", () => {
     expect(DEFAULT_DAILY_CALL_LIMIT).toBe(60)
     expect(readDailyCallLimit({})).toBe(60)
-    expect(readDailyCallLimit({ dailyCallLimit: 1 })).toBe(1)
+    expect(readDailyCallLimit({ dailyCallLimit: 2 })).toBe(2)
     expect(readDailyCallLimit({ dailyCallLimit: 120 })).toBe(120)
     expect(readDailyCallLimit({ dailyCallLimit: 1_000_000 })).toBe(1_000_000)
   })
 
-  test("rejects zero, negative, fractional, string, and out-of-range values", () => {
-    for (const bad of [0, -1, 1.5, "60", Number.NaN, Number.POSITIVE_INFINITY, 1_000_001, null, true]) {
+  test("rejects 1, zero, negative, fractional, string, and out-of-range values", () => {
+    for (const bad of [1, 0, -1, 1.5, "60", Number.NaN, Number.POSITIVE_INFINITY, 1_000_001, null, true]) {
       expect(() => readDailyCallLimit({ dailyCallLimit: bad })).toThrow(/OPTIONS_INVALID/)
     }
   })
