@@ -65,7 +65,7 @@ import {
   readMeetingsPage,
   SNAPSHOT_MAX_CALLS
 } from "../provider/answers.ts"
-import type { Provider, ToolResult } from "../provider/index.ts"
+import type { Provider, ProviderCallOptions, ToolResult } from "../provider/index.ts"
 import { ownerOf, SOURCE } from "./probe.ts"
 import { QUOTA_COST_SCHEMA, quotaCost } from "./quota.ts"
 import { READ_SCOPE, requireScope, signedInUser } from "./scope.ts"
@@ -104,6 +104,9 @@ const NARROWEST_MS = 1000
 const AFTER_ALL = "~"
 /** A position before every id at its start time: the empty string sorts before any digit string. */
 const BEFORE_ALL = ""
+
+/** Internal sentinel thrown from `beforeDispatch` when mid-pagination hits the daily cap. */
+class DailyLimitStop extends Error {}
 
 const fail = (code: "INPUT_INVALID" | "SOURCE_UNKNOWN" | "CURSOR_INVALID" | "UNAVAILABLE" | "SCHEMA_VIOLATION", message: string, next: string) =>
   new RegisterError(refusal(code, message, next))
@@ -288,16 +291,34 @@ async function readSlices(
   let cursor: string | undefined
   for (let page = 0; ; page++) {
     if (page >= pages) return undefined
-    if (budget.dailyBudget !== undefined) {
-      const reserved = await budget.dailyBudget.tryReserve(listing.account, 1, budget.now)
-      if (!reserved.ok) {
-        if (listing.succeededPages === 0 && page === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+    const dailyBudget = budget.dailyBudget
+    let result: ToolResult
+    try {
+      result = await provider.call(
+        listing.account,
+        "get_meetings",
+        { filter_expr: filter, limit: PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) },
+        call,
+        dailyBudget === undefined
+          ? undefined
+          : {
+              beforeDispatch: async () => {
+                const reserved = await dailyBudget.tryReserve(listing.account, 1, budget.now)
+                if (!reserved.ok) {
+                  if (listing.succeededPages === 0 && page === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+                  throw new DailyLimitStop()
+                }
+              }
+            }
+      )
+    } catch (error) {
+      if (error instanceof DailyLimitStop) {
         listing.dailyLimited = true
         return undefined
       }
+      throw error
     }
     listing.calls++
-    const result: ToolResult = await provider.call(listing.account, "get_meetings", { filter_expr: filter, limit: PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) }, call)
     listing.succeededPages++
     const read = readMeetingsPage(result)
     if (read === undefined) {
@@ -341,9 +362,9 @@ function toEvent(account: string, meeting: Dated): SourceEvent {
  * The identity of one alias, verified freshly for this call. No alias cache is reused: a reauthentication, account
  * switch or scope change must be observed before any meeting or company read is dispatched.
  */
-async function identityOf(parts: EventsParts, account: string, call: MethodCall): Promise<{ readonly identity: Identity; readonly calls: number }> {
+async function identityOf(parts: EventsParts, account: string, call: MethodCall, options?: ProviderCallOptions): Promise<{ readonly identity: Identity; readonly calls: number }> {
   const started = await parts.owners?.begin(account)
-  const user = await signedInUser(parts.provider, account, call)
+  const user = await signedInUser(parts.provider, account, call, options)
   const owner = ownerOf(user)
   if (started !== undefined) await parts.owners?.record(account, owner, started)
   requireScope(user, READ_SCOPE, account)
@@ -364,11 +385,20 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
   // strictly after it and never restarts at `since`. A caller's `since` on a cursor call is ignored, as the contract says.
   const given = request.cursor === undefined ? undefined : stateOf(request.cursor, account)
 
-  if (parts.dailyBudget !== undefined) {
-    const reserved = await parts.dailyBudget.tryReserve(account, 1, now, 2)
-    if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
-  }
-  const read = await identityOf(parts, account, call)
+  const dailyBudget = parts.dailyBudget
+  const read = await identityOf(
+    parts,
+    account,
+    call,
+    dailyBudget === undefined
+      ? undefined
+      : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(account, 1, now, 2)
+            if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+          }
+        }
+  )
   const identity = read.identity
   const currentOwner = ownerDigest(identity.owner.id)
   if (given !== undefined && given.owner !== currentOwner) {
@@ -529,32 +559,53 @@ async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<stri
     if (input[key] !== undefined) throw fail("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.")
   }
   const now = parts.now()
-  if (parts.dailyBudget !== undefined) {
-    const reserved = await parts.dailyBudget.tryReserve(call.account, 1, now, 2)
-    if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
-  }
-  const read = await identityOf(parts, call.account, call)
+  const dailyBudget = parts.dailyBudget
+  const read = await identityOf(
+    parts,
+    call.account,
+    call,
+    dailyBudget === undefined
+      ? undefined
+      : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(call.account, 1, now, 2)
+            if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+          }
+        }
+  )
   const companies: CompanyFacts[] = []
   let cursor: string | undefined
   let calls = 0
   let truncated = false
   let totalCount: number | undefined
   for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
-    if (parts.dailyBudget !== undefined) {
-      const reserved = await parts.dailyBudget.tryReserve(call.account, 1, now)
-      if (!reserved.ok) {
-        if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+    let result: ToolResult
+    try {
+      result = await parts.provider.call(
+        call.account,
+        "search_all_companies",
+        { limit: COMPANIES_PAGE_SIZE, total_count: true, ...(cursor === undefined ? {} : { cursor }) },
+        call,
+        dailyBudget === undefined
+          ? undefined
+          : {
+              beforeDispatch: async () => {
+                const reserved = await dailyBudget.tryReserve(call.account, 1, now)
+                if (!reserved.ok) {
+                  if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+                  throw new DailyLimitStop()
+                }
+              }
+            }
+      )
+    } catch (error) {
+      if (error instanceof DailyLimitStop) {
         truncated = true
         break
       }
+      throw error
     }
     calls++
-    const result = await parts.provider.call(
-      call.account,
-      "search_all_companies",
-      { limit: COMPANIES_PAGE_SIZE, total_count: true, ...(cursor === undefined ? {} : { cursor }) },
-      call
-    )
     const page = readCompaniesPage(result)
     if (page === undefined)
       throw fail("UNAVAILABLE", "Affinity's search_all_companies did not answer with a list of companies", "Try again; if it keeps failing, check the plugin's status.")

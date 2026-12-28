@@ -8,7 +8,7 @@ is the same schema the plugin validates.
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all runs every method, ask-changes asks before a change, read-only runs reads only. |
 | `accounts` | object | none | One profile per account alias, such as work or personal. Each alias signs in to its own Affinity MCP server, affinity or affinity-<alias>. |
-| `dailyCallLimit` | integer | `60` | Maximum Affinity MCP calls per account and UTC day across affinity.meetings and affinity.companies (minimum 2). |
+| `dailyCallLimit` | integer | `60` | Maximum Affinity MCP calls per account and UTC day across affinity.meetings and affinity.companies (minimum 11). |
 | `allowUntestedHost` | boolean | `false` | Reserved. The beta supports OpenCode 2.6.7; any other release starts and reports untested status. |
 | `oauth` | object | none |  |
 <!-- /generated:configuration -->

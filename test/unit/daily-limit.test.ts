@@ -22,16 +22,16 @@ function memoryStorage(initial: Record<string, unknown> = {}): AccountStorage & 
 }
 
 describe("readDailyCallLimit", () => {
-  test("defaults to 60 and accepts integers from 2 up to 1000000", () => {
+  test("defaults to 60 and accepts integers from 11 up to 1000000", () => {
     expect(DEFAULT_DAILY_CALL_LIMIT).toBe(60)
     expect(readDailyCallLimit({})).toBe(60)
-    expect(readDailyCallLimit({ dailyCallLimit: 2 })).toBe(2)
+    expect(readDailyCallLimit({ dailyCallLimit: 11 })).toBe(11)
     expect(readDailyCallLimit({ dailyCallLimit: 120 })).toBe(120)
     expect(readDailyCallLimit({ dailyCallLimit: 1_000_000 })).toBe(1_000_000)
   })
 
-  test("rejects 1, zero, negative, fractional, string, and out-of-range values", () => {
-    for (const bad of [1, 0, -1, 1.5, "60", Number.NaN, Number.POSITIVE_INFINITY, 1_000_001, null, true]) {
+  test("rejects 10 or less, fractional, string, and out-of-range values", () => {
+    for (const bad of [10, 5, 2, 1, 0, -1, 11.5, "60", Number.NaN, Number.POSITIVE_INFINITY, 1_000_001, null, true]) {
       expect(() => readDailyCallLimit({ dailyCallLimit: bad })).toThrow(/OPTIONS_INVALID/)
     }
   })
@@ -140,5 +140,35 @@ describe("createDailyCallBudget", () => {
     // Other account alias is unaffected.
     await handlers.events_list.run({ source: "affinity" }, callOf("personal"))
     expect(await budget.used("personal", NOW)).toBe(2)
+  })
+
+  test("pre-dispatch failures (aborted signal, disconnected server) consume no daily quota", async () => {
+    const storage = memoryStorage()
+    const budget = createDailyCallBudget({ storage, limit: 11 })
+    const disconnected = fakeContext({ now: NOW, state: "needs_auth" })
+    const handlers = named(
+      createHandlers({
+        provider: createProvider(disconnected.ctx),
+        hostVersion: "2.6.7",
+        accountProblems: [],
+        profiles: profiles(),
+        dailyBudget: budget,
+        now: () => NOW
+      })
+    )
+
+    // Needs sign-in fails before dispatch and consumes 0 calls.
+    await expect(handlers.events_list.run({ source: "affinity" }, callOf("work")).catch((error) => Promise.reject(refusalOf(error)))).rejects.toMatchObject({
+      code: "NEEDS_SIGN_IN"
+    })
+    expect(await budget.used("work", NOW)).toBe(0)
+    expect(disconnected.calls).toHaveLength(0)
+
+    // Aborted signal fails before dispatch and consumes 0 calls.
+    const aborted = new AbortController()
+    aborted.abort(new Error("cancelled"))
+    await expect(handlers.events_list.run({ source: "affinity" }, { ...callOf("personal"), signal: aborted.signal })).rejects.toThrow(/cancelled/)
+    expect(await budget.used("personal", NOW)).toBe(0)
+    expect(disconnected.calls).toHaveLength(0)
   })
 })

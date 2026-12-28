@@ -7370,7 +7370,7 @@ var require_dist = __commonJS({
 // src/index.ts
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-62OUMTSC.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ALI2RBX3.js
 import { randomBytes } from "node:crypto";
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
@@ -7420,7 +7420,7 @@ function traceHeaders(trace) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4557PJBH.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BSCEQHFQ.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7542,14 +7542,14 @@ function secretKinds(text3) {
   return [...new Set(secretFindings(text3).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7T7Q52MR.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-C5DS65IR.js
 var __defProp2 = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-74XNO7EZ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TC7K63WA.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -16174,7 +16174,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-L3NE5BTK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LLPJXQ7V.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -16930,7 +16930,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-XL6N6BMU.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7EOJZZGQ.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17542,7 +17542,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3O2EYLES.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BXSSRW4T.js
 import { createHash as createHash2 } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -18966,7 +18966,7 @@ function createEventLog(options) {
 }
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-K5XC4CTG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JLE2Q2RH.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function paramSchemaOf(spec) {
   if (!plain(spec)) return void 0;
@@ -18987,7 +18987,7 @@ function paramSchemaProblems(spec, what) {
   return [];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OMJNFPQF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PU4HC2UY.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -19034,7 +19034,7 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z2CRGC6Z.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-A2E56JNN.js
 import { createHash as createHash3 } from "node:crypto";
 var MAX_CURSOR_LENGTH = 1024;
 var CURSOR_VERSION = 2;
@@ -19081,7 +19081,7 @@ function decodeBoundCursor(binding, cursor) {
   return { ok: true, state };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-46UIKIBK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2KAKQU5A.js
 import { createHash as createHash4 } from "node:crypto";
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
@@ -19970,7 +19970,7 @@ function eventsListResult(identity, events2, cursor, more, extras = {}) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QY6X6X4M.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KDN7VCF5.js
 var text2 = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -20174,7 +20174,7 @@ function checkOutput(name, data, schema) {
   return { ok: false, problems: [`"${name}" is not a registered output (${OUTPUT_NAMES.join(", ")})`] };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LFWWEA7S.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JWHPR5YH.js
 var CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 var ACCOUNT_ALIAS = /^[a-z][a-z0-9_]{0,31}$/;
 var KID = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -20226,7 +20226,7 @@ function hashProblem(value, what) {
   return typeof value === "string" && HASH.test(value) ? void 0 : `${what} is not a sha256:<64 lowercase hex digits> hash`;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-P5RZU5T7.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YRTEZMKR.js
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -21162,7 +21162,7 @@ var MANIFEST_SCHEMA = {
   }
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZQU4I26V.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4O2PKFRK.js
 import { readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
 import { resolve as resolve2 } from "node:path";
@@ -21402,6 +21402,13 @@ async function resolveFromEndpoint(endpoint, audience, account, options, isExpli
         "Check the declared audience and project, then try again."
       );
     }
+    if (response.status === 429) {
+      return fail(
+        "RATE_LIMITED",
+        `the host rate-limited resource token requests for ${audience}`,
+        "Wait briefly, then try again."
+      );
+    }
     if (response.status < 200 || response.status >= 300) {
       const detail2 = safeDetail(plain3(body) ? body["message"] ?? body["error"] : body);
       return fail(
@@ -21453,12 +21460,30 @@ async function resolveFromBridge(bridge, audience, account, options, source2) {
       });
     }
     if (plain3(raw) && raw["ok"] === false) {
-      const code = raw["code"];
+      const status = typeof raw["status"] === "number" ? raw["status"] : void 0;
+      const trimmedCode = typeof raw["code"] === "string" ? raw["code"].trim() : "";
+      const upperCode = trimmedCode.toUpperCase();
+      const lowerCode = trimmedCode.toLowerCase();
       const detail2 = safeDetail(raw["what"] ?? raw["message"] ?? raw["error"]);
-      const next = safeDetail(raw["next"]) || (options.project === void 0 ? "Sign in, or ask the host to grant this session access." : "Ask the host owner or operator to allow this audience and project membership.");
-      if (code === "PERMISSION_DENIED" || code === "INPUT_INVALID" || code === "UNAVAILABLE" || code === "NEEDS_SIGN_IN") {
-        return fail(code, detail2 === "" ? `the host could not issue a resource token for ${audience}` : detail2, next);
+      const rawNext = safeDetail(raw["next"]);
+      const defaultNext = options.project === void 0 ? "Sign in, or ask the host to grant this session access." : "Ask the host owner or operator to allow this audience and project membership.";
+      const isDeniedCode = upperCode === "PERMISSION_DENIED" || lowerCode === "forbidden" || lowerCode === "access_denied" || lowerCode === "scope_not_allowed" || lowerCode === "principal_disabled" || upperCode === "PROJECT_UNBOUND" || upperCode === "PROJECT_FORBIDDEN";
+      if (isDeniedCode || status === 403 || status === 404) {
+        return fail("PERMISSION_DENIED", detail2 === "" ? `the host could not issue a resource token for ${audience}` : detail2, rawNext || defaultNext);
       }
+      if (upperCode === "INPUT_INVALID" || lowerCode === "invalid_request" || upperCode === "PROJECT_INVALID" || upperCode === "PROJECT_UNKNOWN" || status === 400 || status === 422) {
+        return fail("INPUT_INVALID", detail2 === "" ? `the host could not issue a resource token for ${audience}` : detail2, rawNext || defaultNext);
+      }
+      if (upperCode === "NEEDS_SIGN_IN" || status === 401) {
+        return fail("NEEDS_SIGN_IN", detail2 === "" ? `the host could not issue a resource token for ${audience}` : detail2, rawNext || defaultNext);
+      }
+      if (upperCode === "UNAVAILABLE" || lowerCode === "unavailable" || status !== void 0 && status >= 500) {
+        return fail("UNAVAILABLE", detail2 === "" ? `the host could not issue a resource token for ${audience}` : detail2, rawNext || defaultNext);
+      }
+      if (upperCode === "RATE_LIMITED" || lowerCode === "rate_limited" || upperCode === "OVERLOADED" || lowerCode === "overloaded" || status === 429) {
+        return fail("RATE_LIMITED", detail2 === "" ? `the host rate-limited resource token requests for ${audience}` : detail2, rawNext || "Wait briefly, then try again.");
+      }
+      return fail("NEEDS_SIGN_IN", detail2 === "" ? `the host could not issue a resource token for ${audience}` : detail2, rawNext || defaultNext);
     }
     const parsed = parseTokenPayload(raw, audience, source2, Date.now());
     if (parsed !== void 0) return projectScopedResult(parsed, audience, options.project);
@@ -21471,18 +21496,25 @@ async function resolveFromBridge(bridge, audience, account, options, source2) {
     const status = plain3(error2) && typeof error2["status"] === "number" ? error2["status"] : void 0;
     const rawCode = plain3(error2) && typeof error2["code"] === "string" ? error2["code"].trim() : "";
     const upper = rawCode.toUpperCase();
-    if (status === 403 || status === 404 || upper === "PERMISSION_DENIED" || rawCode === "forbidden" || rawCode === "access_denied" || rawCode === "scope_not_allowed" || upper === "PROJECT_UNBOUND" || upper === "PROJECT_FORBIDDEN") {
+    const lower = rawCode.toLowerCase();
+    if (status === 403 || status === 404 || upper === "PERMISSION_DENIED" || lower === "forbidden" || lower === "access_denied" || lower === "scope_not_allowed" || lower === "principal_disabled" || upper === "PROJECT_UNBOUND" || upper === "PROJECT_FORBIDDEN") {
       return fail(
         "PERMISSION_DENIED",
         `the host denied a resource token for ${audience}${options.project === void 0 ? "" : ` in project ${options.project}`}`,
         options.project === void 0 ? "Ask your workspace administrator to allow this resource." : "Ask your workspace administrator to allow this audience and project membership."
       );
     }
-    if (status === 400 || status === 422 || upper === "INPUT_INVALID" || rawCode === "invalid_request" || upper === "PROJECT_INVALID" || upper === "PROJECT_UNKNOWN") {
+    if (status === 400 || status === 422 || upper === "INPUT_INVALID" || lower === "invalid_request" || upper === "PROJECT_INVALID" || upper === "PROJECT_UNKNOWN") {
       return fail("INPUT_INVALID", `the host rejected the resource token request for ${audience}`, "Check the declared audience and project, then try again.");
     }
-    if (status !== void 0 && status >= 500 || upper === "UNAVAILABLE" || rawCode === "unavailable") {
+    if (status === 401 || upper === "NEEDS_SIGN_IN") {
+      return fail("NEEDS_SIGN_IN", `the host could not authenticate the resource token request for ${audience}`, "Sign in, then try again.");
+    }
+    if (status !== void 0 && status >= 500 || upper === "UNAVAILABLE" || lower === "unavailable") {
       return fail("UNAVAILABLE", `the host resource token service is unavailable for ${audience}`, "Check the host resource token service and try again.");
+    }
+    if (status === 429 || upper === "RATE_LIMITED" || lower === "rate_limited" || upper === "OVERLOADED" || lower === "overloaded") {
+      return fail("RATE_LIMITED", `the host rate-limited resource token requests for ${audience}`, "Wait briefly, then try again.");
     }
     return fail(
       "NEEDS_SIGN_IN",
@@ -21731,23 +21763,53 @@ function readConnectorBridge(name) {
     return void 0;
   }
 }
-function classifyConnectorError(error2, kind) {
-  const codeField = plain3(error2) && typeof error2["code"] === "string" ? error2["code"] : void 0;
-  const detail2 = safeDetail(error2);
-  const lower = detail2.toLowerCase();
-  const prefix = codeField === "PERMISSION_DENIED" || codeField === "INPUT_INVALID" || codeField === "UNAVAILABLE" || codeField === "NEEDS_SIGN_IN" ? codeField : detail2.startsWith("PERMISSION_DENIED:") || lower.includes("forbidden") || lower.includes("scope_not_allowed") || lower.includes("principal_disabled") || lower.includes("403") ? "PERMISSION_DENIED" : detail2.startsWith("INPUT_INVALID:") || lower.includes("invalid") || lower.includes("400") ? "INPUT_INVALID" : detail2.startsWith("UNAVAILABLE:") || lower.includes("unavailable") || lower.includes("timeout") || lower.includes("network") || lower.includes("econn") || lower.includes("502") || lower.includes("503") ? "UNAVAILABLE" : "NEEDS_SIGN_IN";
+function classifyConnectorError(error2, kind, structuredDetail = "", structuredNext = "") {
+  const status = plain3(error2) && typeof error2["status"] === "number" ? error2["status"] : void 0;
+  const codeField = plain3(error2) && typeof error2["code"] === "string" ? error2["code"].trim() : void 0;
+  const upperCode = codeField?.toUpperCase();
+  const lowerCode = codeField?.toLowerCase();
+  const rawDetail = structuredDetail !== "" ? structuredDetail : safeDetail(error2);
+  const lower = rawDetail.toLowerCase();
+  const isDeniedCode = upperCode === "PERMISSION_DENIED" || lowerCode === "forbidden" || lowerCode === "access_denied" || lowerCode === "scope_not_allowed" || lowerCode === "principal_disabled";
+  const isInputCode = upperCode === "INPUT_INVALID" || lowerCode === "invalid_request";
+  const isUnavailableCode = upperCode === "UNAVAILABLE" || lowerCode === "unavailable";
+  const isNeedsSignInCode = upperCode === "NEEDS_SIGN_IN";
+  const isRateLimitedCode = upperCode === "RATE_LIMITED" || lowerCode === "rate_limited" || upperCode === "OVERLOADED" || lowerCode === "overloaded";
+  const prefix = (
+    // Consistent precedence with resourceToken and serviceTicket: denial > input > auth > unavailable > rate limit.
+    isDeniedCode || status === 403 || status === 404 ? "PERMISSION_DENIED" : isInputCode || status === 400 || status === 422 ? "INPUT_INVALID" : isNeedsSignInCode || status === 401 ? "NEEDS_SIGN_IN" : isUnavailableCode || status !== void 0 && status >= 500 ? "UNAVAILABLE" : isRateLimitedCode || status === 429 ? "RATE_LIMITED" : status !== void 0 ? "NEEDS_SIGN_IN" : rawDetail.startsWith("PERMISSION_DENIED:") ? "PERMISSION_DENIED" : rawDetail.startsWith("INPUT_INVALID:") ? "INPUT_INVALID" : rawDetail.startsWith("NEEDS_SIGN_IN:") ? "NEEDS_SIGN_IN" : rawDetail.startsWith("UNAVAILABLE:") ? "UNAVAILABLE" : rawDetail.startsWith("RATE_LIMITED:") ? "RATE_LIMITED" : lower.includes("forbidden") || lower.includes("scope_not_allowed") || lower.includes("principal_disabled") || /(?:status|http)\s*[:=]?\s*403\b/.test(lower) ? "PERMISSION_DENIED" : lower.includes("unauthorized") || /(?:status|http)\s*[:=]?\s*401\b/.test(lower) ? "NEEDS_SIGN_IN" : lower.includes("invalid") || /(?:status|http)\s*[:=]?\s*400\b/.test(lower) ? "INPUT_INVALID" : lower.includes("unavailable") || lower.includes("timeout") || lower.includes("network") || lower.includes("econn") || /(?:status|http)\s*[:=]?\s*50[23]\b/.test(lower) ? "UNAVAILABLE" : lower.includes("rate_limited") || lower.includes("rate limit") || lower.includes("too many requests") || lower.includes("overloaded") || /(?:status|http)\s*[:=]?\s*429\b|\b429\s+too\s+many\s+requests\b/.test(lower) ? "RATE_LIMITED" : "NEEDS_SIGN_IN"
+  );
+  const safeWhat = structuredDetail;
   switch (prefix) {
+    case "RATE_LIMITED":
+      return fail(
+        "RATE_LIMITED",
+        safeWhat === "" ? `the host rate-limited connector token requests for ${kind}` : safeWhat,
+        structuredNext || "Wait briefly, then try again."
+      );
     case "PERMISSION_DENIED":
-      return fail("PERMISSION_DENIED", detail2 === "" ? `the host denied a connector token for ${kind}` : detail2, "Ask your workspace administrator to allow this connector.");
+      return fail(
+        "PERMISSION_DENIED",
+        safeWhat === "" ? `the host denied a connector token for ${kind}` : safeWhat,
+        structuredNext || "Ask your workspace administrator to allow this connector."
+      );
     case "INPUT_INVALID":
-      return fail("INPUT_INVALID", detail2 === "" ? `the connector token request for ${kind} was invalid` : detail2, "Check the connector kind and requested scopes.");
+      return fail(
+        "INPUT_INVALID",
+        safeWhat === "" ? `the connector token request for ${kind} was invalid` : safeWhat,
+        structuredNext || "Check the connector kind and requested scopes."
+      );
     case "UNAVAILABLE":
-      return fail("UNAVAILABLE", detail2 === "" ? `the host connector token service is unavailable for ${kind}` : detail2, "Try again; if it keeps failing, check the host connector broker.");
+      return fail(
+        "UNAVAILABLE",
+        safeWhat === "" ? `the host connector token service is unavailable for ${kind}` : safeWhat,
+        structuredNext || "Try again; if it keeps failing, check the host connector broker."
+      );
     case "NEEDS_SIGN_IN":
       return fail(
         "NEEDS_SIGN_IN",
-        detail2 === "" ? `the host could not issue a connector token for ${kind}` : detail2,
-        `Authorize ${kind} in your workspace connector settings, then try again.`
+        safeWhat === "" ? `the host could not issue a connector token for ${kind}` : safeWhat,
+        structuredNext || `Authorize ${kind} in your workspace connector settings, then try again.`
       );
   }
 }
@@ -21813,6 +21875,13 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
       const detail2 = safeDetail(plain3(body) ? body["message"] ?? body["error"] : body);
       return fail("INPUT_INVALID", detail2 === "" ? `the host rejected the connector token request for ${kind}` : detail2, "Check the connector kind and requested scopes.");
     }
+    if (response.status === 429) {
+      return fail(
+        "RATE_LIMITED",
+        `the host rate-limited connector token requests for ${kind}`,
+        "Wait briefly, then try again."
+      );
+    }
     if (response.status < 200 || response.status >= 300) {
       const detail2 = safeDetail(plain3(body) ? body["message"] ?? body["error"] : body);
       return fail(
@@ -21862,13 +21931,9 @@ async function resolveConnectorFromBridge(bridge, kind, account, options) {
       raw = await bridge.token(kind, { ...callInput, session: options.sessionID });
     }
     if (plain3(raw) && raw["ok"] === false) {
-      const code = raw["code"];
       const detail2 = safeDetail(raw["what"] ?? raw["message"] ?? raw["error"]);
-      const next = safeDetail(raw["next"]) || `Authorize ${kind} in your workspace connector settings, then try again.`;
-      if (code === "PERMISSION_DENIED" || code === "INPUT_INVALID" || code === "UNAVAILABLE" || code === "NEEDS_SIGN_IN") {
-        return fail(code, detail2 === "" ? `the host could not issue a connector token for ${kind}` : detail2, next);
-      }
-      return classifyConnectorError({ code, message: detail2 }, kind);
+      const rawNext = safeDetail(raw["next"]);
+      return classifyConnectorError({ code: raw["code"], status: raw["status"] }, kind, detail2, rawNext);
     }
     const parsed = parseConnectorPayload(raw, kind, "host", Date.now());
     if (parsed !== void 0) return parsed;
@@ -21978,7 +22043,7 @@ function resolveCredential(profile, env = process.env) {
   return { ok: false, problems: [`options.accounts.${profile.alias}.credential.kind: must be "env" or "pasted"`] };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3I6WT4AK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ID3XQSNE.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir as homedir2 } from "node:os";
 import { join } from "node:path";
@@ -23504,14 +23569,14 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LH6RKXRG.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CWGU7PGK.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HK5DQ7BS.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HYNFJDLO.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-X3WDZ6DS.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JQW2Z4K4.js
 var plain5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain5(value)) return void 0;
@@ -23532,7 +23597,7 @@ function failure2(code, what, next, retryAfterSec) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BCR6O7ZD.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JHFJRI22.js
 var plain6 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function reject(code, what, next) {
   return { ok: false, code, what, next };
@@ -23694,7 +23759,7 @@ function parseHostCostCeiling(value) {
   return { ok: true, micros: value };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WHNTIDMV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-VMBCAYXK.js
 import { createHash as createHash5 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -23835,7 +23900,7 @@ function canonicalScope2(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4NELY6VY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-C63Z4NOR.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { TextDecoder as TextDecoder2 } from "node:util";
 import { verify as verifySignature } from "node:crypto";
@@ -24266,7 +24331,7 @@ async function verify(request, requireStore) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KIZ4Z4K3.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4TSXLQ73.js
 import { createHash as createHash6, randomBytes as randomBytes3, randomUUID as randomUUID3 } from "node:crypto";
 import { chmodSync, existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs";
 import { dirname as dirname2 } from "node:path";
@@ -26211,7 +26276,7 @@ async function authorizeHostExecution(provider, request) {
   return validateHostExecutionGrant(grant);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Y5UE56MY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6KQXR35Z.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
@@ -30118,7 +30183,7 @@ function createProvider(ctx, allowance) {
   const state = (alias) => serverState(ctx, alias);
   return {
     serverState: state,
-    async call(alias, tool, input, call) {
+    async call(alias, tool, input, call, options) {
       call.signal.throwIfAborted();
       const server = await state(alias);
       if (server.state !== "connected") throw serverRefusal(server, alias);
@@ -30127,6 +30192,8 @@ function createProvider(ctx, allowance) {
       if (found === void 0) {
         throw new RegisterError(refusal("UNAVAILABLE", `OpenCode lists no ${id} tool for the ${server.name} server`, `Sign in to ${server.name} again and reload the plugin.`));
       }
+      call.signal.throwIfAborted();
+      await options?.beforeDispatch?.();
       call.signal.throwIfAborted();
       const innerId = `call_${randomUUID6()}`;
       const release = allowance?.dispatch(innerId, id);
@@ -30310,7 +30377,7 @@ async function registerAffinityAccounts(context, manifest2, options, hooks = {})
 
 // src/daily-limit.ts
 var DEFAULT_DAILY_CALL_LIMIT = 60;
-var MIN_DAILY_CALL_LIMIT = 2;
+var MIN_DAILY_CALL_LIMIT = 11;
 var MAX_DAILY_CALL_LIMIT = 1e6;
 var STORAGE_KEY = "affinity:daily-calls:v1";
 var isSafeAlias = (alias) => alias !== "__proto__" && alias !== "constructor" && alias !== "prototype";
@@ -30804,8 +30871,8 @@ async function signInBinding(provider, account, call, credentialRevision) {
 function sameBinding(planned, current) {
   return planned.account === current.account && planned.tenant === current.tenant && planned.user === current.user && planned.email === current.email && planned.credentialRevision === current.credentialRevision;
 }
-async function signedInUser(provider, account, call) {
-  const answer = await provider.call(account, "get_current_user", {}, call);
+async function signedInUser(provider, account, call, options) {
+  const answer = await provider.call(account, "get_current_user", {}, call, options);
   const user = readCurrentUser(answer);
   if (user === void 0) {
     throw new RegisterError(
@@ -31318,6 +31385,8 @@ var WIDEST_MS = 128 * DAY_MS;
 var NARROWEST_MS = 1e3;
 var AFTER_ALL = "~";
 var BEFORE_ALL = "";
+var DailyLimitStop = class extends Error {
+};
 var fail2 = (code, message2, next) => new RegisterError(refusal(code, message2, next));
 var INPUT = {
   ...EVENTS_LIST_INPUT_SCHEMA,
@@ -31396,16 +31465,32 @@ async function readSlices(provider, listing, slices, pages, call, budget) {
   let cursor;
   for (let page = 0; ; page++) {
     if (page >= pages) return void 0;
-    if (budget.dailyBudget !== void 0) {
-      const reserved = await budget.dailyBudget.tryReserve(listing.account, 1, budget.now);
-      if (!reserved.ok) {
-        if (listing.succeededPages === 0 && page === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
+    const dailyBudget = budget.dailyBudget;
+    let result;
+    try {
+      result = await provider.call(
+        listing.account,
+        "get_meetings",
+        { filter_expr: filter, limit: PAGE_SIZE, ...cursor === void 0 ? {} : { cursor } },
+        call,
+        dailyBudget === void 0 ? void 0 : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(listing.account, 1, budget.now);
+            if (!reserved.ok) {
+              if (listing.succeededPages === 0 && page === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
+              throw new DailyLimitStop();
+            }
+          }
+        }
+      );
+    } catch (error2) {
+      if (error2 instanceof DailyLimitStop) {
         listing.dailyLimited = true;
         return void 0;
       }
+      throw error2;
     }
     listing.calls++;
-    const result = await provider.call(listing.account, "get_meetings", { filter_expr: filter, limit: PAGE_SIZE, ...cursor === void 0 ? {} : { cursor } }, call);
     listing.succeededPages++;
     const read = readMeetingsPage(result);
     if (read === void 0) {
@@ -31438,9 +31523,9 @@ function toEvent(account, meeting) {
     ids: { meeting_id: idValue(meeting.id) }
   });
 }
-async function identityOf2(parts, account, call) {
+async function identityOf2(parts, account, call, options) {
   const started = await parts.owners?.begin(account);
-  const user = await signedInUser(parts.provider, account, call);
+  const user = await signedInUser(parts.provider, account, call, options);
   const owner = ownerOf2(user);
   if (started !== void 0) await parts.owners?.record(account, owner, started);
   requireScope(user, READ_SCOPE, account);
@@ -31454,11 +31539,18 @@ async function listEvents(parts, input, call) {
   const account = call.account;
   const now = parts.now();
   const given = request.cursor === void 0 ? void 0 : stateOf(request.cursor, account);
-  if (parts.dailyBudget !== void 0) {
-    const reserved = await parts.dailyBudget.tryReserve(account, 1, now, 2);
-    if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
-  }
-  const read = await identityOf2(parts, account, call);
+  const dailyBudget = parts.dailyBudget;
+  const read = await identityOf2(
+    parts,
+    account,
+    call,
+    dailyBudget === void 0 ? void 0 : {
+      beforeDispatch: async () => {
+        const reserved = await dailyBudget.tryReserve(account, 1, now, 2);
+        if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
+      }
+    }
+  );
   const identity = read.identity;
   const currentOwner = ownerDigest(identity.owner.id);
   if (given !== void 0 && given.owner !== currentOwner) {
@@ -31583,32 +31675,49 @@ async function companiesSnapshot(parts, input, call) {
     if (input[key] !== void 0) throw fail2("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.");
   }
   const now = parts.now();
-  if (parts.dailyBudget !== void 0) {
-    const reserved = await parts.dailyBudget.tryReserve(call.account, 1, now, 2);
-    if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
-  }
-  const read = await identityOf2(parts, call.account, call);
+  const dailyBudget = parts.dailyBudget;
+  const read = await identityOf2(
+    parts,
+    call.account,
+    call,
+    dailyBudget === void 0 ? void 0 : {
+      beforeDispatch: async () => {
+        const reserved = await dailyBudget.tryReserve(call.account, 1, now, 2);
+        if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
+      }
+    }
+  );
   const companies = [];
   let cursor;
   let calls = 0;
   let truncated = false;
   let totalCount;
   for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
-    if (parts.dailyBudget !== void 0) {
-      const reserved = await parts.dailyBudget.tryReserve(call.account, 1, now);
-      if (!reserved.ok) {
-        if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
+    let result;
+    try {
+      result = await parts.provider.call(
+        call.account,
+        "search_all_companies",
+        { limit: COMPANIES_PAGE_SIZE, total_count: true, ...cursor === void 0 ? {} : { cursor } },
+        call,
+        dailyBudget === void 0 ? void 0 : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(call.account, 1, now);
+            if (!reserved.ok) {
+              if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec);
+              throw new DailyLimitStop();
+            }
+          }
+        }
+      );
+    } catch (error2) {
+      if (error2 instanceof DailyLimitStop) {
         truncated = true;
         break;
       }
+      throw error2;
     }
     calls++;
-    const result = await parts.provider.call(
-      call.account,
-      "search_all_companies",
-      { limit: COMPANIES_PAGE_SIZE, total_count: true, ...cursor === void 0 ? {} : { cursor } },
-      call
-    );
     const page = readCompaniesPage(result);
     if (page === void 0)
       throw fail2("UNAVAILABLE", "Affinity's search_all_companies did not answer with a list of companies", "Try again; if it keeps failing, check the plugin's status.");

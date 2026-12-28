@@ -8,7 +8,7 @@
  */
 import { type MethodCall, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
 import { type CurrentUser, readCurrentUser } from "../provider/answers.ts"
-import type { Provider } from "../provider/index.ts"
+import type { Provider, ProviderCallOptions } from "../provider/index.ts"
 
 /** The provider scope a CRM read needs. */
 export const READ_SCOPE = "mcp.read"
@@ -60,8 +60,8 @@ export function sameBinding(planned: ActionBinding, current: ActionBinding): boo
 }
 
 /** Who is signed in to one alias, from one fresh `get_current_user` call. */
-export async function signedInUser(provider: Provider, account: string, call: MethodCall): Promise<CurrentUser> {
-  const answer = await provider.call(account, "get_current_user", {}, call)
+export async function signedInUser(provider: Provider, account: string, call: MethodCall, options?: ProviderCallOptions): Promise<CurrentUser> {
+  const answer = await provider.call(account, "get_current_user", {}, call, options)
   const user = readCurrentUser(answer)
   if (user === undefined) {
     throw new RegisterError(

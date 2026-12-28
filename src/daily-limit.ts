@@ -12,8 +12,11 @@ import { RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/r
 /** Default maximum Affinity MCP calls per account alias and UTC day across `affinity.meetings` and `affinity.companies`. */
 export const DEFAULT_DAILY_CALL_LIMIT = 60
 
-/** Lower bound accepted for `options.dailyCallLimit` (each read requires identity verification plus at least one data call). */
-export const MIN_DAILY_CALL_LIMIT = 2
+/**
+ * Lower bound accepted for `options.dailyCallLimit` (covers `get_current_user` plus `MAX_CALLS = 10` pages so dense
+ * slices can always halve and progress without livelocking).
+ */
+export const MIN_DAILY_CALL_LIMIT = 11
 
 /** Upper bound accepted for `options.dailyCallLimit`. */
 export const MAX_DAILY_CALL_LIMIT = 1_000_000

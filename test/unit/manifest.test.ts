@@ -136,7 +136,7 @@ describe("the manifest", () => {
     const untested = (OPTIONS["allowUntestedHost"] ?? {}) as Record<string, unknown>
     expect(untested["default"]).toBe(false)
     const dailyCallLimit = (OPTIONS["dailyCallLimit"] ?? {}) as Record<string, unknown>
-    expect(dailyCallLimit).toMatchObject({ type: "integer", minimum: 2, maximum: 1_000_000, default: 60 })
+    expect(dailyCallLimit).toMatchObject({ type: "integer", minimum: 11, maximum: 1_000_000, default: 60 })
     const oauth = (OPTIONS["oauth"] ?? {}) as Record<string, unknown>
     expect(oauth["type"]).toBe("object")
     expect(oauth["additionalProperties"]).toBe(false)
