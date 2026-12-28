@@ -45,7 +45,7 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## The contract pin
 
-`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.10`, at commit `6c48f63f9b427b3c12ce24d6d0b32621a3e65b31`.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.8.1`, at commit `ac7885054679c116c4df5633dfd6a258063fd324`.
 Never follow a branch, and never copy a contract module into this
 repository.
 

@@ -17,12 +17,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in through `/mcps` (or `opencode mcp auth affinity`). Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -30,7 +30,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9",
       "options": {
         "accounts": {
           "work": {},
@@ -50,7 +50,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -66,7 +66,7 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]

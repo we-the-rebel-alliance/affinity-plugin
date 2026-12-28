@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.9 (2026-12-28)
+
+- **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.1` (commit `ac7885054679c116c4df5633dfd6a258063fd324`) and rebuilds `dist/index.js`.
+- **Added accounts:** inherits `plugin-contract` `v0.8.1` dynamic account profile validation and status aggregation.
+
 ## 0.0.0-beta.7 (2026-12-28)
 
 - **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.10`, commit `6c48f63f9b427b3c12ce24d6d0b32621a3e65b31`, and rebuilds `dist/index.js`.
