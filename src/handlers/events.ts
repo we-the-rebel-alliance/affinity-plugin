@@ -52,6 +52,7 @@ import {
 } from "@we-the-rebel-alliance/plugin-contract/events"
 import { checkOutput, TABLE_LIMITS } from "@we-the-rebel-alliance/plugin-contract/outputs"
 import { type MethodCall, type MethodHandler, RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
+import { type DailyCallBudget, dailyLimitRefusal } from "../daily-limit.ts"
 import { PACKAGE } from "../manifest.ts"
 import {
   COMPANIES_LIST,
@@ -64,7 +65,7 @@ import {
   readMeetingsPage,
   SNAPSHOT_MAX_CALLS
 } from "../provider/answers.ts"
-import type { Provider, ToolResult } from "../provider/index.ts"
+import type { Provider, ProviderCallOptions, ToolResult } from "../provider/index.ts"
 import { ownerOf, SOURCE } from "./probe.ts"
 import { QUOTA_COST_SCHEMA, quotaCost } from "./quota.ts"
 import { READ_SCOPE, requireScope, signedInUser } from "./scope.ts"
@@ -104,6 +105,9 @@ const AFTER_ALL = "~"
 /** A position before every id at its start time: the empty string sorts before any digit string. */
 const BEFORE_ALL = ""
 
+/** Internal sentinel thrown from `beforeDispatch` when mid-pagination hits the daily cap. */
+class DailyLimitStop extends Error {}
+
 const fail = (code: "INPUT_INVALID" | "SOURCE_UNKNOWN" | "CURSOR_INVALID" | "UNAVAILABLE" | "SCHEMA_VIOLATION", message: string, next: string) =>
   new RegisterError(refusal(code, message, next))
 
@@ -117,6 +121,8 @@ interface EventsParts {
   readonly now: () => number
   /** Optional revision-checked owner cache for `status`, never read for authorization or cursors. */
   readonly owners?: VerifiedOwnerCache | undefined
+  /** Optional persisted per-account UTC-day call budget shared by both metered sources. */
+  readonly dailyBudget?: DailyCallBudget | undefined
 }
 
 /**
@@ -251,6 +257,8 @@ interface Listing {
   readonly account: string
   readonly email: string
   calls: number
+  succeededPages: number
+  dailyLimited: boolean
 }
 
 /** True when the signed-in person organised, created or attended the meeting, as far as Affinity's preview shows. */
@@ -270,14 +278,48 @@ const clause = (slice: Slice) =>
  * Every dated meeting of one or two slices (one filter, joined by `|`), from every page of `get_meetings`, or undefined
  * when they take more than `pages` pages.
  */
-async function readSlices(provider: Provider, listing: Listing, slices: readonly Slice[], pages: number, call: MethodCall): Promise<Dated[] | undefined> {
+async function readSlices(
+  provider: Provider,
+  listing: Listing,
+  slices: readonly Slice[],
+  pages: number,
+  call: MethodCall,
+  budget: { readonly dailyBudget?: DailyCallBudget | undefined; readonly now: number }
+): Promise<Dated[] | undefined> {
   const filter = slices.length === 1 ? clause(slices[0]!) : slices.map((slice) => `(${clause(slice)})`).join(" | ")
   const found: Dated[] = []
   let cursor: string | undefined
   for (let page = 0; ; page++) {
     if (page >= pages) return undefined
+    const dailyBudget = budget.dailyBudget
+    let result: ToolResult
+    try {
+      result = await provider.call(
+        listing.account,
+        "get_meetings",
+        { filter_expr: filter, limit: PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) },
+        call,
+        dailyBudget === undefined
+          ? undefined
+          : {
+              beforeDispatch: async () => {
+                const reserved = await dailyBudget.tryReserve(listing.account, 1, budget.now)
+                if (!reserved.ok) {
+                  if (listing.succeededPages === 0 && page === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+                  throw new DailyLimitStop()
+                }
+              }
+            }
+      )
+    } catch (error) {
+      if (error instanceof DailyLimitStop) {
+        listing.dailyLimited = true
+        return undefined
+      }
+      throw error
+    }
     listing.calls++
-    const result: ToolResult = await provider.call(listing.account, "get_meetings", { filter_expr: filter, limit: PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) }, call)
+    listing.succeededPages++
     const read = readMeetingsPage(result)
     if (read === undefined) {
       throw fail("UNAVAILABLE", "Affinity's get_meetings answered in a shape this plugin does not read", "Try again; if it keeps failing, report it with the plugin's version.")
@@ -320,9 +362,9 @@ function toEvent(account: string, meeting: Dated): SourceEvent {
  * The identity of one alias, verified freshly for this call. No alias cache is reused: a reauthentication, account
  * switch or scope change must be observed before any meeting or company read is dispatched.
  */
-async function identityOf(parts: EventsParts, account: string, call: MethodCall): Promise<{ readonly identity: Identity; readonly calls: number }> {
+async function identityOf(parts: EventsParts, account: string, call: MethodCall, options?: ProviderCallOptions): Promise<{ readonly identity: Identity; readonly calls: number }> {
   const started = await parts.owners?.begin(account)
-  const user = await signedInUser(parts.provider, account, call)
+  const user = await signedInUser(parts.provider, account, call, options)
   const owner = ownerOf(user)
   if (started !== undefined) await parts.owners?.record(account, owner, started)
   requireScope(user, READ_SCOPE, account)
@@ -343,7 +385,20 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
   // strictly after it and never restarts at `since`. A caller's `since` on a cursor call is ignored, as the contract says.
   const given = request.cursor === undefined ? undefined : stateOf(request.cursor, account)
 
-  const read = await identityOf(parts, account, call)
+  const dailyBudget = parts.dailyBudget
+  const read = await identityOf(
+    parts,
+    account,
+    call,
+    dailyBudget === undefined
+      ? undefined
+      : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(account, 1, now, 2)
+            if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+          }
+        }
+  )
   const identity = read.identity
   const currentOwner = ownerDigest(identity.owner.id)
   if (given !== undefined && given.owner !== currentOwner) {
@@ -372,7 +427,7 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
   // A meeting added at or after `owned` belongs to the next generation; the late feed asks from `addedFrom`.
   const owned = state.g - MARGIN_MS
   const addedFrom = state.w - MARGIN_MS
-  const listing: Listing = { account, email: identity.email, calls: 0 }
+  const listing: Listing = { account, email: identity.email, calls: 0, succeededPages: 0, dailyLimited: false }
   const page: SourceEvent[] = []
   const refused: RefusedEvent[] = []
   let stopped = false
@@ -421,8 +476,9 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
     const slices = [late, main].filter((slice): slice is Slice => slice !== undefined)
     const narrowest = slices.length === 1 && slices[0]!.to.t - slices[0]!.from.t <= NARROWEST_MS
     const pages = narrowest ? left : Math.min(ATTEMPT_PAGES, left)
-    const meetings = await readSlices(parts.provider, listing, slices, pages, call)
+    const meetings = await readSlices(parts.provider, listing, slices, pages, call, { dailyBudget: parts.dailyBudget, now })
     if (meetings === undefined) {
+      if (listing.dailyLimited) break
       // Out of budget before the slice was read whole: the next listing tries it again.
       if (pages < ATTEMPT_PAGES && !narrowest) break
       if (narrowest) {
@@ -459,7 +515,7 @@ async function listEvents(parts: EventsParts, input: Readonly<Record<string, unk
     }
   }
 
-  const more = stopped || latePending() || mainPending()
+  const more = stopped || listing.dailyLimited || latePending() || mainPending()
   return eventsListResult({ source: SOURCE, account, owner: identity.owner }, page, encodeState(account, state), more, {
     refused,
     ...(gap === undefined ? {} : { gap }),
@@ -502,20 +558,54 @@ async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<stri
   for (const key of ["since", "cursor", "limit", "scope"]) {
     if (input[key] !== undefined) throw fail("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.")
   }
-  const read = await identityOf(parts, call.account, call)
+  const now = parts.now()
+  const dailyBudget = parts.dailyBudget
+  const read = await identityOf(
+    parts,
+    call.account,
+    call,
+    dailyBudget === undefined
+      ? undefined
+      : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(call.account, 1, now, 2)
+            if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+          }
+        }
+  )
   const companies: CompanyFacts[] = []
   let cursor: string | undefined
   let calls = 0
   let truncated = false
   let totalCount: number | undefined
   for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
+    let result: ToolResult
+    try {
+      result = await parts.provider.call(
+        call.account,
+        "search_all_companies",
+        { limit: COMPANIES_PAGE_SIZE, total_count: true, ...(cursor === undefined ? {} : { cursor }) },
+        call,
+        dailyBudget === undefined
+          ? undefined
+          : {
+              beforeDispatch: async () => {
+                const reserved = await dailyBudget.tryReserve(call.account, 1, now)
+                if (!reserved.ok) {
+                  if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+                  throw new DailyLimitStop()
+                }
+              }
+            }
+      )
+    } catch (error) {
+      if (error instanceof DailyLimitStop) {
+        truncated = true
+        break
+      }
+      throw error
+    }
     calls++
-    const result = await parts.provider.call(
-      call.account,
-      "search_all_companies",
-      { limit: COMPANIES_PAGE_SIZE, total_count: true, ...(cursor === undefined ? {} : { cursor }) },
-      call
-    )
     const page = readCompaniesPage(result)
     if (page === undefined)
       throw fail("UNAVAILABLE", "Affinity's search_all_companies did not answer with a list of companies", "Try again; if it keeps failing, check the plugin's status.")

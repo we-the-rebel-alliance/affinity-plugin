@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/affinity-plugin",
-  "version": "0.0.0-beta.6",
+  "version": "0.0.0-beta.7",
   "private": true,
   "type": "module",
   "description": "Affinity CRM for OpenCode: the firm's companies, people, deals, notes and meetings through its MCP tools",
@@ -51,7 +51,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.5",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.10",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vitest": "5.1.1",
@@ -127,6 +127,14 @@
             },
             "additionalProperties": false
           }
+        },
+        "dailyCallLimit": {
+          "type": "integer",
+          "minimum": 11,
+          "maximum": 1000000,
+          "default": 60,
+          "title": "Daily call limit",
+          "description": "Maximum Affinity MCP calls per account and UTC day across affinity.meetings and affinity.companies (minimum 11)."
         },
         "allowUntestedHost": {
           "type": "boolean",
@@ -1639,6 +1647,10 @@
         "cost": {
           "class": "metered"
         },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
+        },
         "maxBytes": 65536,
         "category": "meeting"
       },
@@ -1665,6 +1677,10 @@
         "private": true,
         "cost": {
           "class": "metered"
+        },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
         },
         "maxBytes": 65536,
         "category": "work"

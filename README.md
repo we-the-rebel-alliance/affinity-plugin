@@ -64,9 +64,9 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   holds; or the deployment of our services, which `deploy` holds.
 - **Publishes:** a GitHub Release `vX.Y.Z` with the tarball `we-the-rebel-alliance-affinity-plugin-X.Y.Z.tgz` for plugin
   manifest schema `2` (`capabilities.version`) and the OpenCode plugin API `2.6.7`, its `conformance.json`
-  report for plugin-contract `v0.0.0-beta.5`, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
+  report for plugin-contract `v0.0.0-beta.10`, and `SHA256SUMS` with the SHA-256 of the tarball and the report. Nothing is
   published to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.5`, at commit `3081bcae078bbaa07cdee097e6dc96427004bce5`, for the v2 manifest schema, accounts, register and conformance suite. It also consumes OpenCode's plugin
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.10`, at commit `6c48f63f9b427b3c12ce24d6d0b32621a3e65b31`, for the v2 manifest schema, accounts, register and conformance suite. It also consumes OpenCode's plugin
   API `2.6.7`
   (`@opencode/plugin` and `@opencode/sdk`), locked by version and integrity digest in `package-lock.json`; and Affinity's
   hosted MCP server at `https://mcp.affinity.co/mcp`, which the person signs in to through OpenCode.
@@ -77,7 +77,7 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin. The
 v2 reader accepts manifest wire version `2` with sidecar schema version `1`. Use `./icon.svg`, `./icon-128.png` or
 `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.5/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.10/docs/reference/presentation.md).
 The host owns the connection screen, alias choice and fresh account probe. Show only the scopes the current connection
 requests at review, then only the grant scopes a fresh probe reports when the provider returns a valid scope list. The
 sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand screen fixtures.
@@ -112,7 +112,7 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7
 
 # open OpenCode, open /mcps and choose affinity (or run: opencode mcp auth affinity), then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -389,6 +389,7 @@ Every failure reads `CODE: What happened. Next step: What to do.`
 | `TOO_LARGE` | the answer is larger than the source's maxBytes |
 | `INPUT_INVALID` | the input does not match the method's schema |
 | `SOURCE_UNKNOWN` | the plugin declares no such source |
+| `NOT_FOUND` | the requested item does not exist |
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
@@ -419,7 +420,7 @@ Releases are tags, not npm packages. A release is prepared in one pull request, 
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
 `master`'s CI passed; the release workflow checks that the tag is on `master` and names the version, packs the tarball
 with the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
-`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6`. `v0.0.0-beta.6` is a beta release for OpenCode 2.6.7.
+`github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7`. `v0.0.0-beta.7` is a beta release for OpenCode 2.6.7.
 
 ## Licence
 

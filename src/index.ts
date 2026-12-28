@@ -15,10 +15,11 @@ import { Plugin } from "@opencode/plugin"
 import { type AccountSignal, accountStatuses, accountsOf, createQuietSurface, hasConnectedAccount } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { assertHost, createMcpActionAllowance, type McpActionAllowance, register } from "@we-the-rebel-alliance/plugin-contract/register"
 import { accountDetailsFor, registerAffinityAccounts } from "./accounts.ts"
+import { createDailyCallBudget, readDailyCallLimit } from "./daily-limit.ts"
 import { createHandlers } from "./handlers/index.ts"
-import { createVerifiedOwners } from "./handlers/status.ts"
 import { manifest, version } from "./manifest.ts"
 import { RAW_WRITE_ROUTES } from "./mcp-routes.ts"
+import { createPersistedOwners } from "./owner-cache.ts"
 import { createProvider } from "./provider/index.ts"
 import { readSkills, registerSkills } from "./skills.ts"
 
@@ -57,13 +58,19 @@ export default Plugin.define({
     // Check every skill before anything registers, so a malformed file fails setup with one clear error.
     const skills = readSkills()
     const options = (ctx.options ?? {}) as Record<string, unknown>
+    const dailyCallLimit = readDailyCallLimit(options)
+    const dailyBudget = createDailyCallBudget({ storage: ctx.storage, limit: dailyCallLimit })
     const plan = accountsOf(manifest, options)
     const authRevision = new Map<string, number>()
     const credentialRevision = async (alias: string) => {
       const details = await accountDetailsFor(ctx, alias)
       return [details.integrationID ?? "", details.credentialID ?? "", details.active ? "active" : "inactive", String(authRevision.get(alias) ?? 0)].join(":")
     }
-    const owners = createVerifiedOwners(credentialRevision)
+    const owners = createPersistedOwners(ctx.storage, async (alias) => {
+      const details = await accountDetailsFor(ctx, alias)
+      if (!details.active || !details.integrationID || !details.credentialID) return undefined
+      return { integrationID: details.integrationID, credentialID: details.credentialID }
+    })
     let getAliases = (): readonly string[] => (plan.ok ? plan.value.accounts.map((account) => account.alias) : [])
     const allowance = dynamicMcpAllowance(() => getAliases())
     const provider = createProvider(ctx, allowance)
@@ -115,6 +122,7 @@ export default Plugin.define({
           await skillSurface.setConnected(hasConnectedAccount(statuses))
         },
         owners,
+        dailyBudget,
         accountDetails: (alias) => accountDetailsFor(ctx, alias),
         credentialRevision
       }),

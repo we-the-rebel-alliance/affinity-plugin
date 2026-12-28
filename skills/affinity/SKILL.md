@@ -13,7 +13,7 @@ knows whom, or what happened with a portfolio company. For changes, read `affini
 
 Each configured alias is its own Affinity MCP server: `affinity` for the default account, and `affinity-<alias>` for
 every other alias, such as `affinity-work` or `affinity-personal`. If a server's tools are missing, open `/mcps`, choose
-that server and sign in, or run `opencode mcp auth <server>`. An Affinity admin may first have to add OpenCode's client URL under Settings, Manage Apps.
+that server and sign in, or run `opencode mcp auth <server>`. An Affinity admin may first have to add the host's Client ID Metadata Document URL (`options.oauth.clientId`) under Settings → Manage Apps → New App → Client URL (CIMD).
 
 The plugin's own account methods take `account`, such as `tools.affinity.probe({ account: "work" })` and
 `tools.affinity.events_list({ account: "work", source: "affinity" })`; `status` and `accounts_list` take none. With one

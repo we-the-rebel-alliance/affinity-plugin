@@ -28,10 +28,30 @@ With no `accounts` option the plugin has exactly one account, `default`. An empt
 
 One field, optional: `clientId`, the client ID of your organisation's own Public OAuth app in Affinity, a UUID.
 
-- Without it, OpenCode signs in with its own client metadata document and the server sets no client id. An Affinity
-  admin may have to add OpenCode's client URL first, under Settings, Manage Apps.
-- With it, the OAuth request carries `client_id`, and OpenCode signs in as your organisation's own app. Use it when
-  your firm requires its own app, or when Affinity answers `Unknown client_id` for OpenCode's document.
+- Without it, the sign-in uses the host's Client ID Metadata Document URL (supplied via `options.oauth.clientId`, e.g.
+  `<app>/oauth/client.json`), and the server sets no per-account client ID. An Affinity administrator must allow that URL
+  once for the workspace first.
+- With it, the OAuth request carries `client_id`, and the sign-in uses your organisation's own Public OAuth app instead.
+  Use it when your firm requires its own app, or when Affinity answers `Unknown client_id` for the host's document.
+
+## Administrator setup in Affinity
+
+Before the first sign-in using the host's Client ID Metadata Document URL (`options.oauth.clientId`, e.g.
+`<app>/oauth/client.json`), an Affinity administrator allows the app once for the workspace:
+
+1. In Affinity, open **Settings → Manage Apps → New App → Client URL (CIMD)**.
+2. Paste the host's Client ID Metadata Document URL (`options.oauth.clientId`, e.g. `<app>/oauth/client.json`).
+3. Click **Preview**, then **Add App**.
+
+This requires the **Manage all OAuth apps** permission and an Affinity **Scale**, **Advanced**, or **Enterprise** plan.
+Affinity caches a copy of the metadata document; if the host changes its metadata document later, the administrator
+clicks **Refresh Metadata**.
+
+As an alternative, an administrator can register the organisation's own Public OAuth app in Affinity and supply its UUID
+via `accounts.<alias>.clientId`.
+
+The plugin declares this requirement in `presentation.v1.json` under `connection.setup` (`"kind": "provider_registration"`,
+`"audience": "admin"`).
 
 The requested scopes are always `mcp mcp.read offline_access`: changes, reads, and a refresh token. Without
 `offline_access` the sign-in would expire without a refresh token, so the plugin pins it rather than trusting a challenge

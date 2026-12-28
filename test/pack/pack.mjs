@@ -54,7 +54,7 @@ try {
   const source = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
   check(pkg.name === "@we-the-rebel-alliance/affinity-plugin", `the tarball's package is ${String(pkg.name)}`)
   check(pkg.version === source.version, `the tarball's version ${String(pkg.version)} is not package.json's ${String(source.version)}`)
-  check(pkg.version === "0.0.0-beta.6", `the beta version is ${String(pkg.version)}, not 0.0.0-beta.6`)
+  check(pkg.version === "0.0.0-beta.7", `the beta version is ${String(pkg.version)}, not 0.0.0-beta.7`)
   check(pkg.capabilities?.version === 2, "the tarball carries no v2 affinity manifest")
   check(pkg.capabilities?.plugin?.name === "affinity", "the tarball manifest does not name affinity")
   check(pkg.capabilities?.plugin?.host?.opencode === "2.6.7", "the tarball manifest does not target exact OpenCode 2.6.7")

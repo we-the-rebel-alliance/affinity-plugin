@@ -8,10 +8,10 @@ build step.
 ## Add the plugin
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7
 ```
 
-`v0.0.0-beta.6` is a beta release for OpenCode 2.6.7.
+`v0.0.0-beta.7` is a beta release for OpenCode 2.6.7.
 
 ## Sign in
 
@@ -23,9 +23,11 @@ The sign-in requests the scopes `mcp`, `mcp.read` and `offline_access`: changes,
 those requested scopes before approving; after connection, `probe` reports `scopes` only when Affinity's
 `get_current_user` returns a valid grant scope list, and preserves the exact provider tenant and subject. A connection
 limited to `mcp.read` can read but any change answers `SCOPE_MISSING` with a sign-in shortfall before dispatch; an
-unreported scope list is refused the same way rather than assumed. Without the profile's `clientId`, OpenCode signs in
-with its own client metadata document, and an Affinity admin may first have to add OpenCode's client URL under Settings,
-Manage Apps. A profile's `clientId` (a UUID) signs in as your organisation's own Public OAuth app instead.
+unreported scope list is refused the same way rather than assumed. Without a profile's `clientId`, the sign-in uses the host's Client ID Metadata Document URL (`options.oauth.clientId`,
+e.g. `<app>/oauth/client.json`), which an Affinity administrator must allow once under **Settings → Manage Apps → New App
+→ Client URL (CIMD)** (**Preview**, then **Add App**; requires **Manage all OAuth apps** on a Scale, Advanced, or
+Enterprise plan). Alternatively, set `accounts.<alias>.clientId` (a UUID) to sign in as your organisation's own Public
+OAuth app. See [Administrator setup in Affinity](../accounts.md#administrator-setup-in-affinity) for full steps.
 
 ## Several accounts
 
@@ -36,7 +38,7 @@ One alias per Affinity organisation or person, each signed in on its own:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.6",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.0-beta.7",
       "options": {
         "accounts": {
           "work": {},

@@ -170,10 +170,16 @@ function toolContext(call: MethodCall, id: string): ToolContext {
   } as unknown as ToolContext
 }
 
+/** Optional per-call hooks for `Provider.call`. */
+export interface ProviderCallOptions {
+  /** Runs after pre-dispatch checks (`signal`, `serverState`, tool lookup) and immediately before `tool.execute`. */
+  readonly beforeDispatch?: () => Promise<void>
+}
+
 /** The provider one plugin instance uses. */
 export interface Provider {
   /** One Affinity tool for one alias, or the contract refusal that stops the call. */
-  call(alias: string, tool: string, input: Record<string, unknown>, call: MethodCall): Promise<ToolResult>
+  call(alias: string, tool: string, input: Record<string, unknown>, call: MethodCall, options?: ProviderCallOptions): Promise<ToolResult>
   /** One alias's server, as the host reports it. Reads no provider data. */
   serverState(alias: string): Promise<ServerState>
 }
@@ -183,7 +189,7 @@ export function createProvider(ctx: ProviderContext, allowance?: McpActionAllowa
   const state = (alias: string) => serverState(ctx, alias)
   return {
     serverState: state,
-    async call(alias, tool, input, call) {
+    async call(alias, tool, input, call, options) {
       call.signal.throwIfAborted()
       const server = await state(alias)
       if (server.state !== "connected") throw serverRefusal(server, alias)
@@ -192,6 +198,8 @@ export function createProvider(ctx: ProviderContext, allowance?: McpActionAllowa
       if (found === undefined) {
         throw new RegisterError(refusal("UNAVAILABLE", `OpenCode lists no ${id} tool for the ${server.name} server`, `Sign in to ${server.name} again and reload the plugin.`))
       }
+      call.signal.throwIfAborted()
+      await options?.beforeDispatch?.()
       call.signal.throwIfAborted()
       const innerId = `call_${randomUUID()}`
       const release = allowance?.dispatch(innerId, id)

@@ -12,7 +12,7 @@ one line for each.
   `affinity-work`, …) and sign in, or run `opencode mcp auth <server>`, then call again.
 - **`ACCOUNT_REQUIRED`**: more than one alias is configured and the call named none. Pass `account`; the refusal's next
   step lists the aliases. `ACCOUNT_UNKNOWN` means the alias is not one `options.accounts` declares.
-- **`Unknown client_id` at sign-in**: an Affinity admin must add OpenCode's client URL under Settings, Manage Apps, or
+- **`Unknown client_id` at sign-in**: an Affinity admin must add the host's Client ID Metadata Document URL (`options.oauth.clientId`) under Settings → Manage Apps → New App → Client URL (CIMD), or
   the alias's profile sets `clientId` to your organisation's own Public OAuth app.
 - **`RATE_LIMITED`**: Affinity refused the call for a burst limit or the firm's shared monthly API quota. The numeric
   provider limits are unverified in this repository because it cites no vendor URL and retrieval date for them. Wait,
