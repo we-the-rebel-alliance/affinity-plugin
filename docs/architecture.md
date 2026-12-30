@@ -45,7 +45,7 @@ a refused permission rule `PERMISSION_DENIED` with the contract's final declined
 Every one of Affinity's 103 tools is an explicit `mcp:<tool>` row, with `accounts: "none"` and `operations: ["<tool>"]`.
 Each write-capable tool also has a `preview_<tool>` read and a `commit_<tool>` wrapper, plus its `capabilities.actions` row
 with a title, description, explicit `reversible: false` and combined `effects`. All 35 raw write routes and all 35 commit
-wrappers keep `effect: "ask"` declarations; under plugin-contract v0.8.3 `all` allows non-denied methods by default,
+wrappers follow the access level; under plugin-contract v0.8.3 `all` allows non-denied methods by default,
 `ask-changes` asks for mutating methods, `read-only` denies them, and user OpenCode rules and `effect: "deny"` still
 apply. The shared MCP action allowance passed to `register` lets the inner vendor call of an in-flight action commit (or
 preview dry run) run without a second question, for that action's exact alias tool. That is

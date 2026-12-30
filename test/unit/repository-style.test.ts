@@ -13,7 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8")
 const exists = (path: string): boolean => existsSync(join(ROOT, path))
 
-const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"] as const
+const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Capabilities", "Errors", "Development", "Release", "Licence"] as const
 
 /** The five lines every README's contract holds, in the standard's order. */
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"] as const
@@ -434,7 +434,7 @@ describe("the package", () => {
   test("names the package version in the manifest, the lockfile and the changelog", () => {
     const version = pkg.version ?? ""
     expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
-    expect(version).toBe("0.0.10")
+    expect(version).toBe("0.0.11")
     expect(lock.version).toBe(version)
     expect(lock.packages?.[""]?.version).toBe(version)
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])

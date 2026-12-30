@@ -23,8 +23,8 @@ Reads run. A change reaches the firm's shared CRM, so `options.access` sets the 
 The same ceiling covers the plugin's own methods and Affinity's pass-through tools, which are classified one by one: 68
 read, 22 write, 1 send, 1 share, 10 delete and 1 export. Permissions are allow-by-default under `all`; `ask-changes`
 asks for mutating methods, `read-only` denies them, and user OpenCode rules and manifest `effect: "deny"` still apply.
-The 72 raw write routes, action commits and dynamic account mutations keep `effect: "ask"` declarations, and the
-action shows more before you decide. A sign-in with only `mcp.read` is limited to reads, and `probe` reports `scopes`
+All raw write routes, action commits and dynamic account mutations follow `options.access` and user OpenCode rules, and
+the action shows more before you decide. A sign-in with only `mcp.read` is limited to reads, and `probe` reports `scopes`
 only when `get_current_user` returns a valid grant scope list. A missing or unreported scope refuses before dispatch
 with `SCOPE_MISSING`. See [Writing changes](../guides/changes.md).
 

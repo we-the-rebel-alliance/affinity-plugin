@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Plugin } from "@opencode/plugin"
 import { describe, expect, test } from "vitest"
+import { manifest } from "../../src/manifest.ts"
 import { readSkills, registerSkills } from "../../src/skills.ts"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
@@ -58,11 +59,25 @@ describe("the bundled skills", () => {
     expect(read.content).toContain("allow-by-default")
     expect(read.content).toContain("send_feedback")
     expect(change.content).toContain("allow-by-default")
-    expect(change.content).toContain('effect: "ask"')
+    expect(change.content).toContain("ask-changes")
+    expect(change.content).toContain("read-only")
+    expect(change.content).not.toContain('effect: "ask"')
+    expect(read.content).not.toContain('effect: "ask"')
     expect(read.content).not.toContain("raw pass-through MCP writes are refused")
     expect(change.content).not.toContain("Raw pass-through MCP write tools are refused")
     expect(change.content).toContain("Do not retry automatically")
     expect(change.content).not.toContain("later write")
+  })
+
+  test("document every declared source and action", () => {
+    const skills = readSkills()
+    const text = skills.map((skill) => skill.content).join("\n")
+    for (const source of manifest.sources) expect(text, source.id).toContain(source.id)
+    for (const action of manifest.actions) expect(text, action.id).toContain(action.id)
+    expect(manifest.sources).toHaveLength(7)
+    expect(manifest.actions).toHaveLength(35)
+    expect(text).toContain("send_feedback")
+    expect(text).toContain("only when the user asks")
   })
 })
 

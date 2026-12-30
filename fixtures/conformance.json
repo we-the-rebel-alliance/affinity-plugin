@@ -1679,7 +1679,7 @@
           },
           "changes": [
             "Create note (firm default sharing) in work's shared CRM. Other people or Affinity itself will see it.",
-            "Without sharing_type, the organization's default sharing setting applies.",
+            "Without sharing_type, the organisation's default sharing setting applies.",
             "note_type: \"plain\"",
             "content: \"Follow up after the call\"",
             "company_ids: [2001]",
@@ -3671,7 +3671,7 @@
     "emitted": [],
     "status": {
       "name": "affinity",
-      "version": "0.0.10",
+      "version": "0.0.11",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

@@ -79,10 +79,12 @@ which every client can answer. `read-only` is a hard ceiling: a write, send, sha
 tool can raise the level. A manifest `effect: "deny"` turns a method off at every level, and explicit user rules always
 apply.
 
-All 35 raw write routes, all 35 action commits and both dynamic account mutations keep `effect: "ask"` declarations as
-policy metadata. The vendor's own tool follows the same access level as its action commit; prefer the matching action
-because it shows more before you decide. The inner vendor call of an in-flight action commit (or preview dry run) runs
-without a second question, for that action's exact alias tool. A preview stays a read.
+All 35 raw write routes, all 35 action commits and both dynamic account mutations follow the same access level and
+OpenCode rules: under plugin-contract v0.8.3 `all` allows non-denied methods by default, `ask-changes` asks for mutating
+methods, `read-only` denies them, and explicit user rules and manifest `effect: "deny"` always apply. The vendor's own
+tool follows the same access level as its action commit; prefer the matching action because it shows more before you
+decide. The inner vendor call of an in-flight action commit (or preview dry run) runs without a second question, for
+that action's exact alias tool. A preview stays a read.
 
 ## What to ask before
 

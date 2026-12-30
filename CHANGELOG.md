@@ -1,3 +1,9 @@
+## [0.0.11] - 2026-12-30
+
+- **Documentation:** removes stale pre-v0.8.3 `effect: "ask"` claims from the README, docs and skills. Under `options.access: "all"` permissions are allow-by-default; `ask-changes` asks for mutating methods, `read-only` denies them, and explicit user OpenCode rules and manifest `effect: "deny"` always apply. Keeps the canonical ten-section README and pins the install to `#v0.0.11`.
+- **Skills:** documents all 35 declared actions in `skills/affinity-write/SKILL.md`, adding the 12 previously unlisted actions (`affinity.create-list-field-dropdown-option`, `affinity.delete-company`, `affinity.delete-list-field-dropdown-option`, `affinity.upsert-list-entry-field-values`, `affinity.delete-note`, `affinity.delete-opportunity`, `affinity.delete-person`, `affinity.update-reminder`, `affinity.delete-reminder`, `affinity.apply-suggested-field-updates`, `affinity.dismiss-suggested-field-updates` and `affinity.suggest-field-updates`), and keeps all seven declared sources documented with the `send_feedback` policy intact.
+- **Release:** bumps `package.json` and `package-lock.json` to `0.0.11`, re-records `fixtures/conformance.json`, rebuilds `dist/index.js`, and updates the install pins to `#v0.0.11`.
+
 ## [0.0.10] - 2026-12-30
 
 - **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.3` (commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`) and rebuilds `dist/index.js`.
@@ -16,7 +22,7 @@
 ## 0.0.0-beta.7 (2026-12-28)
 
 - **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.10`, commit `6c48f63f9b427b3c12ce24d6d0b32621a3e65b31`, and rebuilds `dist/index.js`.
-- **Daily call limit:** declares `dailyLimit: { limit: 60, unit: "call" }` on `affinity.meetings` and `affinity.companies`, sharing a persisted per-account UTC-day call counter configurable via `options.dailyCallLimit` (`11`–`1000000`, default `60`). Reads charge immediately before dispatch (so aborted, unauthenticated, or disconnected pre-dispatch failures consume no quota), return `RATE_LIMITED` with `retryAfterSec` to `00:00 UTC` when exhausted, stop mid-pagination with `more: true` (or `truncated: true` for companies) while keeping earlier progress, and fail closed with `UNAVAILABLE` if storage fails.
+- **Daily call limit:** declares `dailyLimit: { limit: 60, unit: "call" }` on `affinity.meetings` and `affinity.companies`, sharing a persisted per-account UTC-day call counter configurable via `options.dailyCallLimit` (`11` to `1000000`, default `60`). Reads charge immediately before dispatch (so aborted, unauthenticated, or disconnected pre-dispatch failures consume no quota), return `RATE_LIMITED` with `retryAfterSec` to `00:00 UTC` when exhausted, stop mid-pagination with `more: true` (or `truncated: true` for companies) while keeping earlier progress, and fail closed with `UNAVAILABLE` if storage fails.
 - **Persisted status owner cache:** persists verified account owners in plugin storage bound to each alias's active `(integrationID, credentialID)`, so `status` keeps showing the owner across restarts and omits it after sign-out or a new sign-in.
 - **Affinity administrator setup:** documents the one-time workspace setup steps for allowing the host's Client ID Metadata Document URL (`options.oauth.clientId`) in Affinity under **Settings → Manage Apps → New App → Client URL (CIMD)** (requiring the **Manage all OAuth apps** permission on a Scale, Advanced, or Enterprise plan), refreshing cached metadata, or supplying an organisation's own Public OAuth app UUID via `accounts.<alias>.clientId`.
 - **Execution timeout:** sets a 120-second `timeout.execution` limit (`EXECUTION_TIMEOUT_MS = 120_000`) on every registered Affinity MCP server.

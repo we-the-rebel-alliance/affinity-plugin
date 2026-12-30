@@ -326,12 +326,11 @@ knows how risky it is before it runs. The 70 `preview_*` and `commit_*` wrapper 
 `src/handlers/actions.ts`. A tool Affinity adds later is not a method until someone classifies it, so it stays out of
 agent prompts.
 
-Seventy-two rows keep `effect: "ask"` declarations: all 35 raw MCP write routes, all 35 matching action commit methods
-and both dynamic account mutations. Under plugin-contract v0.8.3 permissions are allow-by-default at `all`: every
-non-denied method runs without forcing a prompt, `ask-changes` asks for mutating methods, `read-only` denies them, and
-manifest `effect: "deny"` and user OpenCode rules still apply. The action shows more before you decide. Only the inner
-vendor call of an in-flight action commit (or preview dry run) runs without a second question. Previews stay `read` and
-do not ask; raw reads and no other row declare an effect.
+All 35 raw MCP write routes, all 35 matching action commit methods and both dynamic account mutations follow the access
+level. Under plugin-contract v0.8.3 permissions are allow-by-default at `all`: every non-denied method runs without
+forcing a prompt, `ask-changes` asks for mutating methods, `read-only` denies them, and manifest `effect: "deny"` and
+user OpenCode rules still apply. The action shows more before you decide. Only the inner vendor call of an in-flight
+action commit (or preview dry run) runs without a second question. Previews stay `read` and do not ask.
 
 `probe` reads who is signed in for an alias, from one `get_current_user` call, reported in `cost` as one call with no
 USD amount: it preserves the exact provider tenant and subject in `affinity:tenant:<tenant>:user:<subject>` and
@@ -372,8 +371,8 @@ ambiguous fields:
 
 No action declares `local`: every one changes the shared CRM. No action declares `spend` either: every call is subject
 to the firm's shared monthly API quota, but quota use alone is not a monetary charge and no USD price is declared. Every
-action commit keeps its `effect: "ask"` declaration and follows the access level, while the effect-free preview writes
-nothing while reading the verified sign-in for its private binding. A person confirms an action through the
+action commit follows `options.access` and OpenCode rules, while the effect-free preview writes nothing while reading
+the verified sign-in for its private binding. A person confirms an action through the
 preview-then-commit pair: the preview discloses every field exactly or refuses, the register mints an unguessable
 `planId`, and the commit rechecks the exact sign-in and credential binding before running once under the account the
 plan recorded. In an agent session the commit follows `options.access` and OpenCode rules, so `ask-changes` asks and
