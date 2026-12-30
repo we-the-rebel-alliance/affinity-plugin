@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/affinity-plugin",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "type": "module",
   "description": "Affinity CRM for OpenCode: the firm's companies, people, deals, notes and meetings through its MCP tools",
@@ -51,7 +51,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.3",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vitest": "5.1.1",
@@ -65,7 +65,7 @@
     "plugin": {
       "name": "affinity",
       "title": "Affinity",
-      "summary": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback asks first and is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
+      "summary": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
       "vendor": {
         "id": "affinity",
         "name": "Affinity",
@@ -109,7 +109,7 @@
           ],
           "default": "all",
           "title": "Access",
-          "description": "How much the plugin's methods may do: all runs every method, ask-changes asks before a change, read-only runs reads only."
+          "description": "all runs every non-denied method without asking; ask-changes asks before a change; read-only allows reads only."
         },
         "accounts": {
           "type": "object",
@@ -134,7 +134,7 @@
           "maximum": 1000000,
           "default": 60,
           "title": "Daily call limit",
-          "description": "Maximum Affinity MCP calls per account and UTC day across affinity.meetings and affinity.companies (minimum 11)."
+          "description": "Maximum Affinity MCP calls per account and UTC day across the plugin's metered sources (minimum 11)."
         },
         "allowUntestedHost": {
           "type": "boolean",
@@ -191,7 +191,12 @@
         "operations": [
           "get_current_user",
           "get_meetings",
-          "search_all_companies"
+          "search_all_companies",
+          "get_lists",
+          "search_persons",
+          "search_opportunities",
+          "get_reminders",
+          "query_notes"
         ]
       },
       "probe": {
@@ -1684,6 +1689,161 @@
         },
         "maxBytes": 65536,
         "category": "work"
+      },
+      {
+        "id": "affinity.lists",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "events_list",
+        "input": {
+          "source": "affinity",
+          "list": "lists"
+        },
+        "service": {
+          "id": "affinity.crm",
+          "label": "CRM"
+        },
+        "operations": [
+          "get_current_user",
+          "get_lists"
+        ],
+        "cadence": {
+          "suggestMinutes": 2
+        },
+        "private": true,
+        "cost": {
+          "class": "metered"
+        },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
+        },
+        "maxBytes": 65536,
+        "category": "work"
+      },
+      {
+        "id": "affinity.people",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "events_list",
+        "input": {
+          "source": "affinity",
+          "list": "people"
+        },
+        "service": {
+          "id": "affinity.crm",
+          "label": "CRM"
+        },
+        "operations": [
+          "get_current_user",
+          "search_persons"
+        ],
+        "cadence": {
+          "suggestMinutes": 2
+        },
+        "private": true,
+        "cost": {
+          "class": "metered"
+        },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
+        },
+        "maxBytes": 65536,
+        "category": "work"
+      },
+      {
+        "id": "affinity.opportunities",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "events_list",
+        "input": {
+          "source": "affinity",
+          "list": "opportunities"
+        },
+        "service": {
+          "id": "affinity.crm",
+          "label": "CRM"
+        },
+        "operations": [
+          "get_current_user",
+          "search_opportunities"
+        ],
+        "cadence": {
+          "suggestMinutes": 2
+        },
+        "private": true,
+        "cost": {
+          "class": "metered"
+        },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
+        },
+        "maxBytes": 65536,
+        "category": "work"
+      },
+      {
+        "id": "affinity.reminders",
+        "kind": "snapshot",
+        "output": "list",
+        "method": "events_list",
+        "input": {
+          "source": "affinity",
+          "list": "reminders"
+        },
+        "service": {
+          "id": "affinity.crm",
+          "label": "CRM"
+        },
+        "operations": [
+          "get_current_user",
+          "get_reminders"
+        ],
+        "cadence": {
+          "suggestMinutes": 2
+        },
+        "private": true,
+        "cost": {
+          "class": "metered"
+        },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
+        },
+        "maxBytes": 65536,
+        "category": "work"
+      },
+      {
+        "id": "affinity.notes",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "events_list",
+        "input": {
+          "source": "affinity",
+          "list": "notes"
+        },
+        "service": {
+          "id": "affinity.crm",
+          "label": "CRM"
+        },
+        "operations": [
+          "get_current_user",
+          "query_notes"
+        ],
+        "cadence": {
+          "suggestMinutes": 2
+        },
+        "private": true,
+        "cost": {
+          "class": "metered"
+        },
+        "dailyLimit": {
+          "limit": 60,
+          "unit": "call"
+        },
+        "maxBytes": 65536,
+        "category": "document"
       }
     ],
     "actions": [

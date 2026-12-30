@@ -1,7 +1,7 @@
 {
-  "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies snapshot and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
+  "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies, lists, people, opportunities, reminders and notes snapshots, and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
   "plugin": "@we-the-rebel-alliance/affinity-plugin",
-  "namespace": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback asks first and is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
+  "namespace": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
   "accounts": {
     "real": false,
     "aliases": [
@@ -689,12 +689,12 @@
           "input": {
             "source": "affinity",
             "account": "work",
-            "list": "notes"
+            "list": "invoices"
           },
           "expect": {
             "refuses": "SOURCE_UNKNOWN"
           },
-          "refuses": "SOURCE_UNKNOWN: A list read names \"companies\", not \"notes\". Next step: Pass \"list\" as \"companies\", or leave it out for the events feed."
+          "refuses": "SOURCE_UNKNOWN: A list read names \"invoices\", which this plugin does not have. Next step: Pass \"list\" as one of companies, lists, people, opportunities, reminders, notes, or leave it out for the events feed."
         },
         {
           "label": "a scope on a source that declares none is refused before any call",
@@ -798,6 +798,401 @@
                 "id": "2002",
                 "company": "Harbour Capital",
                 "domain": "harbour.example.test"
+              }
+            ],
+            "truncated": false
+          },
+          "asOf": "2026-11-13T12:00:00.000Z",
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "owner": {
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
+          },
+          "scopes": [
+            "mcp",
+            "mcp.read",
+            "offline_access"
+          ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    "affinity.lists": {
+      "snapshot": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "List ID"
+              },
+              {
+                "key": "list",
+                "label": "List"
+              },
+              {
+                "key": "entity_type",
+                "label": "Entity Type"
+              },
+              {
+                "key": "public",
+                "label": "Public"
+              }
+            ],
+            "rows": [
+              {
+                "id": "3001",
+                "list": "Pipeline",
+                "entity_type": 1,
+                "public": false
+              },
+              {
+                "id": "3002",
+                "list": "Investors",
+                "entity_type": 1,
+                "public": false
+              }
+            ],
+            "truncated": false
+          },
+          "asOf": "2026-11-13T12:00:00.000Z",
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "owner": {
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
+          },
+          "scopes": [
+            "mcp",
+            "mcp.read",
+            "offline_access"
+          ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    "affinity.people": {
+      "snapshot": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "Person ID"
+              },
+              {
+                "key": "person",
+                "label": "Person"
+              },
+              {
+                "key": "email",
+                "label": "Email"
+              }
+            ],
+            "rows": [
+              {
+                "id": "9001",
+                "person": "Pilot Owner",
+                "email": "pilot.owner@example.com"
+              },
+              {
+                "id": "501",
+                "person": "Kofi Boateng",
+                "email": "kofi@example.test"
+              },
+              {
+                "id": "502",
+                "person": "Ana Silva",
+                "email": "ana@example.test"
+              }
+            ],
+            "truncated": false
+          },
+          "asOf": "2026-11-13T12:00:00.000Z",
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "owner": {
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
+          },
+          "scopes": [
+            "mcp",
+            "mcp.read",
+            "offline_access"
+          ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    "affinity.opportunities": {
+      "snapshot": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "Opportunity ID"
+              },
+              {
+                "key": "opportunity",
+                "label": "Opportunity"
+              },
+              {
+                "key": "list",
+                "label": "List ID"
+              },
+              {
+                "key": "companies",
+                "label": "Companies"
+              }
+            ],
+            "rows": [
+              {
+                "id": "6001",
+                "opportunity": "Northwind Series A",
+                "list": "3001",
+                "companies": "2001"
+              },
+              {
+                "id": "6002",
+                "opportunity": "Harbour Fund II",
+                "list": "3002",
+                "companies": "2002"
+              }
+            ],
+            "truncated": false
+          },
+          "asOf": "2026-11-13T12:00:00.000Z",
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "owner": {
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
+          },
+          "scopes": [
+            "mcp",
+            "mcp.read",
+            "offline_access"
+          ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    "affinity.reminders": {
+      "snapshot": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "data": {
+            "items": [
+              {
+                "id": "7001",
+                "text": "Follow up with Northwind",
+                "done": false,
+                "note": "one-time",
+                "due": "2026-11-20"
+              }
+            ],
+            "editable": false
+          },
+          "asOf": "2026-11-13T12:00:00.000Z",
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 2
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "owner": {
+            "id": "affinity:tenant:4821:user:77",
+            "label": "Pilot Owner (Example Ventures)",
+            "orgs": [
+              {
+                "id": "affinity:tenant:4821",
+                "label": "Example Ventures"
+              }
+            ]
+          },
+          "scopes": [
+            "mcp",
+            "mcp.read",
+            "offline_access"
+          ],
+          "cost": {
+            "units": [
+              {
+                "per": "call",
+                "count": 1
+              }
+            ]
+          },
+          "trust": "untrusted"
+        }
+      }
+    },
+    "affinity.notes": {
+      "snapshot": {
+        "answer": {
+          "source": "affinity",
+          "account": "work",
+          "data": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "Note ID"
+              },
+              {
+                "key": "note",
+                "label": "Note"
+              },
+              {
+                "key": "type",
+                "label": "Type"
+              },
+              {
+                "key": "companies",
+                "label": "Companies"
+              },
+              {
+                "key": "people",
+                "label": "People"
+              },
+              {
+                "key": "opportunities",
+                "label": "Opportunities"
+              }
+            ],
+            "rows": [
+              {
+                "id": "5001",
+                "note": "Intro call follow-up",
+                "type": "plain",
+                "companies": "2001",
+                "people": "502",
+                "opportunities": null
               }
             ],
             "truncated": false
@@ -2468,13 +2863,14 @@
                 "ownerId": 77,
                 "reminderType": "one-time",
                 "content": "Follow up later",
+                "dueDate": "2026-11-20",
                 "isCompleted": false
               }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":7001,\"ownerId\":77,\"reminderType\":\"one-time\",\"content\":\"Follow up later\",\"isCompleted\":false}}"
+                "text": "{\"data\":{\"id\":7001,\"ownerId\":77,\"reminderType\":\"one-time\",\"content\":\"Follow up later\",\"dueDate\":\"2026-11-20\",\"isCompleted\":false}}"
               }
             ]
           },
@@ -3275,7 +3671,7 @@
     "emitted": [],
     "status": {
       "name": "affinity",
-      "version": "0.0.9",
+      "version": "0.0.10",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

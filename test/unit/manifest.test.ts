@@ -94,7 +94,7 @@ describe("the manifest", () => {
     expect(manifest.plugin.vendor).toEqual({ id: "affinity", name: "Affinity", domain: "affinity.co" })
     expect(manifest.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
     expect(pkg.name).toBe("@we-the-rebel-alliance/affinity-plugin")
-    expect(pkg.version).toBe("0.0.9")
+    expect(pkg.version).toBe("0.0.10")
   })
 
   test("keeps the namespace line within the fixed budget", () => {
@@ -174,7 +174,11 @@ describe("the manifest", () => {
     expect(manifest.methods["accounts_list"]).toEqual({ class: "read", accounts: "none" })
     expect(manifest.methods["accounts_add"]).toEqual({ class: "admin", accounts: "none", effect: "ask" })
     expect(manifest.methods["accounts_remove"]).toEqual({ class: "admin", accounts: "none", effect: "ask" })
-    expect(manifest.methods["events_list"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user", "get_meetings", "search_all_companies"] })
+    expect(manifest.methods["events_list"]).toEqual({
+      class: "read",
+      accounts: "optional",
+      operations: ["get_current_user", "get_meetings", "search_all_companies", "get_lists", "search_persons", "search_opportunities", "get_reminders", "query_notes"]
+    })
     expect(manifest.methods["probe"]).toEqual({ class: "read", accounts: "optional", operations: ["get_current_user"] })
   })
 
@@ -294,8 +298,16 @@ describe("the manifest", () => {
     expect(manifest.methods["mcp:send_feedback"]?.effect).toBe("ask")
   })
 
-  test("declares two classified sources whose operations their method also declares", () => {
-    expect(manifest.sources.map((source) => source.id)).toEqual(["affinity.meetings", "affinity.companies"])
+  test("declares seven classified sources whose operations their method also declares", () => {
+    expect(manifest.sources.map((source) => source.id)).toEqual([
+      "affinity.meetings",
+      "affinity.companies",
+      "affinity.lists",
+      "affinity.people",
+      "affinity.opportunities",
+      "affinity.reminders",
+      "affinity.notes"
+    ])
     for (const source of manifest.sources) {
       expect(source.service).toEqual({ id: "affinity.crm", label: "CRM" })
       expect(source.cost).toEqual({ class: "metered" })
@@ -324,6 +336,41 @@ describe("the manifest", () => {
       method: "events_list",
       input: { source: "affinity", list: "companies" },
       cadence: { suggestMinutes: 2 }
+    })
+    expect(manifest.sources[2]).toMatchObject({
+      kind: "snapshot",
+      category: "work",
+      output: "table",
+      input: { source: "affinity", list: "lists" },
+      operations: ["get_current_user", "get_lists"]
+    })
+    expect(manifest.sources[3]).toMatchObject({
+      kind: "snapshot",
+      category: "work",
+      output: "table",
+      input: { source: "affinity", list: "people" },
+      operations: ["get_current_user", "search_persons"]
+    })
+    expect(manifest.sources[4]).toMatchObject({
+      kind: "snapshot",
+      category: "work",
+      output: "table",
+      input: { source: "affinity", list: "opportunities" },
+      operations: ["get_current_user", "search_opportunities"]
+    })
+    expect(manifest.sources[5]).toMatchObject({
+      kind: "snapshot",
+      category: "work",
+      output: "list",
+      input: { source: "affinity", list: "reminders" },
+      operations: ["get_current_user", "get_reminders"]
+    })
+    expect(manifest.sources[6]).toMatchObject({
+      kind: "snapshot",
+      category: "document",
+      output: "table",
+      input: { source: "affinity", list: "notes" },
+      operations: ["get_current_user", "query_notes"]
     })
   })
 

@@ -75,8 +75,8 @@ An alias the plugin does not have is `ACCOUNT_UNKNOWN`.
 Affinity's pass-through MCP tools are different: they have `accounts: "none"` and take no `account` field, because the
 account is the server namespace that carries them. The default alias's tools are named `affinity_<tool>` (or
 `tools.affinity.<tool>` in Code Mode); another alias's tools are named `affinity-<alias>_<tool>` (or
-`tools["affinity-<alias>"].<tool>`). The vendor's own write tool asks every time; the action shows more before you
-decide and takes `account`.
+`tools["affinity-<alias>"].<tool>`). A write follows the access level and the action shows more before you decide and
+takes `account`.
 
 ```jsonc
 // Code Mode or an automation

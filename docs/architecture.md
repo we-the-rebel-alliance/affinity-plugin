@@ -13,7 +13,7 @@ preview and commit wrapper, never a copy of the vendor's input or answer.
 | `src/accounts.ts`         | the profile, the one server name per alias, the MCP server config                                                |
 | `src/skills.ts`           | reads every `skills/<id>/SKILL.md`, parses its YAML frontmatter (including `>` and `|` block scalars), checks it and registers it with `ctx.skill.transform` |
 | `src/provider/index.ts`   | the only place the endpoint is named; `ctx.tool.list()` and `tool.execute` per alias; the contract's error codes |
-| `src/provider/answers.ts` | Affinity's API v2 field names; the readers for meetings, whoami and company pages                                |
+| `src/provider/answers.ts` | Affinity's API v2 field names; the readers for meetings, whoami, company, list, person, deal, reminder and note pages |
 | `src/handlers/`           | `status`, `events_list`, `probe`, `scope`, quota cost, the action preview and commit handlers, and the handler table |
 | `src/mcp-routes.ts`       | routes each raw Affinity write to its declared action for the shared MCP action allowance                         |
 
@@ -45,15 +45,17 @@ a refused permission rule `PERMISSION_DENIED` with the contract's final declined
 Every one of Affinity's 103 tools is an explicit `mcp:<tool>` row, with `accounts: "none"` and `operations: ["<tool>"]`.
 Each write-capable tool also has a `preview_<tool>` read and a `commit_<tool>` wrapper, plus its `capabilities.actions` row
 with a title, description, explicit `reversible: false` and combined `effects`. All 35 raw write routes and all 35 commit
-wrappers carry `effect: "ask"`. The vendor's own tool asks every time; the action shows more before you decide, and
-`read-only` still refuses both. The shared MCP action allowance passed to `register` lets the inner vendor call of an
-in-flight action commit (or preview dry run) run without a second question, for that action's exact alias tool. That is
+wrappers keep `effect: "ask"` declarations; under plugin-contract v0.8.3 `all` allows non-denied methods by default,
+`ask-changes` asks for mutating methods, `read-only` denies them, and user OpenCode rules and `effect: "deny"` still
+apply. The shared MCP action allowance passed to `register` lets the inner vendor call of an in-flight action commit (or
+preview dry run) run without a second question, for that action's exact alias tool. That is
 the contract's reading (§5, §6): the account an MCP tool runs as is the server
 that carries it, not a field in its input. The register refuses a handler for an `mcp:` method, and the vendor owns the
 tool's input. The plugin's own methods take `account` and resolve it through the contract's `accounts` module.
 
-The sources are personal (`private: true`), classified `meeting` and `work`, declare only their read operations and
-advertise no signal. They are pull-only, because the plugin receives no webhook and does not observe raw pass-through writes.
+The seven sources are personal (`private: true`), carry their categories (`meeting`, `work` and `document`), declare
+only their read operations and advertise no signal. They are pull-only, because the plugin receives no webhook and does
+not observe raw pass-through writes.
 A preview call writes nothing. It reads the verified sign-in through `get_current_user`, binds the exact account, tenant,
 CRM user and credential revision privately into the plan, and discloses every target, recipient and payload field
 within the contract's 20 change lines of at most 500 characters; a value too long for its line shows its first part and its length, and `output` keeps the whole value. A commit re-reads the current sign-in and credential revision, refuses a changed
@@ -71,11 +73,11 @@ step, so a broken package fails with one clear error instead of loading without 
 
 ## Fresh identity on every read
 
-No alias identity is cached. `get_current_user` is read freshly for every meetings listing, companies snapshot, probe
+No alias identity is cached. `get_current_user` is read freshly for every meetings listing, every CRM snapshot, probe
 and action preview or commit, so a reauthentication, account switch, address change or scope change is observed before
 any read or write is dispatched. The owner, matching address and scopes of one call are never reused for another call
-or alias. A companies snapshot still reads every provider page up to its bounded call and byte budget, marking its table
-`truncated: true` with a notice when it cannot finish.
+or alias. Each table snapshot still reads provider pages up to its bounded call and byte budget, marking its table
+`truncated: true` with a notice when it cannot finish, and the reminders list is capped at 50 screened items.
 
 ## Cursors
 
@@ -93,8 +95,8 @@ and `tool.execute` (the provider), `ctx.skill.transform` (the two skills), the s
 `register`, and everything `register` itself wires (`ctx.agent.transform`, `ctx.tool.transform`, `ctx.rpc.register`,
 `ctx.permission.assert`). No internal API is used.
 The plugin installs no `ctx.tool.hook`, advertises no signal and declares no bus event: it receives no webhook and does
-not see changes made elsewhere, so it does not invent a feed. The vendor's own write tool asks every time; the action
-shows more before you decide, and a commit asks once.
+not see changes made elsewhere, so it does not invent a feed. A write follows `options.access` and OpenCode rules;
+the action shows more before you decide.
 
 The connection screen is host-owned. `presentation.v1.json` supplies neutral provider copy and icons, with descriptions
 for all three requested scopes; OpenCode chooses the account method, renders the review, verifies the selected account
@@ -105,7 +107,7 @@ Wrong-account observations fail verification.
 
 | Suite              | Proves                                                                                                                                                                                   |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test/unit`        | the manifest against the recorded 103-tool list, quota metering declarations, description length budgets, provider names, errors and scope shortfalls, the meetings page and its cursor and byte bounds, fresh auth with no identity reuse, the companies table pagination and completeness marker, probe's exact subject and scope evidence, status, accounts and revocation, action binding and bounded disclosure, confirmation policy and nested raw-write allowance concurrency, synthetic CRM discovery and state, connection screens, skills, refusals and repository style |
+| `test/unit`        | the manifest against the recorded 103-tool list, quota metering declarations, description length budgets, provider names, errors and scope shortfalls, the meetings page and its cursor and byte bounds, fresh auth with no identity reuse, the seven source snapshots' pagination, screening and completeness, probe's exact subject and scope evidence, status, accounts and revocation, action binding and bounded disclosure, confirmation policy and nested raw-write allowance concurrency, synthetic CRM discovery and state, connection screens, skills, refusals and repository style |
 | `test/conformance` | the real handlers over a mutable synthetic Affinity CRM for `work` and `personal`, recorded into `fixtures/conformance.json`                                                            |
 | `test/host`        | the built bundle in the real OpenCode 2.6.7 host: id, namespace, tools, RPC, status, the access rules, a confirmed list change, a credential-revision refusal, a declined feedback request, and the skills list in an empty project |
 | `test/pack`        | the tarball `npm pack` builds, its manifest is v2, and its entry loads                                                                                                                 |

@@ -35,9 +35,9 @@ one line for each.
   answer is unknown, never zero: an unanswered page is not an empty page. For a read, try again, then check the plugin's
   status. For a change commit that failed or timed out after dispatch, do not retry automatically: check Affinity for
   the change first and tell the person what is known.
-- **A declined raw write**: the vendor's own write tool asks every time; the action shows more before you decide. When
-  the person declines, say nothing changed and do not ask again or look for another tool. Under `read-only`, both are
-  refused.
+- **A declined raw write**: a write follows `options.access` and OpenCode rules; `ask-changes` asks, `read-only`
+  refuses, and the action shows more before you decide. When the person declines, say nothing changed and do not ask
+  again or look for another tool.
 - **`SCHEMA_VIOLATION` from setup**: a bundled `skills/<id>/SKILL.md` has invalid YAML, a missing name or description,
   or an empty body. The error names the file and the next step; fix the skill file, then reload the plugin. A `>` or
   `|` block-scalar description registers its text, not the marker.

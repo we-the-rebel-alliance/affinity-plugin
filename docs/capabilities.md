@@ -12,7 +12,7 @@ are generated from the manifest.
 | `accounts_list` | read | none | none |
 | `accounts_add` | admin | none | none |
 | `accounts_remove` | admin | none | none |
-| `events_list` | read | optional | `get_current_user`, `get_meetings`, `search_all_companies` |
+| `events_list` | read | optional | `get_current_user`, `get_meetings`, `search_all_companies`, `get_lists`, `search_persons`, `search_opportunities`, `get_reminders`, `query_notes` |
 | `probe` | read | optional | `get_current_user` |
 | `mcp:get_current_user` | read | none | `get_current_user` |
 | `mcp:search_companies_top_matches` | read | none | `search_companies_top_matches` |
@@ -194,6 +194,11 @@ are generated from the manifest.
 |---|---|---|---|---|---|---|---|
 | `affinity.meetings` | events | `meeting` | `events_list` | meeting | true | `get_current_user`, `get_meetings` | metered |
 | `affinity.companies` | snapshot | `table` | `events_list` | work | true | `get_current_user`, `search_all_companies` | metered |
+| `affinity.lists` | snapshot | `table` | `events_list` | work | true | `get_current_user`, `get_lists` | metered |
+| `affinity.people` | snapshot | `table` | `events_list` | work | true | `get_current_user`, `search_persons` | metered |
+| `affinity.opportunities` | snapshot | `table` | `events_list` | work | true | `get_current_user`, `search_opportunities` | metered |
+| `affinity.reminders` | snapshot | `list` | `events_list` | work | true | `get_current_user`, `get_reminders` | metered |
+| `affinity.notes` | snapshot | `table` | `events_list` | document | true | `get_current_user`, `query_notes` | metered |
 
 ### Actions
 
@@ -242,14 +247,14 @@ None.
 
 ## Sources
 
-Both sources are classified personal (`private: true`) because the firm's CRM data can include private meetings and mixed
-company or people data. Each declares only the operations its read method asserts. Neither declares a product identity
-service, issuer evidence or a scope descriptor: reads are whole-source consent within their declared operation and
-parameter limits, and `events_list` refuses a `scope` key before calling Affinity. Neither advertises `signals`; both are
-pull-only. The plugin receives no webhook and does not observe raw pass-through MCP writes, so it cannot truthfully emit a
-complete change signal.
+All seven sources are classified personal (`private: true`) because the firm's CRM data can include private meetings and
+mixed company, people, deal, reminder and note data. Each declares only the operations its read method asserts. None
+declares a product identity service, issuer evidence or a scope descriptor: reads are whole-source consent within their
+declared operation and parameter limits, and `events_list` refuses a `scope` key before calling Affinity. None
+advertises `signals`; all are pull-only. The plugin receives no webhook and does not observe raw pass-through MCP writes,
+so it cannot truthfully emit a complete change signal.
 
-Both sources declare cost class `metered` with no price units. The per-call USD price is unknown, never free or zero:
+All seven sources declare cost class `metered` with no price units. The per-call USD price is unknown, never free or zero:
 the firm's shared monthly API quota is treated as a call allowance, not a dollar price. Every plugin answer that calls
 Affinity reports the exact Affinity MCP calls it dispatched in `cost` as call units only, including the nested
 `get_current_user` sign-in check. A listing reports its sign-in check plus the provider pages it read, at most eleven
@@ -292,7 +297,25 @@ holds a credential is left out. The snapshot takes no `since`, `cursor`, `limit`
 before calling Affinity. Before the first page it checks the sign-in's `mcp.read` scope. `cost` reports the exact
 Affinity MCP calls the snapshot made, the sign-in check included, as call units with no USD amount.
 
-Both sources share one service, **CRM**: a person turns the whole CRM off, not one of its reads.
+### `affinity.lists`, `affinity.people`, `affinity.opportunities`, `affinity.reminders` and `affinity.notes`
+
+Five further metered snapshots share the same `events_list` handler, the same fresh `mcp.read` sign-in check, the same
+64 KB budget and the same ten-page provider cap:
+
+| Source | Output | `list` input | Affinity tool | Columns or items |
+| --- | --- | --- | --- | --- |
+| `affinity.lists` | `table` | `lists` | `get_lists` | List ID, List, Entity Type, Public |
+| `affinity.people` | `table` | `people` | `search_persons` | Person ID, Person, Email |
+| `affinity.opportunities` | `table` | `opportunities` | `search_opportunities` | Opportunity ID, Opportunity, List ID, Companies |
+| `affinity.reminders` | `list` | `reminders` | `get_reminders` | up to 50 items with id, text, done, note and due |
+| `affinity.notes` | `table` | `notes` | `query_notes` | Note ID, Note, Type, Companies, People, Opportunities |
+
+The four tables carry `data.truncated` and a `notice` when provider pagination, the 500-row cap or the byte budget leaves
+them incomplete; the reminders list is capped at 50 screened items. A list, person, deal, note or reminder whose
+displayed name, email, content or attachment text holds a credential is left out. Every snapshot refuses `since`,
+`cursor`, `limit` and `scope` before dispatch and reports its exact call count, sign-in check included, in `cost`.
+
+All seven sources share one service, **CRM**: a person turns the whole CRM off, not one of its reads.
 
 ## Methods
 
@@ -303,11 +326,12 @@ knows how risky it is before it runs. The 70 `preview_*` and `commit_*` wrapper 
 `src/handlers/actions.ts`. A tool Affinity adds later is not a method until someone classifies it, so it stays out of
 agent prompts.
 
-Seventy rows narrow the access setting with `effect: "ask"`: all 35 raw MCP write routes and all 35 matching action
-commit methods. The vendor's own write tool asks every time; the action shows more before you decide, and a commit
-asks once. Only the inner vendor call of an in-flight action commit (or preview dry run) runs without a second
-question. The host asks a person at `all` and at `ask-changes`, and refuses at `read-only`. Previews stay `read` and do
-not ask; raw reads and no other row declare an effect.
+Seventy-two rows keep `effect: "ask"` declarations: all 35 raw MCP write routes, all 35 matching action commit methods
+and both dynamic account mutations. Under plugin-contract v0.8.3 permissions are allow-by-default at `all`: every
+non-denied method runs without forcing a prompt, `ask-changes` asks for mutating methods, `read-only` denies them, and
+manifest `effect: "deny"` and user OpenCode rules still apply. The action shows more before you decide. Only the inner
+vendor call of an in-flight action commit (or preview dry run) runs without a second question. Previews stay `read` and
+do not ask; raw reads and no other row declare an effect.
 
 `probe` reads who is signed in for an alias, from one `get_current_user` call, reported in `cost` as one call with no
 USD amount: it preserves the exact provider tenant and subject in `affinity:tenant:<tenant>:user:<subject>` and
@@ -348,12 +372,13 @@ ambiguous fields:
 
 No action declares `local`: every one changes the shared CRM. No action declares `spend` either: every call is subject
 to the firm's shared monthly API quota, but quota use alone is not a monetary charge and no USD price is declared. Every
-action commit carries `effect: "ask"`, and the effect-free preview writes nothing while reading the verified sign-in for
-its private binding. A person confirms an action through the preview-then-commit pair: the preview discloses every field
-exactly or refuses, the register mints an unguessable `planId`, and the commit rechecks the exact sign-in and credential
-binding before running once under the account the plan recorded. In an agent session the commit carries OpenCode's
-permission ask; from an app it carries a host-signed, single-use action grant bound to the commit method and the exact
-input, which the register verifies. A plan that is missing, used, expired, or bound to another sign-in, tenant, user or
+action commit keeps its `effect: "ask"` declaration and follows the access level, while the effect-free preview writes
+nothing while reading the verified sign-in for its private binding. A person confirms an action through the
+preview-then-commit pair: the preview discloses every field exactly or refuses, the register mints an unguessable
+`planId`, and the commit rechecks the exact sign-in and credential binding before running once under the account the
+plan recorded. In an agent session the commit follows `options.access` and OpenCode rules, so `ask-changes` asks and
+`read-only` refuses; from an app it carries a host-signed, single-use action grant bound to the commit method and the
+exact input, which the register verifies. A plan that is missing, used, expired, or bound to another sign-in, tenant, user or
 credential revision is refused before the vendor tool runs. A declined change answers `PERMISSION_DENIED` with the
 contract's final next step and has no provider effect.
 

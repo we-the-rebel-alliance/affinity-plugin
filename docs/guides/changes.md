@@ -1,9 +1,10 @@
 # Writing changes
 
 Affinity's own tools make every change. The plugin adds no write of its own. Every write-capable tool is also a
-declared action, with a preview that writes nothing and a commit that runs the tool once the person confirms. The
-vendor's own tool asks every time; the action shows more before you decide, whether from an agent or from an app, and
-`read-only` still refuses both.
+declared action, with a preview that writes nothing and a commit that runs the tool once the person confirms. The action
+shows more before you decide, whether from an agent or from an app. Under `ask-changes` every mutating method asks;
+under `read-only` every change is refused; under `all` non-denied methods run by default and OpenCode rules can ask or
+deny them.
 
 ## What a change reaches
 
@@ -41,8 +42,8 @@ The commit method, `commit_<tool>`, takes only `{ planId }`, re-reads the curren
 refuses with `PLAN_INVALID` if the binding changed, for example after a reauthentication or alias switch. It then
 checks that the sign-in holds the `mcp` write scope and runs the vendor tool as the account the plan recorded, once. A
 missing or unreported scope refuses before dispatch with `SCOPE_MISSING` and a sign-in shortfall. An agent's commit
-carries OpenCode's permission ask; an app's carries a host-signed, single-use grant bound to the action, the commit
-method and the exact input. A missing, used or expired plan is refused before Affinity is called. A completed plan
+follows the access level, so `ask-changes` asks at the commit and `read-only` refuses it; an app's carries a
+host-signed, single-use grant bound to the action, the commit method and the exact input. A missing, used or expired plan is refused before Affinity is called. A completed plan
 replayed with the same `planId` returns its first result without running the vendor tool again.
 
 If a commit fails or times out after dispatch, the outcome is uncertain. The refusal tells the caller to check Affinity
@@ -66,27 +67,29 @@ namespace, such as `affinity-work`.
 
 `options.access` is the ceiling for the plugin's own methods and for Affinity's pass-through tools:
 
-| Level           | Reads | Changes                                                  |
-| --------------- | ----- | -------------------------------------------------------- |
-| `all` (default) | run   | action commits ask once; raw write tools ask every time  |
-| `ask-changes`   | run   | ask first                                                |
-| `read-only`     | run   | are off                                                  |
+| Level           | Reads | Changes                                                    |
+| --------------- | ----- | ---------------------------------------------------------- |
+| `all` (default) | run   | run by default; user rules may ask or deny                 |
+| `ask-changes`   | run   | ask first                                                  |
+| `read-only`     | run   | are off                                                    |
 
-`ask-changes` asks in OpenCode's own permission prompt, which every client can answer. `read-only` is a hard ceiling: a
-write, send, share, delete or export is refused, and no tool can raise the level.
+Permissions are allow-by-default under `all`: every non-denied method runs without forcing a prompt, and a person adds
+OpenCode permission rules when they want prompts or denials. `ask-changes` asks in OpenCode's own permission prompt,
+which every client can answer. `read-only` is a hard ceiling: a write, send, share, delete or export is refused, and no
+tool can raise the level. A manifest `effect: "deny"` turns a method off at every level, and explicit user rules always
+apply.
 
-All 35 raw write routes and all 35 action commits carry `effect: "ask"`, so a change asks at `all` as well as at
-`ask-changes`. The vendor's own tool asks every time; the action shows more before you decide, and a commit asks once.
-The inner vendor call of an in-flight action commit (or preview dry run) runs without a second question, for that
-action's exact alias tool. A preview stays a read and does not ask.
+All 35 raw write routes, all 35 action commits and both dynamic account mutations keep `effect: "ask"` declarations as
+policy metadata. The vendor's own tool follows the same access level as its action commit; prefer the matching action
+because it shows more before you decide. The inner vendor call of an in-flight action commit (or preview dry run) runs
+without a second question, for that action's exact alias tool. A preview stays a read.
 
 ## What to ask before
 
 An agent asks first before a delete or a merge, because neither can be undone. It also asks before a change that reaches
-another person, a shared list, an export or `send_feedback`, and every action commit asks at `all` through its
-`effect: "ask"`. When a prompt is declined, the call answers `PERMISSION_DENIED` with the contract's final next step and
-makes no change; say nothing changed and do not ask again or look for another tool. The vendor's own write tool asks
-every time; prefer the matching action because it shows more before you decide.
+another person, a shared list, an export or `send_feedback`, whichever access level is set. When a prompt is declined,
+the call answers `PERMISSION_DENIED` with the contract's final next step and makes no change; say nothing changed and do
+not ask again or look for another tool. Prefer the matching action because it shows more before you decide.
 
 ## Skills
 
@@ -105,15 +108,15 @@ unverified here. Do not assume or publish a numeric provider limit from this plu
 `RATE_LIMITED`. Treat every plugin call and raw pass-through MCP tool call as consuming the shared quota, including the
 sign-in checks nested in the plugin's handlers and actions.
 
-The quota is a call allowance, not a per-call dollar price: both sources declare cost class `metered` with no price
+The quota is a call allowance, not a per-call dollar price: every source declares cost class `metered` with no price
 units, so the unit price is unknown, never free or zero. `cost` reports the exact Affinity MCP calls the plugin
 dispatched as call units only, with no USD amount and no dollar conversion; a vendor tool can make further provider
 calls inside its own execution. Do not treat a call count as a zero-dollar price or infer a monetary bound from the
 quota.
 
 The plugin's own bounds are enforced in code and tests: a listing makes its sign-in check plus at most ten
-`get_meetings` calls, usually one, and reports the exact total in `cost`. A companies snapshot reads its sign-in check
-plus at most ten provider pages, reports the exact total in `cost`, and marks its table incomplete if more remain.
+`get_meetings` calls, usually one, and reports the exact total in `cost`. Each CRM snapshot reads its sign-in check plus at most ten provider pages, reports the exact total in `cost`, and marks
+its table incomplete if more remain.
 `probe` reports one call. A preview reports one call, or two with a dry run, and a successful commit reports two. A refusal reads `RATE_LIMITED`;
 wait, do not retry in a loop, and ask an Affinity admin if the message names the monthly quota. After a failed change,
 do not retry automatically; check Affinity for the change first.

@@ -6,9 +6,9 @@ is the same schema the plugin validates.
 <!-- generated:configuration -->
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all runs every method, ask-changes asks before a change, read-only runs reads only. |
+| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | all runs every non-denied method without asking; ask-changes asks before a change; read-only allows reads only. |
 | `accounts` | object | none | One profile per account alias, such as work or personal. Each alias signs in to its own Affinity MCP server, affinity or affinity-<alias>. |
-| `dailyCallLimit` | integer | `60` | Maximum Affinity MCP calls per account and UTC day across affinity.meetings and affinity.companies (minimum 11). |
+| `dailyCallLimit` | integer | `60` | Maximum Affinity MCP calls per account and UTC day across the plugin's metered sources (minimum 11). |
 | `allowUntestedHost` | boolean | `false` | Reserved. The beta supports OpenCode 2.6.7; any other release starts and reports untested status. |
 | `oauth` | object | none |  |
 <!-- /generated:configuration -->
@@ -17,12 +17,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in through `/mcps` (or `opencode mcp auth affinity`). Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -30,7 +30,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10",
       "options": {
         "accounts": {
           "work": {},
@@ -50,7 +50,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -66,17 +66,17 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.9",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]
 }
 ```
 
-A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer. Every raw write
-and every action commit is narrowed to `effect: "ask"` in the manifest, so changes ask at `all` as well and cannot run
-silently. The vendor's own tool asks every time; the action shows more before you decide, and `read-only` still refuses
-both.
+A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer. Under the
+default `all` level every non-denied method runs without forcing a prompt, and OpenCode user rules can ask or deny any
+method. `read-only` refuses every change. The manifest keeps `effect: "ask"` declarations on the raw writes, action
+commits and dynamic account mutations, while `effect: "deny"` turns a method off at every level.
 
 ## An untested OpenCode release
 

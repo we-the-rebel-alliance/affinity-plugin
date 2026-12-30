@@ -1,3 +1,11 @@
+## [0.0.10] - 2026-12-30
+
+- **Contract:** updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.3` (commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`) and rebuilds `dist/index.js`.
+- **Permissions:** adopts allow-by-default permissions under `options.access: "all"`. `ask-changes` asks for mutating methods, `read-only` denies them, and manifest `effect: "deny"` and user OpenCode rules still apply. The `effect: "ask"` declarations stay on all 72 raw write, action commit and dynamic account mutation methods; `methodRequiresAsk` is no longer used.
+- **Sources audit:** adds five metered, private snapshot sources beside `affinity.meetings` and `affinity.companies`: `affinity.lists` (`get_lists`, table), `affinity.people` (`search_persons`, table), `affinity.opportunities` (`search_opportunities`, table), `affinity.reminders` (`get_reminders`, list) and `affinity.notes` (`query_notes`, table). Each reads through `events_list` with `list: <name>`, verifies the current sign-in and `mcp.read` scope freshly, uses the shared per-account daily call budget, screens secret-bearing values, stays within 64 KB and marks a truncated table incomplete.
+- **Actions audit:** keeps all 35 declared preview-then-commit actions covering every non-read vendor tool (22 write, 1 send, 1 share, 10 delete, 1 export). Affinity's declared MCP surface has no other mutating tool, so no action is invented; `send_feedback` remains a `send` with `effect: "ask"` and an irreversible action.
+- **Release:** plain `0.0.10` version and `v0.0.10` tag; documentation, skills, conformance fixture, bundle and licence notices updated for the release.
+
 # Changelog
 
 ## 0.0.9 (2026-12-28)

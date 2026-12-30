@@ -14,18 +14,19 @@ companies, people, deals, lists, notes and files. Every answer is one account's 
 
 Reads run. A change reaches the firm's shared CRM, so `options.access` sets the ceiling:
 
-| Level           | Reads | Changes                                                  |
-| --------------- | ----- | -------------------------------------------------------- |
-| `all` (default) | run   | action commits ask once; raw write tools ask every time  |
-| `ask-changes`   | run   | ask first                                                |
-| `read-only`     | run   | are off                                                  |
+| Level           | Reads | Changes                                                    |
+| --------------- | ----- | ---------------------------------------------------------- |
+| `all` (default) | run   | run by default; user rules may ask or deny                 |
+| `ask-changes`   | run   | ask first                                                  |
+| `read-only`     | run   | are off                                                    |
 
 The same ceiling covers the plugin's own methods and Affinity's pass-through tools, which are classified one by one: 68
-read, 22 write, 1 send, 1 share, 10 delete and 1 export. Every raw write and every action commit carries
-`effect: "ask"`, so a shared CRM change asks at `all` too. The vendor's own tool asks every time; the action shows more
-before you decide, and `read-only` still refuses both. A sign-in with only `mcp.read` is limited to reads, and `probe` reports `scopes` only when
-`get_current_user` returns a valid grant scope list. A missing or unreported scope refuses before dispatch with
-`SCOPE_MISSING`. See [Writing changes](../guides/changes.md).
+read, 22 write, 1 send, 1 share, 10 delete and 1 export. Permissions are allow-by-default under `all`; `ask-changes`
+asks for mutating methods, `read-only` denies them, and user OpenCode rules and manifest `effect: "deny"` still apply.
+The 72 raw write routes, action commits and dynamic account mutations keep `effect: "ask"` declarations, and the
+action shows more before you decide. A sign-in with only `mcp.read` is limited to reads, and `probe` reports `scopes`
+only when `get_current_user` returns a valid grant scope list. A missing or unreported scope refuses before dispatch
+with `SCOPE_MISSING`. See [Writing changes](../guides/changes.md).
 
 ## Two accounts
 
@@ -38,14 +39,18 @@ await tools.affinity.events_list({ account: "work", source: "affinity", limit: 2
 
 The plugin's methods take `account`; Affinity's pass-through MCP tools have `accounts: "none"` and take no `account`
 field. They belong to their alias's server namespace, such as `affinity-work_get_lists` or
-`tools["affinity-work"].get_lists`. The vendor's own write tool asks every time; the action shows more before you decide.
+`tools["affinity-work"].get_lists`. The action shows more before you decide and follows the access level.
 
-A read of the companies list is a snapshot, not a feed. It takes no `since`, `cursor`, `limit` or `scope`, reads
-provider pages up to ten calls within its byte budget, and returns a `table` with `truncated: true` and a notice when
-incomplete:
+A CRM snapshot is not a feed. It takes no `since`, `cursor`, `limit` or `scope`, reads provider pages up to ten calls
+within its byte budget, and returns a `table` or `list` with a completeness marker where the shape carries one:
 
 ```js
 await tools.affinity.events_list({ account: "work", list: "companies" })
+await tools.affinity.events_list({ account: "work", list: "lists" })
+await tools.affinity.events_list({ account: "work", list: "people" })
+await tools.affinity.events_list({ account: "work", list: "opportunities" })
+await tools.affinity.events_list({ account: "work", list: "reminders" })
+await tools.affinity.events_list({ account: "work", list: "notes" })
 ```
 
 For a list's fields and dropdown choices, use Affinity's own search and field tools, such as `get_lists`,
