@@ -162,7 +162,7 @@ async function record() {
     (personalAnswer.events ?? []).every((event) => event.account === "personal" && !workIds.has(event.external_id))
   if (!isolated) throw new Error("work and personal event results were not isolated")
   const unknownSource = await page(first.handlers, "a source this plugin does not have", { source: "notes", account: "work" }, "SOURCE_UNKNOWN")
-  const unknownList = await page(first.handlers, "a list this plugin does not have", { source: "affinity", account: "work", list: "notes" }, "SOURCE_UNKNOWN")
+  const unknownList = await page(first.handlers, "a list this plugin does not have", { source: "affinity", account: "work", list: "invoices" }, "SOURCE_UNKNOWN")
   const scoped = await page(
     first.handlers,
     "a scope on a source that declares none is refused before any call",
@@ -191,6 +191,11 @@ async function record() {
 
   const probe = await call(() => first.handlers.probe.run({}, callOf("work")))
   const snapshot = await call(() => first.handlers.events_list.run({ source: "affinity", list: "companies" }, callOf("work")))
+  const listsSnapshot = await call(() => first.handlers.events_list.run({ source: "affinity", list: "lists" }, callOf("work")))
+  const peopleSnapshot = await call(() => first.handlers.events_list.run({ source: "affinity", list: "people" }, callOf("work")))
+  const opportunitiesSnapshot = await call(() => first.handlers.events_list.run({ source: "affinity", list: "opportunities" }, callOf("work")))
+  const remindersSnapshot = await call(() => first.handlers.events_list.run({ source: "affinity", list: "reminders" }, callOf("work")))
+  const notesSnapshot = await call(() => first.handlers.events_list.run({ source: "affinity", list: "notes" }, callOf("work")))
   const status = await call(() => first.handlers.status.run({}, callOf("work")))
 
   // The plugin installs no per-request hook and emits no bus event: it makes no write of its own.
@@ -200,7 +205,7 @@ async function record() {
 
   return {
     $comment:
-      "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies snapshot and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
+      "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies, lists, people, opportunities, reminders and notes snapshots, and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
     plugin: PACKAGE,
     namespace: manifest.plugin.summary,
     accounts: {
@@ -230,6 +235,26 @@ async function record() {
       },
       "affinity.companies": {
         snapshot: { answer: answerOf(snapshot) },
+        probe: { answer: answerOf(probe) }
+      },
+      "affinity.lists": {
+        snapshot: { answer: answerOf(listsSnapshot) },
+        probe: { answer: answerOf(probe) }
+      },
+      "affinity.people": {
+        snapshot: { answer: answerOf(peopleSnapshot) },
+        probe: { answer: answerOf(probe) }
+      },
+      "affinity.opportunities": {
+        snapshot: { answer: answerOf(opportunitiesSnapshot) },
+        probe: { answer: answerOf(probe) }
+      },
+      "affinity.reminders": {
+        snapshot: { answer: answerOf(remindersSnapshot) },
+        probe: { answer: answerOf(probe) }
+      },
+      "affinity.notes": {
+        snapshot: { answer: answerOf(notesSnapshot) },
         probe: { answer: answerOf(probe) }
       }
     },

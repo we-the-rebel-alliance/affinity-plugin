@@ -212,18 +212,51 @@ function meetingFacts(value: unknown): MeetingFacts | undefined {
   return { id, ...(title ? { title } : {}), ...(time === undefined ? {} : { time }), ...(created === undefined ? {} : { created }), people, emails }
 }
 
-/** The next page's cursor: `nextCursor`, or the `cursor` query parameter of `nextUrl`, in `pagination` or beside it. */
+/** The next page's cursor or token, or the `cursor` query parameter of `nextUrl`, in `pagination` or beside it. */
 function nextCursor(page: Record<string, unknown>): string | undefined {
   const pagination = record(page.pagination) ? page.pagination : {}
-  const direct = nonEmpty(pagination.nextCursor) ?? nonEmpty(page.nextCursor) ?? nonEmpty(page.next_cursor)
+  const direct =
+    nonEmpty(pagination.nextCursor) ??
+    nonEmpty(page.nextCursor) ??
+    nonEmpty(page.next_cursor) ??
+    nonEmpty(pagination.nextPageToken) ??
+    nonEmpty(page.nextPageToken) ??
+    nonEmpty(pagination.next_page_token) ??
+    nonEmpty(page.next_page_token) ??
+    nonEmpty(pagination.nextToken) ??
+    nonEmpty(page.nextToken) ??
+    nonEmpty(pagination.next_token) ??
+    nonEmpty(page.next_token)
   if (direct) return direct
   const nextUrl = nonEmpty(pagination.nextUrl) ?? nonEmpty(page.nextUrl)
   if (!nextUrl) return undefined
   try {
-    return nonEmpty(new URL(nextUrl).searchParams.get("cursor"))
+    const url = new URL(nextUrl)
+    return nonEmpty(url.searchParams.get("cursor")) ?? nonEmpty(url.searchParams.get("page_token")) ?? nonEmpty(url.searchParams.get("pageToken"))
   } catch {
     return undefined
   }
+}
+
+/** True when a page names any provider pagination signal, even one this reader cannot follow. */
+function hasPagination(page: Record<string, unknown>, next: string | undefined): boolean {
+  if (next !== undefined) return true
+  const pagination = record(page.pagination) ? page.pagination : {}
+  return (
+    nonEmpty(pagination.nextUrl) !== undefined ||
+    nonEmpty(page.nextUrl) !== undefined ||
+    nonEmpty(pagination.nextCursor) !== undefined ||
+    nonEmpty(page.nextCursor) !== undefined ||
+    nonEmpty(page.next_cursor) !== undefined ||
+    nonEmpty(pagination.nextPageToken) !== undefined ||
+    nonEmpty(page.nextPageToken) !== undefined ||
+    nonEmpty(pagination.next_page_token) !== undefined ||
+    nonEmpty(page.next_page_token) !== undefined ||
+    nonEmpty(pagination.nextToken) !== undefined ||
+    nonEmpty(page.nextToken) !== undefined ||
+    nonEmpty(pagination.next_token) !== undefined ||
+    nonEmpty(page.next_token) !== undefined
+  )
 }
 
 /** A get_meetings page; undefined when the answer holds no list of meetings at all, so it cannot be read. */
@@ -297,13 +330,7 @@ export function readCompaniesPage(result: Answer): CompaniesPage | undefined {
   const pageOf = (page: Record<string, unknown>, list: unknown[]): CompaniesPage => {
     const pagination = record(page.pagination) ? page.pagination : {}
     const next = nextCursor(page)
-    const nextUrl = nonEmpty(pagination.nextUrl) ?? nonEmpty(page.nextUrl)
-    const hasMore =
-      next !== undefined ||
-      nextUrl !== undefined ||
-      nonEmpty(pagination.nextCursor) !== undefined ||
-      nonEmpty(page.nextCursor) !== undefined ||
-      nonEmpty(page.next_cursor) !== undefined
+    const hasMore = hasPagination(page, next)
     const totalRaw = page.total_count ?? pagination.total_count
     const totalCount = typeof totalRaw === "number" && Number.isSafeInteger(totalRaw) && totalRaw >= 0 ? totalRaw : undefined
     return {
@@ -338,4 +365,345 @@ export function companyRow(company: CompanyFacts): CompanyRow | undefined {
   const domain = company.domain === undefined ? undefined : clean(company.domain)
   if (name === "" || secretKinds(name).length > 0 || (domain !== undefined && secretKinds(domain).length > 0)) return undefined
   return { id: company.id, company: name.slice(0, 200), domain: domain === undefined || domain === "" ? null : domain.slice(0, 200) }
+}
+
+/** One provider page of records that share a common envelope, with provider pagination evidence. */
+export interface RecordPage {
+  readonly records: readonly Record<string, unknown>[]
+  readonly next?: string
+  readonly hasMore: boolean
+  readonly totalCount?: number
+}
+
+/**
+ * A page of records from any list-shaped Affinity tool: its `data` array or a named list (`lists`, `persons`,
+ * `opportunities`, `reminders`, `notes`), the next cursor or page token when present, and whether provider pagination
+ * remains. Undefined when the answer holds no list at all, so a caller refuses rather than guessing an empty page.
+ */
+export function readRecordPage(result: Answer, keys: readonly string[]): RecordPage | undefined {
+  const named = ["data", ...keys, "items"]
+  for (const page of objects(result)) {
+    for (const key of named) {
+      const list = page[key]
+      if (!Array.isArray(list)) continue
+      const next = nextCursor(page)
+      const pagination = record(page.pagination) ? page.pagination : {}
+      const totalRaw = page.total_count ?? pagination.total_count
+      const totalCount = typeof totalRaw === "number" && Number.isSafeInteger(totalRaw) && totalRaw >= 0 ? totalRaw : undefined
+      return {
+        records: list.filter(record),
+        ...(next === undefined ? {} : { next }),
+        hasMore: hasPagination(page, next),
+        ...(totalCount === undefined ? {} : { totalCount })
+      }
+    }
+  }
+  for (const list of lists(result)) {
+    const records = list.filter(record)
+    if (records.length === 0 && list.length > 0) continue
+    return { records, hasMore: false }
+  }
+  return undefined
+}
+
+/** One list of the firm's Affinity lists, with its entity kind and visibility flag. */
+export interface ListFacts {
+  readonly id: string
+  readonly name: string
+  readonly entityType?: string | number
+  readonly isPublic?: boolean
+}
+
+/** One row of the lists table. */
+export interface ListRow {
+  readonly id: string
+  readonly list: string
+  readonly entity_type: string | number | null
+  readonly public: boolean | null
+}
+
+function listOf(value: unknown): ListFacts | undefined {
+  if (!record(value)) return undefined
+  const id = idOf(value.id)
+  const name = nonEmpty(value.name)
+  if (id === undefined || name === undefined) return undefined
+  const rawType = value.entityType ?? value.entity_type
+  const entityType = typeof rawType === "number" && Number.isFinite(rawType) ? rawType : nonEmpty(rawType)
+  return {
+    id,
+    name,
+    ...(entityType === undefined ? {} : { entityType }),
+    ...(typeof value.isPublic === "boolean" ? { isPublic: value.isPublic } : typeof value.is_public === "boolean" ? { isPublic: value.is_public } : {})
+  }
+}
+
+/** A `get_lists` page, undefined when the answer holds no list array. */
+export function readListsPage(
+  result: Answer
+): { readonly lists: readonly ListFacts[]; readonly next?: string; readonly hasMore: boolean; readonly totalCount?: number } | undefined {
+  const page = readRecordPage(result, ["lists"])
+  if (page === undefined) return undefined
+  return {
+    lists: page.records.flatMap((entry) => listOf(entry) ?? []),
+    ...(page.next === undefined ? {} : { next: page.next }),
+    hasMore: page.hasMore,
+    ...(page.totalCount === undefined ? {} : { totalCount: page.totalCount })
+  }
+}
+
+/** One row of the lists table: id, name, entity kind and visibility, with a secret-bearing name left out. */
+export function listRow(list: ListFacts): ListRow | undefined {
+  const name = clean(list.name)
+  if (name === "" || secretKinds(name).length > 0) return undefined
+  return { id: list.id, list: name.slice(0, 200), entity_type: list.entityType ?? null, public: list.isPublic ?? null }
+}
+
+/** One person of the firm's Affinity CRM, with the primary address when Affinity gives one. */
+export interface PersonFacts {
+  readonly id: string
+  readonly name: string
+  readonly email?: string
+}
+
+/** One row of the people table. */
+export interface PersonRow {
+  readonly id: string
+  readonly person: string
+  readonly email: string | null
+}
+
+function personOf(value: unknown): PersonFacts | undefined {
+  if (!record(value)) return undefined
+  const id = idOf(value.id)
+  if (id === undefined) return undefined
+  const directName = nonEmpty(value.name) ?? nonEmpty(value.fullName)
+  const name = directName ?? nameOf(value.firstName ?? value.first_name, value.lastName ?? value.last_name)
+  const rawEmail = value.primaryEmailAddress ?? value.primary_email_address ?? value.emailAddress ?? value.email_address ?? value.email
+  const email = Array.isArray(value.emails) ? value.emails[0] : rawEmail
+  const address = emailOf(email)
+  if (name === undefined && address === undefined) return undefined
+  return { id, name: name ?? address ?? id, ...(address === undefined ? {} : { email: address }) }
+}
+
+/** A `search_persons` page, undefined when the answer holds no person list. */
+export function readPersonsPage(
+  result: Answer
+): { readonly persons: readonly PersonFacts[]; readonly next?: string; readonly hasMore: boolean; readonly totalCount?: number } | undefined {
+  const page = readRecordPage(result, ["persons", "people"])
+  if (page === undefined) return undefined
+  return {
+    persons: page.records.flatMap((entry) => personOf(entry) ?? []),
+    ...(page.next === undefined ? {} : { next: page.next }),
+    hasMore: page.hasMore,
+    ...(page.totalCount === undefined ? {} : { totalCount: page.totalCount })
+  }
+}
+
+/** One row of the people table: id, name and primary email, left out when the name or address holds a secret. */
+export function personRow(person: PersonFacts): PersonRow | undefined {
+  const name = clean(person.name)
+  const email = person.email === undefined ? undefined : clean(person.email)
+  if (name === "" || secretKinds(name).length > 0 || (email !== undefined && secretKinds(email).length > 0)) return undefined
+  return { id: person.id, person: name.slice(0, 200), email: email === undefined || email === "" ? null : email.slice(0, 200) }
+}
+
+/** One opportunity (deal) of the firm's Affinity CRM. */
+export interface OpportunityFacts {
+  readonly id: string
+  readonly name: string
+  readonly listId?: string
+  readonly companyIds: readonly string[]
+}
+
+/** One row of the opportunities table. */
+export interface OpportunityRow {
+  readonly id: string
+  readonly opportunity: string
+  readonly list: string | null
+  readonly companies: string | null
+}
+
+function idsFrom(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const ids: string[] = []
+  for (const entry of value) {
+    const id = record(entry) ? idOf(entry.id) : idOf(entry)
+    if (id !== undefined && !ids.includes(id)) ids.push(id)
+  }
+  return ids
+}
+
+function opportunityOf(value: unknown): OpportunityFacts | undefined {
+  if (!record(value)) return undefined
+  const id = idOf(value.id)
+  if (id === undefined) return undefined
+  const name = nonEmpty(value.name) ?? nonEmpty(value.displayName)
+  if (name === undefined) return undefined
+  const listRef = record(value.list) ? value.list.id : undefined
+  const rawList = value.listId ?? value.list_id ?? listRef
+  const listId = idOf(rawList)
+  const companyIds = idsFrom(value.companyIds ?? value.company_ids ?? value.companies)
+  return { id, name, ...(listId === undefined ? {} : { listId }), companyIds }
+}
+
+/** A `search_opportunities` page, undefined when the answer holds no opportunity list. */
+export function readOpportunitiesPage(
+  result: Answer
+): { readonly opportunities: readonly OpportunityFacts[]; readonly next?: string; readonly hasMore: boolean; readonly totalCount?: number } | undefined {
+  const page = readRecordPage(result, ["opportunities", "deals"])
+  if (page === undefined) return undefined
+  return {
+    opportunities: page.records.flatMap((entry) => opportunityOf(entry) ?? []),
+    ...(page.next === undefined ? {} : { next: page.next }),
+    hasMore: page.hasMore,
+    ...(page.totalCount === undefined ? {} : { totalCount: page.totalCount })
+  }
+}
+
+/** One row of the opportunities table: id, deal name, list and attached company ids, with secret names left out. */
+export function opportunityRow(opportunity: OpportunityFacts): OpportunityRow | undefined {
+  const name = clean(opportunity.name)
+  if (name === "" || secretKinds(name).length > 0) return undefined
+  const companies = opportunity.companyIds.join(", ")
+  return {
+    id: opportunity.id,
+    opportunity: name.slice(0, 200),
+    list: opportunity.listId ?? null,
+    companies: companies === "" ? null : companies.slice(0, 200)
+  }
+}
+
+/** One reminder from Affinity's CRM. */
+export interface ReminderFacts {
+  readonly id: string
+  readonly content?: string
+  readonly reminderType?: string
+  readonly dueDate?: string
+  readonly isCompleted?: boolean
+}
+
+/** One item of the reminders list snapshot. */
+export interface ReminderItem {
+  readonly id: string
+  readonly text: string
+  readonly done?: boolean
+  readonly note?: string
+  readonly due?: string
+}
+
+const DUE_DATE = /^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2}))$/
+
+function reminderOf(value: unknown): ReminderFacts | undefined {
+  if (!record(value)) return undefined
+  const id = idOf(value.id)
+  if (id === undefined) return undefined
+  const content = nonEmpty(value.content) ?? nonEmpty(value.text) ?? nonEmpty(value.title)
+  const reminderType = nonEmpty(value.reminderType) ?? nonEmpty(value.reminder_type)
+  const rawDue = nonEmpty(value.dueDate) ?? nonEmpty(value.due_date) ?? nonEmpty(value.due)
+  const dueDate = rawDue !== undefined && DUE_DATE.test(rawDue) ? rawDue : undefined
+  const completedRaw = value.isCompleted ?? value.is_completed ?? value.completed
+  const isCompleted = typeof completedRaw === "boolean" ? completedRaw : undefined
+  return {
+    id,
+    ...(content === undefined ? {} : { content }),
+    ...(reminderType === undefined ? {} : { reminderType }),
+    ...(dueDate === undefined ? {} : { dueDate }),
+    ...(isCompleted === undefined ? {} : { isCompleted })
+  }
+}
+
+/** A `get_reminders` page, undefined when the answer holds no reminder list. */
+export function readRemindersPage(
+  result: Answer
+): { readonly reminders: readonly ReminderFacts[]; readonly next?: string; readonly hasMore: boolean; readonly totalCount?: number } | undefined {
+  const page = readRecordPage(result, ["reminders"])
+  if (page === undefined) return undefined
+  return {
+    reminders: page.records.flatMap((entry) => reminderOf(entry) ?? []),
+    ...(page.next === undefined ? {} : { next: page.next }),
+    hasMore: page.hasMore,
+    ...(page.totalCount === undefined ? {} : { totalCount: page.totalCount })
+  }
+}
+
+/** One item of the reminders list snapshot; a content value with a secret is left out. */
+export function reminderItem(reminder: ReminderFacts): ReminderItem | undefined {
+  const text = clean(reminder.content ?? reminder.reminderType ?? `Reminder ${reminder.id}`)
+  const note = reminder.reminderType === undefined ? undefined : clean(reminder.reminderType)
+  if (text === "" || secretKinds(text).length > 0 || (note !== undefined && secretKinds(note).length > 0)) return undefined
+  return {
+    id: reminder.id,
+    text: text.slice(0, 200),
+    ...(reminder.isCompleted === undefined ? {} : { done: reminder.isCompleted }),
+    ...(note === undefined || note === "" ? {} : { note: note.slice(0, 200) }),
+    ...(reminder.dueDate === undefined ? {} : { due: reminder.dueDate })
+  }
+}
+
+/** One note from Affinity's CRM. */
+export interface NoteFacts {
+  readonly id: string
+  readonly noteType?: string
+  readonly content?: string
+  readonly companyIds: readonly string[]
+  readonly personIds: readonly string[]
+  readonly opportunityIds: readonly string[]
+}
+
+/** One row of the notes table. */
+export interface NoteRow {
+  readonly id: string
+  readonly note: string
+  readonly type: string | null
+  readonly companies: string | null
+  readonly people: string | null
+  readonly opportunities: string | null
+}
+
+function noteOf(value: unknown): NoteFacts | undefined {
+  if (!record(value)) return undefined
+  const id = idOf(value.id)
+  if (id === undefined) return undefined
+  const content = nonEmpty(value.content) ?? nonEmpty(value.text) ?? nonEmpty(value.body)
+  const noteType = nonEmpty(value.noteType) ?? nonEmpty(value.note_type) ?? nonEmpty(value.type)
+  if (content === undefined && noteType === undefined) return undefined
+  return {
+    id,
+    ...(noteType === undefined ? {} : { noteType }),
+    ...(content === undefined ? {} : { content }),
+    companyIds: idsFrom(value.companyIds ?? value.company_ids ?? value.companies),
+    personIds: idsFrom(value.personIds ?? value.person_ids ?? value.persons ?? value.people),
+    opportunityIds: idsFrom(value.opportunityIds ?? value.opportunity_ids ?? value.opportunities)
+  }
+}
+
+/** A `query_notes` page, undefined when the answer holds no note list. */
+export function readNotesPage(
+  result: Answer
+): { readonly notes: readonly NoteFacts[]; readonly next?: string; readonly hasMore: boolean; readonly totalCount?: number } | undefined {
+  const page = readRecordPage(result, ["notes"])
+  if (page === undefined) return undefined
+  return {
+    notes: page.records.flatMap((entry) => noteOf(entry) ?? []),
+    ...(page.next === undefined ? {} : { next: page.next }),
+    hasMore: page.hasMore,
+    ...(page.totalCount === undefined ? {} : { totalCount: page.totalCount })
+  }
+}
+
+const joinedIds = (ids: readonly string[]): string | null => (ids.length === 0 ? null : ids.join(", ").slice(0, 200))
+
+/** One row of the notes table: id, content excerpt, type and attached entity ids, with secret text left out. */
+export function noteRow(note: NoteFacts): NoteRow | undefined {
+  const content = clean(note.content ?? note.noteType ?? "")
+  const type = note.noteType === undefined ? undefined : clean(note.noteType)
+  if (secretKinds(content).length > 0 || (type !== undefined && secretKinds(type).length > 0)) return undefined
+  return {
+    id: note.id,
+    note: content.slice(0, 200),
+    type: type === undefined || type === "" ? null : type.slice(0, 200),
+    companies: joinedIds(note.companyIds),
+    people: joinedIds(note.personIds),
+    opportunities: joinedIds(note.opportunityIds)
+  }
 }

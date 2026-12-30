@@ -30,6 +30,10 @@ const FAKE_KEY = `sk-${"conform"}${"ance4"}${"Kq7Tz"}${"2Lm9Rp"}${"4Vw8Bn"}${"3C
 export const SECRET_TITLE = `Handover notes ${FAKE_KEY}`
 /** A company whose name holds the fake key, left out of the list. */
 export const SECRET_COMPANY = `Northwind ${FAKE_KEY}`
+/** A list, person, opportunity, note and reminder that hold the fake key, each left out of its snapshot. */
+export const SECRET_NAME = `Stealth ${FAKE_KEY}`
+export const SECRET_NOTE = `Watchlist notes ${FAKE_KEY}`
+export const SECRET_REMINDER = `Follow up on ${FAKE_KEY}`
 
 /** One alias's whoami answer: the shapes `get_current_user` returns. */
 export function whoami(tenant: number | string, tenantName: string, user: number | string, first: string, last: string, email: string, scopes: readonly string[]) {
@@ -352,7 +356,8 @@ function seedCrm(alias: "work" | "personal"): SyntheticCrm {
             ]
           }
         ]
-      }
+      },
+      { id: 3003, name: SECRET_NAME, entityType: 1, isPublic: false, fields: [] }
     ],
     listEntries: [
       {
@@ -392,14 +397,22 @@ function seedCrm(alias: "work" | "personal"): SyntheticCrm {
     persons: [
       { id: 9001, firstName: "Pilot", lastName: "Owner", emails: ["pilot.owner@example.com"] },
       { id: 501, firstName: "Kofi", lastName: "Boateng", emails: ["kofi@example.test"] },
-      { id: 502, firstName: "Ana", lastName: "Silva", emails: ["ana@example.test"] }
+      { id: 502, firstName: "Ana", lastName: "Silva", emails: ["ana@example.test"] },
+      { id: 509, firstName: "Masked", lastName: SECRET_NAME, emails: ["masked@example.test"] }
     ],
     opportunities: [
       { id: 6001, name: "Northwind Series A", listId: 3001, companyIds: [2001] },
-      { id: 6002, name: "Harbour Fund II", listId: 3002, companyIds: [2002] }
+      { id: 6002, name: "Harbour Fund II", listId: 3002, companyIds: [2002] },
+      { id: 6003, name: SECRET_NAME, listId: 3001, companyIds: [2001] }
     ],
-    notes: [{ id: 5001, noteType: "plain", content: "Intro call follow-up", companyIds: [2001], personIds: [502] }],
-    reminders: [{ id: 7001, ownerId: 77, reminderType: "one-time", content: "Follow up with Northwind", isCompleted: false }],
+    notes: [
+      { id: 5001, noteType: "plain", content: "Intro call follow-up", companyIds: [2001], personIds: [502] },
+      { id: 5002, noteType: "plain", content: SECRET_NOTE, companyIds: [2001] }
+    ],
+    reminders: [
+      { id: 7001, ownerId: 77, reminderType: "one-time", content: "Follow up with Northwind", dueDate: "2026-11-20", isCompleted: false },
+      { id: 7002, ownerId: 77, reminderType: "one-time", content: SECRET_REMINDER, isCompleted: false }
+    ],
     interactions: [],
     feedback: [],
     suggestions: [],
@@ -429,6 +442,10 @@ export interface FakeOptions {
   readonly meetings?: Readonly<Record<string, readonly Record<string, unknown>[]>> | undefined
   /** The companies page `search_all_companies` answers, when a test needs its own set. */
   readonly companies?: readonly CompanyRecord[] | undefined
+  /** The people `search_persons` answers, when a test needs its own page set. */
+  readonly persons?: readonly PersonRecord[] | undefined
+  /** The reminders `get_reminders` answers, when a test needs its own page set. */
+  readonly reminders?: readonly ReminderRecord[] | undefined
   /** A custom whoami answer per alias, when a test needs exact ids, missing scopes or another grant shape. */
   readonly users?: Readonly<Partial<Record<"work" | "personal", unknown>>> | undefined
 }
@@ -523,6 +540,24 @@ const pageOf = <T>(
   const next = offset + data.length < items.length ? Buffer.from(`after:${offset + data.length}`).toString("base64url") : null
   return { data, pagination: { prevUrl: null, nextUrl: next === null ? null : `https://api.affinity.co/v2/synthetic?cursor=${next}` }, total_count: items.length }
 }
+const tokenPageOf = <T>(
+  items: readonly T[],
+  input: Record<string, unknown>,
+  defaultSize = 50
+): { data: T[]; pagination: { prevPageToken: null; nextPageToken: string | null }; total_count: number } => {
+  const limit = Math.max(1, Math.min(100, Number(input["page_size"] ?? defaultSize) || defaultSize))
+  const offset =
+    input["page_token"] === undefined
+      ? 0
+      : Number(
+          Buffer.from(String(input["page_token"]), "base64url")
+            .toString("utf8")
+            .replace(/^after:/, "")
+        ) || 0
+  const data = items.slice(offset, offset + limit).map((item) => structuredClone(item))
+  const next = offset + data.length < items.length ? Buffer.from(`after:${offset + data.length}`).toString("base64url") : null
+  return { data, pagination: { prevPageToken: null, nextPageToken: next }, total_count: items.length }
+}
 const companyMatches = (company: CompanyRecord, term: string | undefined) => {
   if (term === undefined) return true
   const needle = term.toLowerCase()
@@ -553,6 +588,8 @@ export function fakeContext(options: FakeOptions = {}): {
   const users: Record<string, unknown> = { work: options.users?.work ?? WORK_USER, personal: options.users?.personal ?? PERSONAL_USER }
   const crm: Record<"work" | "personal", SyntheticCrm> = { work: seedCrm("work"), personal: seedCrm("personal") }
   if (options.companies !== undefined) crm.work.companies.splice(0, crm.work.companies.length, ...options.companies.map((entry) => ({ ...entry })))
+  if (options.persons !== undefined) crm.work.persons.splice(0, crm.work.persons.length, ...options.persons.map((entry) => ({ ...entry })))
+  if (options.reminders !== undefined) crm.work.reminders.splice(0, crm.work.reminders.length, ...options.reminders.map((entry) => ({ ...entry })))
   let requests = 0
   const next = (state: SyntheticCrm) => state.nextId++
 
@@ -691,6 +728,30 @@ export function fakeContext(options: FakeOptions = {}): {
       const term = termOf(input["term"]) ?? (typeof input["term"] === "string" ? input["term"].trim() : undefined)
       const usersList = state.persons.filter((person) => term === undefined || `${person.firstName ?? ""} ${person.lastName ?? ""}`.toLowerCase().includes(term.toLowerCase()))
       return pageOf(usersList, input, 100)
+    }
+    if (tool === "search_persons") {
+      const term = termOf(input["search_criteria"])
+      const persons = state.persons
+        .filter((person) => term === undefined || `${person.firstName ?? ""} ${person.lastName ?? ""} ${person.emails?.[0] ?? ""}`.toLowerCase().includes(term.toLowerCase()))
+        .map((person) => ({
+          id: person.id,
+          firstName: person.firstName,
+          lastName: person.lastName,
+          primaryEmailAddress: person.emails?.[0],
+          emails: person.emails ?? []
+        }))
+      return pageOf(persons, input, 50)
+    }
+    if (tool === "search_opportunities") {
+      const term = termOf(input["term"]) ?? (typeof input["term"] === "string" ? input["term"].trim() : undefined)
+      const opportunities = state.opportunities.filter((opportunity) => term === undefined || (opportunity.name ?? "").toLowerCase().includes(term.toLowerCase()))
+      return tokenPageOf(opportunities, input, 50)
+    }
+    if (tool === "get_reminders") {
+      return tokenPageOf(state.reminders, input, 50)
+    }
+    if (tool === "query_notes") {
+      return pageOf(state.notes, input, 50)
     }
     if (tool === "create_list") {
       const name = typeof input["name"] === "string" ? input["name"] : "Untitled list"

@@ -395,7 +395,7 @@ describe("the companies snapshot", () => {
 
   test("refuses a list this plugin does not have, and a listing's window or scope on a snapshot", async () => {
     const { handlers, calls } = handlersFor()
-    expect(await refusalOf(() => handlers.events_list.run({ list: "notes" }, callOf("work")))).toMatch(/^SOURCE_UNKNOWN: /)
+    expect(await refusalOf(() => handlers.events_list.run({ list: "invoices" }, callOf("work")))).toMatch(/^SOURCE_UNKNOWN: /)
     for (const key of ["since", "cursor", "limit", "scope"]) {
       const value = key === "limit" ? 5 : key === "scope" ? { labels: ["x"] } : "x"
       expect(await refusalOf(() => handlers.events_list.run({ list: "companies", [key]: value }, callOf("work")))).toMatch(/^INPUT_INVALID: /)
@@ -471,5 +471,161 @@ describe("the companies snapshot", () => {
   test("refuses an answer that is not a list of companies", async () => {
     const message = await refusalOf(() => handlersFor({ unreadableCompanies: "not a page" }).handlers.events_list.run({ list: "companies" }, callOf("work")))
     expect(message).toMatch(/^UNAVAILABLE: /)
+  })
+})
+
+describe("the CRM snapshots", () => {
+  interface SnapshotAnswer<T> {
+    readonly source: string
+    readonly account: string
+    readonly data: T
+    readonly asOf: string
+    readonly cost?: { readonly units: readonly { readonly per: string; readonly count: number }[] }
+    readonly trust: string
+  }
+
+  test("lists snapshot answers the lists table, with the secret-named list left out", async () => {
+    const { handlers, calls } = handlersFor()
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "lists" }, callOf("work"))) as SnapshotAnswer<{
+      readonly columns: readonly { readonly key: string; readonly label: string }[]
+      readonly rows: readonly Record<string, unknown>[]
+      readonly truncated: boolean
+    }>
+    expect(answer.source).toBe("affinity")
+    expect(answer.account).toBe("work")
+    expect(answer.asOf).toBe(new Date(NOW).toISOString())
+    expect(answer.trust).toBe("untrusted")
+    expect(answer.data.columns).toEqual([
+      { key: "id", label: "List ID" },
+      { key: "list", label: "List" },
+      { key: "entity_type", label: "Entity Type" },
+      { key: "public", label: "Public" }
+    ])
+    expect(answer.data.rows).toEqual([
+      { id: "3001", list: "Pipeline", entity_type: 1, public: false },
+      { id: "3002", list: "Investors", entity_type: 1, public: false }
+    ])
+    expect(answer.data.truncated).toBe(false)
+    expect(answer.cost).toEqual({ units: [{ per: "call", count: 2 }] })
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+    expect(JSON.stringify(answer)).not.toContain("sk-")
+    expect(calls.map((call) => call.tool)).toEqual(["get_current_user", "get_lists"])
+    expect(calls[1]?.input).toEqual({ limit: 50 })
+  })
+
+  test("people snapshot pages every provider page and drops a secret-bearing person", async () => {
+    const persons = Array.from({ length: 60 }, (_, index) => ({
+      id: 1200 + index,
+      firstName: `Person`,
+      lastName: String(index).padStart(2, "0"),
+      emails: [`person-${index}@example.test`]
+    }))
+    const { handlers, calls } = handlersFor({ persons })
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "people" }, callOf("work"))) as SnapshotAnswer<{
+      readonly rows: readonly { readonly id: string; readonly person: string; readonly email: string | null }[]
+      readonly truncated: boolean
+    }>
+    expect(answer.data.rows).toHaveLength(60)
+    expect(answer.data.rows[0]).toEqual({ id: "1200", person: "Person 00", email: "person-0@example.test" })
+    expect(answer.data.rows[59]).toEqual({ id: "1259", person: "Person 59", email: "person-59@example.test" })
+    expect(answer.data.truncated).toBe(false)
+    const personCalls = calls.filter((call) => call.tool === "search_persons")
+    expect(personCalls).toHaveLength(2)
+    expect(personCalls[0]?.input).toMatchObject({ limit: 50, total_count: true })
+    expect(personCalls[1]?.input["cursor"]).toBeTypeOf("string")
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+
+    const defaults = await handlersFor().handlers.events_list.run({ list: "people" }, callOf("work"))
+    const rows = (defaults as SnapshotAnswer<{ readonly rows: readonly { readonly id: string; readonly person: string; readonly email: string | null }[] }>).data.rows
+    expect(rows.map((row) => row.person)).toEqual(["Pilot Owner", "Kofi Boateng", "Ana Silva"])
+    expect(JSON.stringify(defaults)).not.toContain("sk-")
+  })
+
+  test("opportunities snapshot names the list and attached companies, with restricted secret names left out", async () => {
+    const { handlers, calls } = handlersFor()
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "opportunities" }, callOf("work"))) as SnapshotAnswer<{
+      readonly rows: readonly Record<string, unknown>[]
+    }>
+    expect(answer.data.rows).toEqual([
+      { id: "6001", opportunity: "Northwind Series A", list: "3001", companies: "2001" },
+      { id: "6002", opportunity: "Harbour Fund II", list: "3002", companies: "2002" }
+    ])
+    expect(JSON.stringify(answer)).not.toContain("sk-")
+    expect(calls.map((call) => call.tool)).toEqual(["get_current_user", "search_opportunities"])
+    expect(calls[1]?.input).toEqual({ page_size: 50 })
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+  })
+
+  test("reminders snapshot answers the registry's list shape, capped at 50 items and secret screened", async () => {
+    const defaults = (await handlersFor().handlers.events_list.run({ list: "reminders" }, callOf("work"))) as SnapshotAnswer<{
+      readonly items: readonly Record<string, unknown>[]
+      readonly editable: boolean
+    }>
+    expect(defaults.data).toEqual({
+      items: [{ id: "7001", text: "Follow up with Northwind", done: false, note: "one-time", due: "2026-11-20" }],
+      editable: false
+    })
+    expect(checkOutput("list", defaults.data)).toMatchObject({ ok: true })
+    expect(JSON.stringify(defaults)).not.toContain("sk-")
+
+    const reminders = Array.from({ length: 60 }, (_, index) => ({
+      id: 1700 + index,
+      ownerId: 77,
+      reminderType: "one-time",
+      content: `Reminder ${String(index).padStart(2, "0")}`,
+      isCompleted: false
+    }))
+    const { handlers, calls } = handlersFor({ reminders })
+    const answer = (await handlers.events_list.run({ list: "reminders" }, callOf("work"))) as SnapshotAnswer<{
+      readonly items: readonly { readonly id: string }[]
+      readonly editable: boolean
+    }>
+    expect(answer.data.items).toHaveLength(50)
+    expect(answer.data.items[0]?.id).toBe("1700")
+    expect(answer.data.items[49]?.id).toBe("1749")
+    expect(calls.filter((call) => call.tool === "get_reminders")).toHaveLength(2)
+    expect(checkOutput("list", answer.data)).toMatchObject({ ok: true })
+    expect(Buffer.byteLength(JSON.stringify(answer), "utf8")).toBeLessThanOrEqual(MAX_BYTES)
+  })
+
+  test("notes snapshot exposes the note excerpt and attached entity ids, with secret text left out", async () => {
+    const { handlers, calls } = handlersFor()
+    const answer = (await handlers.events_list.run({ source: "affinity", list: "notes" }, callOf("work"))) as SnapshotAnswer<{
+      readonly rows: readonly Record<string, unknown>[]
+    }>
+    expect(answer.data.rows).toEqual([
+      {
+        id: "5001",
+        note: "Intro call follow-up",
+        type: "plain",
+        companies: "2001",
+        people: "502",
+        opportunities: null
+      }
+    ])
+    expect(JSON.stringify(answer)).not.toContain("sk-")
+    expect(calls.map((call) => call.tool)).toEqual(["get_current_user", "query_notes"])
+    expect(calls[1]?.input).toEqual({ limit: 50 })
+    expect(checkOutput("table", answer.data)).toMatchObject({ ok: true })
+  })
+
+  test("reads each alias's own CRM and refuses feed-only input on every snapshot", async () => {
+    const { handlers, calls } = handlersFor()
+    const personal = (await handlers.events_list.run({ list: "lists" }, callOf("personal"))) as SnapshotAnswer<{
+      readonly rows: readonly Record<string, unknown>[]
+    }>
+    expect(personal.account).toBe("personal")
+    expect(personal.data.rows).toEqual([{ id: "3101", list: "Watchlist", entity_type: 1, public: false }])
+    expect(calls.map((call) => call.alias)).toEqual(["personal", "personal"])
+    expect(calls.map((call) => call.tool)).toEqual(["get_current_user", "get_lists"])
+
+    const before = calls.length
+    for (const list of ["companies", "lists", "people", "opportunities", "reminders", "notes"]) {
+      for (const key of ["since", "cursor", "limit", "scope"]) {
+        const value = key === "limit" ? 5 : key === "scope" ? { labels: ["x"] } : "x"
+        expect(await refusalOf(() => handlers.events_list.run({ list, [key]: value }, callOf("work")))).toMatch(/^INPUT_INVALID: /)
+      }
+    }
+    expect(calls.slice(before)).toEqual([])
   })
 })

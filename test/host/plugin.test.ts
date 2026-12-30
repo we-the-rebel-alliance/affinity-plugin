@@ -93,18 +93,31 @@ describe("the plugin on OpenCode 2.6.7", () => {
     expect(denied).toMatchObject({ ok: false, code: "PERMISSION_DENIED" })
   })
 
-  test("installs per-alias access rules, so a read runs and a write is off at read-only", { timeout: 30_000 }, async () => {
+  test("installs per-alias allow-by-default rules, with ask-changes asking and read-only denying mutations", { timeout: 30_000 }, async () => {
     const rules = host.agents.find((agent) => agent.id === "build")?.permissions ?? []
     expect(rules.length).toBeGreaterThan(0)
     expect(evaluate(rules, "affinity.events_list", "*")).toBe("allow")
     expect(evaluate(rules, "affinity-work_get_lists", "*")).toBe("allow")
-    // Every shared CRM write, raw and commit, asks explicitly even at access all; the vendor's own tool asks every time.
-    expect(evaluate(rules, "affinity-work_create_company", "*")).toBe("ask")
-    expect(evaluate(rules, "affinity.commit_create_company", "*")).toBe("ask")
-    expect(evaluate(rules, "affinity-personal_delete_company", "*")).toBe("ask")
-    expect(evaluate(rules, "affinity.commit_delete_company", "*")).toBe("ask")
-    expect(evaluate(rules, "affinity-work_send_feedback", "*")).toBe("ask")
-    expect(evaluate(rules, "affinity.commit_send_feedback", "*")).toBe("ask")
+    // Access all allows every non-denied method by default under plugin-contract v0.8.3.
+    expect(evaluate(rules, "affinity-work_create_company", "*")).toBe("allow")
+    expect(evaluate(rules, "affinity.commit_create_company", "*")).toBe("allow")
+    expect(evaluate(rules, "affinity-personal_delete_company", "*")).toBe("allow")
+    expect(evaluate(rules, "affinity.commit_delete_company", "*")).toBe("allow")
+    expect(evaluate(rules, "affinity-work_send_feedback", "*")).toBe("allow")
+    expect(evaluate(rules, "affinity.commit_send_feedback", "*")).toBe("allow")
+
+    const ask = await createHost({ directory: DIRECTORY, version: "2.6.7", pluginId: "affinity", options: { ...OPTIONS, access: "ask-changes" } })
+    try {
+      const held = ask.agents.find((agent) => agent.id === "build")?.permissions ?? []
+      expect(evaluate(held, "affinity.events_list", "*")).toBe("allow")
+      expect(evaluate(held, "affinity-work_get_lists", "*")).toBe("allow")
+      expect(evaluate(held, "affinity-work_create_company", "*")).toBe("ask")
+      expect(evaluate(held, "affinity.commit_create_company", "*")).toBe("ask")
+      expect(evaluate(held, "affinity-work_send_feedback", "*")).toBe("ask")
+      expect(evaluate(held, "affinity.commit_send_feedback", "*")).toBe("ask")
+    } finally {
+      await ask.close()
+    }
 
     const readOnly = await createHost({ directory: DIRECTORY, version: "2.6.7", pluginId: "affinity", options: { ...OPTIONS, access: "read-only" } })
     try {

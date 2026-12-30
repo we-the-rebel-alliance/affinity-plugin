@@ -64,7 +64,7 @@ describe("the refusals", () => {
   test("a source or a list this plugin does not have", async () => {
     const { handlers } = handlersFor()
     await refusal(() => handlers.events_list.run({ source: "notes" }, callOf("work")), "SOURCE_UNKNOWN")
-    await refusal(() => handlers.events_list.run({ list: "notes" }, callOf("work")), "SOURCE_UNKNOWN")
+    await refusal(() => handlers.events_list.run({ list: "invoices" }, callOf("work")), "SOURCE_UNKNOWN")
   })
 
   test("a probed answer that names no organisation", async () => {

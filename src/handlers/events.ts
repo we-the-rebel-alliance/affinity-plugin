@@ -60,9 +60,24 @@ import {
   type CompanyFacts,
   type CompanyRow,
   companyRow,
+  type ListFacts,
+  listRow,
   type MeetingFacts,
+  type NoteFacts,
+  noteRow,
+  type OpportunityFacts,
+  opportunityRow,
+  type PersonFacts,
+  personRow,
+  type ReminderFacts,
   readCompaniesPage,
+  readListsPage,
   readMeetingsPage,
+  readNotesPage,
+  readOpportunitiesPage,
+  readPersonsPage,
+  readRemindersPage,
+  reminderItem,
   SNAPSHOT_MAX_CALLS
 } from "../provider/answers.ts"
 import type { Provider, ProviderCallOptions, ToolResult } from "../provider/index.ts"
@@ -135,7 +150,11 @@ const INPUT = {
   ...EVENTS_LIST_INPUT_SCHEMA,
   properties: {
     ...((EVENTS_LIST_INPUT_SCHEMA["properties"] ?? {}) as Record<string, unknown>),
-    list: { type: "string", enum: ["events", "companies"], description: 'Read the events feed (the default) or the companies list snapshot ("companies").' }
+    list: {
+      type: "string",
+      enum: ["events", "companies", "lists", "people", "opportunities", "reminders", "notes"],
+      description: 'Read the events feed (the default), or a snapshot: "companies", "lists", "people", "opportunities", "reminders" or "notes".'
+    }
   }
 }
 
@@ -658,18 +677,346 @@ async function companiesSnapshot(parts: EventsParts, input: Readonly<Record<stri
   return answer
 }
 
+/** The snapshot lists this one metered method serves, beside the meetings events feed. */
+const SNAPSHOT_LISTS = ["companies", "lists", "people", "opportunities", "reminders", "notes"] as const
+type SnapshotList = (typeof SNAPSHOT_LISTS)[number]
+
+const LIST_COLUMNS = [
+  { key: "id", label: "List ID" },
+  { key: "list", label: "List" },
+  { key: "entity_type", label: "Entity Type" },
+  { key: "public", label: "Public" }
+] as const
+
+const PERSON_COLUMNS = [
+  { key: "id", label: "Person ID" },
+  { key: "person", label: "Person" },
+  { key: "email", label: "Email" }
+] as const
+
+const OPPORTUNITY_COLUMNS = [
+  { key: "id", label: "Opportunity ID" },
+  { key: "opportunity", label: "Opportunity" },
+  { key: "list", label: "List ID" },
+  { key: "companies", label: "Companies" }
+] as const
+
+const NOTE_COLUMNS = [
+  { key: "id", label: "Note ID" },
+  { key: "note", label: "Note" },
+  { key: "type", label: "Type" },
+  { key: "companies", label: "Companies" },
+  { key: "people", label: "People" },
+  { key: "opportunities", label: "Opportunities" }
+] as const
+
+interface TableSpec<T> {
+  readonly list: SnapshotList
+  readonly tool: string
+  readonly noun: { readonly singular: string; readonly plural: string }
+  readonly columns: readonly { readonly key: string; readonly label: string }[]
+  readonly request: (cursor: string | undefined) => Record<string, unknown>
+  readonly readPage: (result: ToolResult) => { readonly items: readonly T[]; readonly next?: string; readonly hasMore: boolean; readonly totalCount?: number } | undefined
+  readonly row: (item: T) => Record<string, unknown> | undefined
+  readonly unreadable: string
+}
+
+/** Validate a snapshot's input: one declared list, the one source, and no feed-only keys. */
+function checkSnapshotInput(input: Readonly<Record<string, unknown>>, list: SnapshotList): void {
+  if (input["list"] !== list) throw fail("SOURCE_UNKNOWN", `A list read names "${list}", not "${String(input["list"] ?? "")}"`, `Pass "list" as "${list}".`)
+  if (input["source"] !== undefined && input["source"] !== SOURCE) throw fail("SOURCE_UNKNOWN", "This plugin reads one source, affinity", 'Leave source out, or pass "affinity".')
+  for (const key of ["since", "cursor", "limit", "scope"]) {
+    if (input[key] !== undefined) throw fail("INPUT_INVALID", `A list snapshot does not take ${key}`, "Pass source and list only.")
+  }
+}
+
+/** The table snapshot's answer and whether rows were cut to fit the byte budget. */
+function tableData(
+  columns: readonly { readonly key: string; readonly label: string }[],
+  rows: readonly Record<string, unknown>[],
+  truncated: boolean,
+  totalCount: number | undefined,
+  noun: { readonly singular: string; readonly plural: string }
+): Record<string, unknown> {
+  const notice = !truncated
+    ? undefined
+    : totalCount !== undefined && totalCount > rows.length
+      ? `Showing ${rows.length} of ${totalCount} ${noun.plural}; the snapshot is incomplete.`
+      : `Showing the first ${rows.length} ${noun.plural}; the snapshot is incomplete.`
+  return { columns, rows: [...rows], truncated, ...(notice === undefined ? {} : { notice }) }
+}
+
+/** Fresh verified identity, daily-call reservation and shared snapshot read loop input. */
+async function snapshotIdentity(parts: EventsParts, call: MethodCall, now: number): Promise<{ readonly calls: number }> {
+  const dailyBudget = parts.dailyBudget
+  const read = await identityOf(
+    parts,
+    call.account,
+    call,
+    dailyBudget === undefined
+      ? undefined
+      : {
+          beforeDispatch: async () => {
+            const reserved = await dailyBudget.tryReserve(call.account, 1, now, 2)
+            if (!reserved.ok) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+          }
+        }
+  )
+  return { calls: read.calls }
+}
+
+/**
+ * A metered table snapshot: one verified sign-in, then bounded provider pages through one declared list tool. Rows
+ * drop secret-bearing values, the table keeps at most TABLE_LIMITS.rows, and the answer is shortened until it fits
+ * MAX_BYTES; `truncated` and a notice name any incomplete read.
+ */
+async function tableSnapshot<T>(parts: EventsParts, call: MethodCall, spec: TableSpec<T>): Promise<unknown> {
+  const now = parts.now()
+  const dailyBudget = parts.dailyBudget
+  const read = await snapshotIdentity(parts, call, now)
+  const items: T[] = []
+  let cursor: string | undefined
+  let calls = 0
+  let truncated = false
+  let totalCount: number | undefined
+  for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
+    let result: ToolResult
+    try {
+      result = await parts.provider.call(
+        call.account,
+        spec.tool,
+        spec.request(cursor),
+        call,
+        dailyBudget === undefined
+          ? undefined
+          : {
+              beforeDispatch: async () => {
+                const reserved = await dailyBudget.tryReserve(call.account, 1, now)
+                if (!reserved.ok) {
+                  if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+                  throw new DailyLimitStop()
+                }
+              }
+            }
+      )
+    } catch (error) {
+      if (error instanceof DailyLimitStop) {
+        truncated = true
+        break
+      }
+      throw error
+    }
+    calls++
+    const page = spec.readPage(result)
+    if (page === undefined) throw fail("UNAVAILABLE", spec.unreadable, "Try again; if it keeps failing, check the plugin's status.")
+    items.push(...page.items)
+    if (page.totalCount !== undefined) totalCount = page.totalCount
+    if (!page.hasMore) break
+    if (page.next === undefined || page.next === cursor) {
+      truncated = true
+      break
+    }
+    cursor = page.next
+    if (pageIndex === SNAPSHOT_MAX_CALLS - 1) truncated = true
+  }
+
+  const rows: Record<string, unknown>[] = []
+  const seen = new Set<string>()
+  for (const item of items) {
+    const row = spec.row(item)
+    if (row === undefined) continue
+    const id = typeof row["id"] === "string" ? row["id"] : undefined
+    if (id === undefined || seen.has(id)) continue
+    if (rows.length >= TABLE_LIMITS.rows) {
+      truncated = true
+      break
+    }
+    seen.add(id)
+    rows.push(row)
+  }
+
+  const asOf = new Date(parts.now()).toISOString()
+  const cost = quotaCost(read.calls + calls)
+  let kept = rows.length
+  let data: Record<string, unknown> = {}
+  let answer: Record<string, unknown> = {}
+  for (;;) {
+    data = tableData(spec.columns, rows.slice(0, kept), truncated || kept < rows.length, totalCount, spec.noun)
+    answer = { source: SOURCE, account: call.account, data, asOf, cost, trust: "untrusted" as const }
+    if (Buffer.byteLength(JSON.stringify(answer), "utf8") <= MAX_BYTES) break
+    if (kept === 0) throw fail("UNAVAILABLE", `the ${spec.list} snapshot cannot fit inside its byte budget`, "Report it to the plugin's maintainers.")
+    kept--
+  }
+  const checked = checkOutput("table", data)
+  if (!checked.ok) {
+    throw fail(
+      "SCHEMA_VIOLATION",
+      `the ${spec.list} table does not keep the contract's table shape: ${checked.problems.slice(0, 3).join("; ")}`,
+      "Report it to the plugin's maintainers."
+    )
+  }
+  return answer
+}
+
+/** The reminders list snapshot: at most 50 screened reminder items, shortened from the end until it fits MAX_BYTES. */
+async function remindersSnapshot(parts: EventsParts, call: MethodCall): Promise<unknown> {
+  const now = parts.now()
+  const dailyBudget = parts.dailyBudget
+  const read = await snapshotIdentity(parts, call, now)
+  const reminders: ReminderFacts[] = []
+  let cursor: string | undefined
+  let calls = 0
+  for (let pageIndex = 0; pageIndex < SNAPSHOT_MAX_CALLS; pageIndex++) {
+    let result: ToolResult
+    try {
+      result = await parts.provider.call(
+        call.account,
+        "get_reminders",
+        { page_size: 50, ...(cursor === undefined ? {} : { page_token: cursor }) },
+        call,
+        dailyBudget === undefined
+          ? undefined
+          : {
+              beforeDispatch: async () => {
+                const reserved = await dailyBudget.tryReserve(call.account, 1, now)
+                if (!reserved.ok) {
+                  if (pageIndex === 0) throw dailyLimitRefusal(reserved.limit, reserved.retryAfterSec)
+                  throw new DailyLimitStop()
+                }
+              }
+            }
+      )
+    } catch (error) {
+      if (error instanceof DailyLimitStop) break
+      throw error
+    }
+    calls++
+    const page = readRemindersPage(result)
+    if (page === undefined)
+      throw fail("UNAVAILABLE", "Affinity's get_reminders did not answer with a list of reminders", "Try again; if it keeps failing, check the plugin's status.")
+    reminders.push(...page.reminders)
+    if (!page.hasMore || page.next === undefined || page.next === cursor) break
+    cursor = page.next
+  }
+
+  const items: Record<string, unknown>[] = []
+  const seen = new Set<string>()
+  for (const reminder of reminders) {
+    if (items.length >= 50) break
+    const item = reminderItem(reminder)
+    if (item === undefined || seen.has(item.id)) continue
+    seen.add(item.id)
+    items.push({ ...item })
+  }
+  const asOf = new Date(parts.now()).toISOString()
+  const cost = quotaCost(read.calls + calls)
+  let kept = items.length
+  let data: Record<string, unknown> = {}
+  let answer: Record<string, unknown> = {}
+  for (;;) {
+    data = { items: items.slice(0, kept), editable: false }
+    answer = { source: SOURCE, account: call.account, data, asOf, cost, trust: "untrusted" as const }
+    if (Buffer.byteLength(JSON.stringify(answer), "utf8") <= MAX_BYTES) break
+    if (kept === 0) throw fail("UNAVAILABLE", "the reminders snapshot cannot fit inside its byte budget", "Report it to the plugin's maintainers.")
+    kept--
+  }
+  const checked = checkOutput("list", data)
+  if (!checked.ok) {
+    throw fail(
+      "SCHEMA_VIOLATION",
+      `the reminders list does not keep the contract's list shape: ${checked.problems.slice(0, 3).join("; ")}`,
+      "Report it to the plugin's maintainers."
+    )
+  }
+  return answer
+}
+
+/** One of the non-company snapshot lists. */
+async function listSnapshot(parts: EventsParts, input: Readonly<Record<string, unknown>>, call: MethodCall, list: SnapshotList): Promise<unknown> {
+  checkSnapshotInput(input, list)
+  switch (list) {
+    case "lists":
+      return tableSnapshot(parts, call, {
+        list: "lists",
+        tool: "get_lists",
+        noun: { singular: "list", plural: "lists" },
+        columns: LIST_COLUMNS,
+        request: (cursor) => ({ limit: 50, ...(cursor === undefined ? {} : { cursor }) }),
+        readPage: (result) => {
+          const page = readListsPage(result)
+          return page === undefined ? undefined : { ...page, items: page.lists }
+        },
+        row: (item: ListFacts) => listRow(item),
+        unreadable: "Affinity's get_lists did not answer with a list of lists"
+      } as TableSpec<ListFacts>)
+    case "people":
+      return tableSnapshot(parts, call, {
+        list: "people",
+        tool: "search_persons",
+        noun: { singular: "person", plural: "people" },
+        columns: PERSON_COLUMNS,
+        request: (cursor) => ({ limit: 50, total_count: true, ...(cursor === undefined ? {} : { cursor }) }),
+        readPage: (result) => {
+          const page = readPersonsPage(result)
+          return page === undefined ? undefined : { ...page, items: page.persons }
+        },
+        row: (item: PersonFacts) => personRow(item),
+        unreadable: "Affinity's search_persons did not answer with a list of people"
+      } as TableSpec<PersonFacts>)
+    case "opportunities":
+      return tableSnapshot(parts, call, {
+        list: "opportunities",
+        tool: "search_opportunities",
+        noun: { singular: "opportunity", plural: "opportunities" },
+        columns: OPPORTUNITY_COLUMNS,
+        request: (cursor) => ({ page_size: 50, ...(cursor === undefined ? {} : { page_token: cursor }) }),
+        readPage: (result) => {
+          const page = readOpportunitiesPage(result)
+          return page === undefined ? undefined : { ...page, items: page.opportunities }
+        },
+        row: (item: OpportunityFacts) => opportunityRow(item),
+        unreadable: "Affinity's search_opportunities did not answer with a list of opportunities"
+      } as TableSpec<OpportunityFacts>)
+    case "notes":
+      return tableSnapshot(parts, call, {
+        list: "notes",
+        tool: "query_notes",
+        noun: { singular: "note", plural: "notes" },
+        columns: NOTE_COLUMNS,
+        request: (cursor) => ({ limit: 50, ...(cursor === undefined ? {} : { cursor }) }),
+        readPage: (result) => {
+          const page = readNotesPage(result)
+          return page === undefined ? undefined : { ...page, items: page.notes }
+        },
+        row: (item: NoteFacts) => noteRow(item),
+        unreadable: "Affinity's query_notes did not answer with a list of notes"
+      } as TableSpec<NoteFacts>)
+    case "reminders":
+      return remindersSnapshot(parts, call)
+    default:
+      throw fail("SOURCE_UNKNOWN", `A list read names "${String(list)}", which this plugin does not have`, `Pass "list" as one of ${SNAPSHOT_LISTS.join(", ")}.`)
+  }
+}
+
 /** The `events_list` handler. */
 export function eventsHandler(parts: EventsParts): MethodHandler {
   return {
     description:
-      "List the signed-in person's Affinity meetings since a cursor, oldest first, with start, title and matched people; no notes, addresses or scores. Pass list companies for a table snapshot with a truncated marker. Each call uses the Affinity API quota.",
+      "List the signed-in person's Affinity meetings oldest first, or a snapshot with list: companies, lists, people, opportunities, reminders or notes. Each call uses the Affinity API quota.",
     input: INPUT,
     output: OUTPUT,
     async run(input, call) {
       const list = input["list"]
       if (list === COMPANIES_LIST) return companiesSnapshot(parts, input, call)
-      if (list !== undefined && list !== "events") {
-        throw fail("SOURCE_UNKNOWN", `A list read names "${COMPANIES_LIST}", not "${String(list)}"`, `Pass "list" as "${COMPANIES_LIST}", or leave it out for the events feed.`)
+      if (typeof list === "string" && list !== "events") {
+        if (!(SNAPSHOT_LISTS as readonly string[]).includes(list)) {
+          throw fail(
+            "SOURCE_UNKNOWN",
+            `A list read names "${String(list)}", which this plugin does not have`,
+            `Pass "list" as one of ${SNAPSHOT_LISTS.join(", ")}, or leave it out for the events feed.`
+          )
+        }
+        return listSnapshot(parts, input, call, list as SnapshotList)
       }
       const { list: _list, ...rest } = input
       return listEvents(parts, rest, call)

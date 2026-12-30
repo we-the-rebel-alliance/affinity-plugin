@@ -1,12 +1,13 @@
 /**
- * Confirmation policy for the raw MCP tools and the declared action commits.
+ * Confirmation policy for the raw MCP tools and the declared action commits under plugin-contract v0.8.3.
  *
- * Every raw write and every action commit carries `effect: "ask"`, which narrows the access level without ever widening
- * it. `rulesFor` emits the contract's rules per alias and `evaluate` is what OpenCode's permission engine answers. The
- * shared MCP action allowance separately marks the inner vendor call of an in-flight action commit or preview dry run
- * so it runs without a second question, while a direct call to the vendor's own write tool asks every time.
+ * Permissions are allow-by-default under `options.access: "all"`: every non-denied method runs without forcing a
+ * prompt, `ask-changes` asks for mutating methods, `read-only` denies them, and explicit user OpenCode rules and
+ * manifest `effect: "deny"` still apply. The manifest keeps `effect: "ask"` declarations on every raw write, action
+ * commit and dynamic account mutation as policy metadata. The shared MCP action allowance separately marks the inner
+ * vendor call of an in-flight action commit or preview dry run so it runs without a second question.
  */
-import { ACCESS_LEVELS, aliasesFrom, evaluate, rulesFor, serverOf, toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
+import { ACCESS_LEVELS, aliasesFrom, effectFor, evaluate, rulesFor, serverOf, toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import { createMcpActionAllowance } from "@we-the-rebel-alliance/plugin-contract/register"
 import { describe, expect, test } from "vitest"
 import { manifest } from "../../src/manifest.ts"
@@ -23,11 +24,12 @@ function actionFor(alias: string, tool: string): string {
 }
 
 const WRITE_TOOLS = manifest.actions.map((action) => action.id.slice("affinity.".length).replaceAll("-", "_"))
-const ASKED_RAW = WRITE_TOOLS
-const ASKED_COMMITS = manifest.actions.map((action) => action.commit)
+const MUTATING_RAW = WRITE_TOOLS
+const MUTATING_COMMITS = manifest.actions.map((action) => action.commit)
+const MUTATING_OWN = ["affinity.accounts_add", "affinity.accounts_remove"]
 
 describe("the confirmation policy", () => {
-  test("narrows every raw write, action commit and dynamic account mutation, and no read or preview", () => {
+  test("keeps the ask declaration on every raw write, action commit and dynamic account mutation, and no read or preview", () => {
     const narrowed = Object.entries(manifest.methods)
       .filter(([, item]) => item.effect !== undefined)
       .map(([method, item]) => [method, item.effect])
@@ -35,8 +37,8 @@ describe("the confirmation policy", () => {
     const expected = [
       ["accounts_add", "ask"] as const,
       ["accounts_remove", "ask"] as const,
-      ...ASKED_RAW.map((tool) => [`mcp:${tool}`, "ask"] as const),
-      ...ASKED_COMMITS.map((method) => [method, "ask"] as const)
+      ...MUTATING_RAW.map((tool) => [`mcp:${tool}`, "ask"] as const),
+      ...MUTATING_COMMITS.map((method) => [`${method}`, "ask"] as const)
     ].sort()
     expect(narrowed).toEqual(expected)
     expect(narrowed).toHaveLength(72)
@@ -49,40 +51,44 @@ describe("the confirmation policy", () => {
     expect(manifest.methods["preview_create_company"]?.effect).toBeUndefined()
   })
 
-  test("emits an ask rule at access all and ask-changes, on every alias", () => {
-    for (const level of ["all", "ask-changes"] as const) {
+  test("allows every non-denied method at access all, and asks for mutations at ask-changes, on every alias", () => {
+    for (const level of ACCESS_LEVELS) {
       const rules = rulesFor(manifest, level, aliases)
+      const expected = level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny"
       for (const alias of aliases) {
-        for (const tool of ASKED_RAW) expect(rules).toContainEqual({ action: actionFor(alias, tool), resource: "*", effect: "ask" })
-        for (const method of ASKED_COMMITS) expect(rules).toContainEqual({ action: `affinity.${method}`, resource: "*", effect: "ask" })
-        expect(rules).toContainEqual({ action: actionFor(alias, "get_lists"), resource: "*", effect: "allow" })
+        for (const tool of MUTATING_RAW) expect(evaluate(rules, actionFor(alias, tool)), `${alias} ${tool} at ${level}`).toBe(expected)
+        for (const method of MUTATING_COMMITS) expect(evaluate(rules, `affinity.${method}`, "*"), `${alias} ${method} at ${level}`).toBe(expected)
+        expect(evaluate(rules, actionFor(alias, "get_lists")), `${alias} read at ${level}`).toBe("allow")
+        expect(evaluate(rules, actionFor(alias, "send_feedback")), `${alias} send at ${level}`).toBe(expected)
       }
+      for (const method of MUTATING_OWN) expect(evaluate(rules, method, "*"), `${method} at ${level}`).toBe(expected)
+      expect(evaluate(rules, "affinity.events_list", "*")).toBe("allow")
+      expect(evaluate(rules, "affinity.preview_create_company", "*")).toBe("allow")
     }
     expect(actionFor("work", "send_feedback")).toBe("affinity-work_send_feedback")
     expect(actionFor("personal", "send_feedback")).toBe("affinity-personal_send_feedback")
     expect(toolAction("affinity", "create_company")).toBe("affinity_create_company")
   })
 
-  test("evaluates every raw write and commit to ask at access all, and every preview and raw read to allow", () => {
+  test("effect: ask never widens all, and a user deny rule still wins", () => {
     const rules = rulesFor(manifest, "all", aliases)
-    for (const alias of aliases) {
-      for (const tool of ASKED_RAW) expect(evaluate(rules, actionFor(alias, tool)), `${alias} ${tool}`).toBe("ask")
-      for (const method of ASKED_COMMITS) expect(evaluate(rules, `affinity.${method}`, "*"), `${alias} ${method}`).toBe("ask")
-      expect(evaluate(rules, actionFor(alias, "get_lists"))).toBe("allow")
-    }
-    expect(evaluate(rules, "affinity.preview_create_company", "*")).toBe("allow")
+    expect(evaluate(rules, "affinity.commit_send_feedback", "*")).toBe("allow")
+    expect(evaluate(rules, actionFor("work", "delete_company"))).toBe("allow")
+    const denied = [...rules, { action: "affinity.commit_send_feedback", resource: "*", effect: "deny" as const }]
+    expect(evaluate(denied, "affinity.commit_send_feedback", "*")).toBe("deny")
+    expect(effectFor(manifest.methods["mcp:send_feedback"]!, "all")).toBe("allow")
+    expect(effectFor(manifest.methods["mcp:send_feedback"]!, "ask-changes")).toBe("ask")
+    expect(effectFor(manifest.methods["mcp:send_feedback"]!, "read-only")).toBe("deny")
+    expect(effectFor({ class: "write", effect: "deny" }, "all")).toBe("deny")
   })
 
-  test("holds at every access level and never loosens one", () => {
-    expect([...ACCESS_LEVELS]).toEqual(["all", "ask-changes", "read-only"])
-    const expected = { all: "ask", "ask-changes": "ask", "read-only": "deny" } as const
-    for (const level of ACCESS_LEVELS) {
-      const rules = rulesFor(manifest, level, aliases)
-      for (const alias of aliases) {
-        for (const tool of ASKED_RAW) expect(evaluate(rules, actionFor(alias, tool)), `${alias} ${tool} at ${level}`).toBe(expected[level])
-        for (const method of ASKED_COMMITS) expect(evaluate(rules, `affinity.${method}`, "*"), `${alias} ${method} at ${level}`).toBe(expected[level])
-        expect(evaluate(rules, actionFor(alias, "get_lists")), `${alias} read at ${level}`).toBe("allow")
+  test("holds read-only as the hard ceiling at every class", () => {
+    const rules = rulesFor(manifest, "read-only", aliases)
+    for (const alias of aliases) {
+      for (const tool of ["create_company", "delete_company", "send_feedback", "create_list", "issue_entity_files_download_token"]) {
+        expect(evaluate(rules, actionFor(alias, tool)), `${alias} ${tool}`).toBe("deny")
       }
+      expect(evaluate(rules, actionFor(alias, "get_lists"))).toBe("allow")
     }
   })
 })

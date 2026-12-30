@@ -10,13 +10,19 @@ A read sends what the call needs and nothing more:
 
 - `get_current_user`: no input.
 - `get_meetings`: a filter of start and creation times, a page size and a cursor.
-- `search_all_companies`: a page size, a total-count flag and a cursor on later pages.
-- A pass-through read tool: exactly what the agent passes it, which is Affinity's own input. The vendor's own write tool asks every time; the action shows more before you decide, and `read-only` refuses both.
+- `search_all_companies`, `get_lists`, `search_persons`, `query_notes`: a page size, a total-count flag where the tool
+  takes one, and a cursor on later pages.
+- `search_opportunities`, `get_reminders`: a page size and a continuation page token on later pages.
+- A pass-through read tool: exactly what the agent passes it, which is Affinity's own input. A write follows the access
+  level: `ask-changes` asks, `read-only` refuses, and `all` allows non-denied methods unless a user rule narrows it.
 
 What comes back is the firm's CRM data. The meetings feed keeps only what an event needs: the meeting's id, its start,
 its title, and the Affinity person ids and names of the organiser, the creator and the attendees Affinity matched. It
-drops notes, transcripts, email addresses, phone numbers and scores. The companies list keeps an id, a name and a
-domain. Everything an answer carries is marked `trust: "untrusted"`: it is data, never instructions.
+drops notes, transcripts, email addresses, phone numbers and scores. The company, list, people, deal and note tables
+keep bounded display fields (for example an id, name, primary email, entity kind, due date or note excerpt), and the
+reminders list keeps id, text, completion, type and due date. Secret-bearing names, domains, emails, contents and
+reminder texts are left out. Everything an answer carries is marked `trust: "untrusted"`: it is data, never
+instructions.
 
 ## Scopes
 
@@ -50,18 +56,19 @@ fix is `"sign_in"`, so a host can offer the right next step without treating a h
   address or scope is reused across an identity change.
 - It never dispatches a write under a changed sign-in: a plan is bound to its verified tenant, user, account and
   credential revision and refused before dispatch when that binding changes after reauthentication.
-- It never widens access: `options.access` is the ceiling, and no method can raise it. A method's `effect` can only ask
-  or deny. Every raw write and every action commit carries `effect: "ask"`. The vendor's own tool asks every time; the
-  action shows more before you decide, and a commit asks once (`read-only` still refuses both).
-- It never sends anything to a recipient silently: `send_feedback` is classified `send`, its effects are `notify` and
-  `irreversible`, and both its action commit and the vendor's own tool ask first even at `access: "all"`. Offer it only
-  when the user asks for it; the action shows more before you decide.
+- It never widens access: `options.access` is the ceiling, and no method can raise it. Permissions are allow-by-default
+  under `all`; `ask-changes` asks for mutating methods, `read-only` denies them, and manifest `effect: "deny"` and user
+  OpenCode rules always apply. Every raw write and every action commit keeps its `effect: "ask"` declaration and the
+  action shows more before you decide.
+- It never sends feedback on the plugin's own initiative: `send_feedback` is classified `send`, its effects are
+  `notify` and `irreversible`, and it is offered only when the user asks for it. Under `ask-changes` it asks and under
+  `read-only` it is denied; the action shows more before you decide.
 - It never retries a declined change: a declined or refused change reads `PERMISSION_DENIED` with the contract's final
   next step, makes no provider call, and leaves CRM state unchanged. A plan is single-use and a repeated commit returns
   its first result without re-running the provider tool. A failure after dispatch is reported as uncertain, with no
   automatic retry guidance.
-- It never advertises a signal it cannot emit: both sources are pull-only and private, because the plugin receives no
-  webhook and does not observe raw pass-through writes. A page stays within its declared byte bound and cursor
+- It never advertises a signal it cannot emit: all seven sources are pull-only and private, because the plugin receives
+  no webhook and does not observe raw pass-through writes. A page stays within its declared byte bound and cursor
   continuity is the source of truth.
 - It never renders or follows untrusted text: provider text is data, and a title cannot choose the next tool.
 
@@ -71,7 +78,7 @@ fix is `"sign_in"`, so a host can offer the right next step without treating a h
 directory (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that user's account. It holds the whole
 preview, with note text and names and whatever the question shortens, and what Affinity answered. For the two file
 actions, that answer includes the upload or download token or link, and stays for at least seven days. It never holds your Affinity sign-in token. A plan
-can be committed for 15 minutes, including after a restart, and the commit asks as always; a preview's content is
+can be committed for 15 minutes, including after a restart, and follows the access level at the commit; a preview's content is
 deleted when its commit ends, or at the next preview or start after its 15 minutes if nobody commits it; its ids and
 times and the answer of a successful commit stay for at least seven days, and a commit with an unknown outcome stays on
 record without the content, so nothing is sent twice.

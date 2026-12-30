@@ -39,16 +39,18 @@ days, or a cursor older than 100, starts at the 90-day read-back and says so onc
 fabricating events. A page holds at most 500 events and 65,536 bytes. When `more` is true, call again with its cursor
 until it is false; the cursor is the continuity record and never loses or repeats an event at the page boundary.
 
-Both sources are private and pull-only. The source declares no `signals`, so the automation polls on its own schedule
-and no webhook or bus event is expected.
+All seven sources are private and pull-only. None declares `signals`, so the automation polls on its own schedule and
+no webhook or bus event is expected.
 
-## Reading the companies list
+## Reading the snapshots
 
-`affinity.companies` is a snapshot, not a feed: read it with `list: "companies"` when a view needs the firm's companies,
-with no cursor. It reads `search_all_companies` pages up to ten calls and within the 65,536-byte snapshot budget,
-returning a `table`. `truncated: false` means every provider page was read; when provider pagination, the row cap or the
-byte budget leaves it incomplete, `truncated` is `true` and `notice` says so. It accepts no `since`, `cursor`, `limit`
-or `scope`.
+`affinity.companies`, `affinity.lists`, `affinity.people`, `affinity.opportunities` and `affinity.notes` are snapshots,
+not feeds: read one with `list: "companies"`, `"lists"`, `"people"`, `"opportunities"` or `"notes"` when a view needs
+the firm's current records, with no cursor. `affinity.reminders` is a list snapshot read with `list: "reminders"` and
+holds at most 50 screened items. Each reads its declared provider tool's pages up to ten calls and within the
+65,536-byte snapshot budget, returning a `table` or `list`. `truncated: false` on a table means every provider page was
+read; when provider pagination, the row cap or the byte budget leaves it incomplete, `truncated` is `true` and `notice`
+says so. A snapshot accepts no `since`, `cursor`, `limit` or `scope`.
 
 ## What not to do
 

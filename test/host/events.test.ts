@@ -203,37 +203,23 @@ describe("events_list over the OpenCode 2.6.7 RPC door", () => {
       const usedAfter = await dailyBudget.used("work", NOW)
       expect(usedAfter).toBe(usedBefore + meetingsTools.length + companiesTools.length)
 
-      const beforeCross = fake.calls.length
-      const perms = (
-        opencode as unknown as {
-          readonly permission: {
-            list(input: { readonly sessionID: string }): Promise<unknown>
-            reply(input: { readonly sessionID: string; readonly requestID: string; readonly decision: string }): Promise<unknown>
-          }
-        }
-      ).permission
-      let crossPrompted = false
-      let stopRejecting = false
-      const rejecter = (async () => {
-        while (!stopRejecting) {
-          const listed = await perms.list({ sessionID: meetingsSession.id }).catch(() => [])
-          const rows = (Array.isArray(listed) ? listed : []) as readonly Record<string, unknown>[]
-          for (const row of rows) {
-            if (typeof row["id"] !== "string") continue
-            crossPrompted = true
-            await perms.reply({ sessionID: meetingsSession.id, requestID: row["id"], decision: "reject" }).catch(() => undefined)
-          }
-          if (!stopRejecting) await sleep(5)
-        }
-      })()
+      // A fenced session that does not allow events_list refuses the method before any provider call.
+      const beforeDenied = fake.calls.length
+      const deniedSession = await opencode.sessions.create({
+        location: { directory },
+        agent: "build",
+        permissions: [
+          DENY_ALL,
+          { action: "affinity-work_get_current_user", resource: "*", effect: "allow" },
+          { action: "affinity-work_get_meetings", resource: "*", effect: "allow" }
+        ]
+      })
       try {
-        await expect(call({ sessionID: meetingsSession.id, input: { source: "affinity", account: "work", list: "companies" } }, { location: { directory } })).rejects.toThrow()
+        await expect(call({ sessionID: deniedSession.id, input: { source: "affinity", account: "work", list: "companies" } }, { location: { directory } })).rejects.toThrow()
       } finally {
-        stopRejecting = true
-        await rejecter.catch(() => undefined)
+        await opencode.sessions.remove({ sessionID: deniedSession.id }).catch(() => undefined)
       }
-      expect(crossPrompted).toBe(true)
-      expect(fake.calls.slice(beforeCross).map((entry) => entry.tool)).not.toContain("search_all_companies")
+      expect(fake.calls.slice(beforeDenied)).toEqual([])
     } finally {
       await opencode.sessions.remove({ sessionID: meetingsSession.id }).catch(() => undefined)
       await opencode.sessions.remove({ sessionID: companiesSession.id }).catch(() => undefined)

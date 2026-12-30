@@ -23,7 +23,7 @@ npm run check
 
 | Suite | Proves |
 | --- | --- |
-| `test/unit` | the v2 manifest against the recorded 103-tool list, quota metering declarations and description length budgets, provider names, error codes and scope shortfalls, the meetings page, its cursor and byte bounds, fresh auth with no owner, address or scope reuse, the companies table pagination and completeness marker, probe's exact tenant and subject and scope evidence, status, accounts and revocation, action plan binding and reauth refusal, bounded payload disclosure with full values in `output`, confirmation policy and nested raw-write allowance concurrency, synthetic CRM discovery and state, connection screens, the skills loader and every refusal's shape |
+| `test/unit` | the v2 manifest against the recorded 103-tool list, quota metering declarations and description length budgets, provider names, error codes and scope shortfalls, the meetings page, its cursor and byte bounds, fresh auth with no owner, address or scope reuse, the seven source snapshots' pagination, screening and completeness, probe's exact tenant and subject and scope evidence, status, accounts and revocation, action plan binding and reauth refusal, bounded payload disclosure with full values in `output`, confirmation policy and nested raw-write allowance concurrency, synthetic CRM discovery and state, connection screens, the skills loader and every refusal's shape |
 | `test/conformance` | the real handlers over a mutable synthetic Affinity CRM for `work` and `personal`, recorded into `fixtures/conformance.json` |
 | `test/host` | the real OpenCode 2.6.7 host: `plugin`, `mcp` and `skills` load the built bundle for its id, namespace, tools, RPC, status, access rules and skills list; `actions` and `events` drive the handlers and `register` over a synthetic provider, through `act` and the real RPC door, including a confirmed list change, a credential-revision refusal, a read-only scope refusal and a declined feedback request |
 | `test/pack` | the tarball `npm pack` builds, its manifest is v2, and that its entry loads |
@@ -45,7 +45,7 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## The contract pin
 
-`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.8.1`, at commit `ac7885054679c116c4df5633dfd6a258063fd324`.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.8.3`, at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`.
 Never follow a branch, and never copy a contract module into this
 repository.
 

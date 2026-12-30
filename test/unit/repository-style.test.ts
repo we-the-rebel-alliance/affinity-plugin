@@ -434,11 +434,11 @@ describe("the package", () => {
   test("names the package version in the manifest, the lockfile and the changelog", () => {
     const version = pkg.version ?? ""
     expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
-    expect(version).toBe("0.0.9")
+    expect(version).toBe("0.0.10")
     expect(lock.version).toBe(version)
     expect(lock.packages?.[""]?.version).toBe(version)
     expect(lock.packages?.[""]?.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])
-    expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## ${version.replaceAll(".", "\\.")} \\(\\d{4}-\\d{2}-\\d{2}\\)$`, "m"))
+    expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## \\[?${version.replaceAll(".", "\\.")}\\]? (?:- |\\()\\d{4}-\\d{2}-\\d{2}\\)?$`, "m"))
   })
 })
 

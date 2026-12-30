@@ -36,7 +36,7 @@ file differs, then packs the tarball and runs `plugin-kit check`.
 
 ## The contract pin
 
-`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.8.1`, at commit `ac7885054679c116c4df5633dfd6a258063fd324`.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` `v0.8.3`, at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`.
 Never follow a branch, and never copy a contract module into this repository.
 
 The lock records the contract's repository over `git+https`, so a runner and a person fetch it without an SSH key.
@@ -50,9 +50,9 @@ pull request says what changed and why, the contract section it implements, the 
 A new method, source or option starts in `package.json` `capabilities`, then its handler in `src/handlers/`, then its
 tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability has tests, including its negative
 cases. Affinity's read tools are pass-through rows in `methods`; every write-capable tool also declares an action,
-whose preview and commit handlers live in `src/handlers/actions.ts`. Raw write tools and action commits carry
-`effect: "ask"`: the vendor's own tool asks every time, the action shows more before you decide, and a commit asks once
-(`read-only` still refuses both).
+whose preview and commit handlers live in `src/handlers/actions.ts`. Raw write tools, action commits and dynamic
+account mutations keep `effect: "ask"` declarations: under plugin-contract v0.8.3 `all` allows non-denied methods by
+default, `ask-changes` asks for mutating methods, `read-only` denies them, and `effect: "deny"` and user rules apply.
 
 ## Fixtures
 
@@ -71,7 +71,7 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## Releases
 
-Releases are tags, not npm packages. `v0.0.9` is a release for OpenCode 2.6.7. A release is prepared in one
+Releases are tags, not npm packages. `v0.0.10` is a release for OpenCode 2.6.7. A release is prepared in one
 pull request, `chore(release): prepare vX.Y.Z`: the version in `package.json` and `package-lock.json`, the
 `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest changed. An annotated tag `v<version>` on a green
 commit of `master` starts `release.yml`, which checks that the tag is on `master` and names the package's version, then

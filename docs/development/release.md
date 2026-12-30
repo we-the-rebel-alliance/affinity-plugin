@@ -3,10 +3,10 @@
 Releases are tags, not npm packages. A consumer pins the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.9
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.10
 ```
 
-`v0.0.9` is a release for OpenCode 2.6.7.
+`v0.0.10` is a release for OpenCode 2.6.7.
 
 ## Cutting a release
 

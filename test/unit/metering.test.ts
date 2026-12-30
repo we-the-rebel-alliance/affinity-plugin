@@ -1,7 +1,7 @@
 /**
  * Quota metering declarations under the contract's read policy: Affinity's shared monthly API quota is measured in MCP
  * calls, not US dollars. Both sources are `metered` with no price units (unit price unknown), never a zero dollar
- * placeholder. The read policy refuses unbounded or unconvertible paid reads and keeps a free source working; neither
+ * placeholder. The read policy refuses unbounded or unconvertible paid reads and keeps a free source working; no
  * plugin source is free because every Affinity call consumes the firm's quota.
  */
 import { checkManifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
@@ -10,8 +10,8 @@ import { describe, expect, test } from "vitest"
 import { manifest } from "../../src/manifest.ts"
 
 describe("the quota metering declaration", () => {
-  test("declares both sources metered with unknown unit price, with no USD figure or zero placeholder", () => {
-    expect(manifest.sources).toHaveLength(2)
+  test("declares every source metered with unknown unit price, with no USD figure or zero placeholder", () => {
+    expect(manifest.sources).toHaveLength(7)
     for (const source of manifest.sources) {
       expect(source.cost, source.id).toEqual({ class: "metered" })
       expect(source.cost, source.id).not.toHaveProperty("units")
