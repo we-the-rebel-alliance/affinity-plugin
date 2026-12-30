@@ -17,12 +17,12 @@ is the same schema the plugin validates.
 
 ```jsonc
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.11" }]
 }
 ```
 
 No options at all: one default account, `affinity`, signed in through `/mcps` (or `opencode mcp auth affinity`). Options go on the same entry:
-`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10", "options": { … } }`.
+`{ "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.11", "options": { … } }`.
 
 ## Two accounts, each with its own profile
 
@@ -30,7 +30,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.11",
       "options": {
         "accounts": {
           "work": {},
@@ -50,7 +50,7 @@ No options at all: one default account, `affinity`, signed in through `/mcps` (o
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.11",
       "options": { "access": "read-only", "accounts": { "work": {} } }
     }
   ]
@@ -66,7 +66,7 @@ screen narrows, never widens.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.10",
+      "package": "github:we-the-rebel-alliance/affinity-plugin#v0.0.11",
       "options": { "access": "ask-changes", "accounts": { "work": {}, "personal": {} } }
     }
   ]
@@ -75,8 +75,8 @@ screen narrows, never widens.
 
 A read runs; a change asks first, in OpenCode's own permission prompt, which every client can answer. Under the
 default `all` level every non-denied method runs without forcing a prompt, and OpenCode user rules can ask or deny any
-method. `read-only` refuses every change. The manifest keeps `effect: "ask"` declarations on the raw writes, action
-commits and dynamic account mutations, while `effect: "deny"` turns a method off at every level.
+method. `read-only` refuses every change. Manifest `effect: "deny"` turns a method off at every level, and explicit
+user OpenCode rules always apply.
 
 ## An untested OpenCode release
 

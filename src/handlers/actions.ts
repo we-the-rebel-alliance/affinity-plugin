@@ -256,7 +256,7 @@ function lossWarning(tool: string, output: Readonly<Record<string, unknown>>): s
       return replace
     }
     case "create_note":
-      return output["sharing_type"] == null && output["parent_note_id"] == null ? "Without sharing_type, the organization's default sharing setting applies." : undefined
+      return output["sharing_type"] == null && output["parent_note_id"] == null ? "Without sharing_type, the organisation's default sharing setting applies." : undefined
     case "create_opportunity":
       return output["restricted"] === true ? "Only users on the allow list can see a restricted opportunity." : undefined
     default:

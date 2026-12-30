@@ -58,8 +58,8 @@ fix is `"sign_in"`, so a host can offer the right next step without treating a h
   credential revision and refused before dispatch when that binding changes after reauthentication.
 - It never widens access: `options.access` is the ceiling, and no method can raise it. Permissions are allow-by-default
   under `all`; `ask-changes` asks for mutating methods, `read-only` denies them, and manifest `effect: "deny"` and user
-  OpenCode rules always apply. Every raw write and every action commit keeps its `effect: "ask"` declaration and the
-  action shows more before you decide.
+  OpenCode rules always apply. Every raw write and every action commit follows the same access level, and the action
+  shows more before you decide.
 - It never sends feedback on the plugin's own initiative: `send_feedback` is classified `send`, its effects are
   `notify` and `irreversible`, and it is offered only when the user asks for it. Under `ask-changes` it asks and under
   `read-only` it is denied; the action shows more before you decide.

@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/affinity-plugin",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "private": true,
   "type": "module",
   "description": "Affinity CRM for OpenCode: the firm's companies, people, deals, notes and meetings through its MCP tools",
@@ -2382,7 +2382,7 @@
                 }
               ],
               "title": "Sharing Type",
-              "description": "Who can read the note: public (everyone in the organization), private (only the creator), or shared (creator plus share_with_person_ids and share_with_team_ids)."
+              "description": "Who can read the note: public (everyone in the organisation), private (only the creator), or shared (creator plus share_with_person_ids and share_with_team_ids)."
             },
             "share_with_person_ids": {
               "anyOf": [
@@ -3278,7 +3278,7 @@
                 }
               ],
               "title": "Sharing Type",
-              "description": "Who can read the note: public (everyone in the organization), private (only the creator), or shared (creator plus share_with_person_ids and share_with_team_ids)."
+              "description": "Who can read the note: public (everyone in the organisation), private (only the creator), or shared (creator plus share_with_person_ids and share_with_team_ids)."
             },
             "share_with_person_ids": {
               "anyOf": [

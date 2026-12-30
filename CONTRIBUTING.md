@@ -51,8 +51,9 @@ A new method, source or option starts in `package.json` `capabilities`, then its
 tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability has tests, including its negative
 cases. Affinity's read tools are pass-through rows in `methods`; every write-capable tool also declares an action,
 whose preview and commit handlers live in `src/handlers/actions.ts`. Raw write tools, action commits and dynamic
-account mutations keep `effect: "ask"` declarations: under plugin-contract v0.8.3 `all` allows non-denied methods by
-default, `ask-changes` asks for mutating methods, `read-only` denies them, and `effect: "deny"` and user rules apply.
+account mutations follow the access level: under plugin-contract v0.8.3 `all` allows non-denied methods by default,
+`ask-changes` asks for mutating methods, `read-only` denies them, and `effect: "deny"` and user OpenCode rules always
+apply.
 
 ## Fixtures
 
@@ -71,7 +72,7 @@ Read the diff before committing it: the fixture must carry no credential and no 
 
 ## Releases
 
-Releases are tags, not npm packages. `v0.0.10` is a release for OpenCode 2.6.7. A release is prepared in one
+Releases are tags, not npm packages. `v0.0.11` is a release for OpenCode 2.6.7. A release is prepared in one
 pull request, `chore(release): prepare vX.Y.Z`: the version in `package.json` and `package-lock.json`, the
 `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest changed. An annotated tag `v<version>` on a green
 commit of `master` starts `release.yml`, which checks that the tag is on `master` and names the package's version, then

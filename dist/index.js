@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/affinity-plugin 0.0.10. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/affinity-plugin 0.0.11. Built by scripts/build.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -31832,7 +31832,7 @@ function lossWarning(tool, output) {
       return replace;
     }
     case "create_note":
-      return output["sharing_type"] == null && output["parent_note_id"] == null ? "Without sharing_type, the organization's default sharing setting applies." : void 0;
+      return output["sharing_type"] == null && output["parent_note_id"] == null ? "Without sharing_type, the organisation's default sharing setting applies." : void 0;
     case "create_opportunity":
       return output["restricted"] === true ? "Only users on the allow list can see a restricted opportunity." : void 0;
     default:

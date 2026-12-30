@@ -49,8 +49,8 @@ Several accounts can be signed in at once, one per Affinity organisation or pers
   each with a completeness marker where the shape carries one, and search them with Affinity's own tools.
 - Search and read the firm's people, deals, lists, list fields and notes, files and meetings through Affinity's 103 MCP
   tools, or read the bounded snapshots with one method.
-- Create and update the records you are allowed to change, add or remove list entries, and delete or merge when you
-  confirm.
+- Create and update the records you are allowed to change, add or remove list entries, and run declared delete or merge
+  actions, which are irreversible.
 - Keep several Affinity accounts apart, one per alias, each with its own MCP server and sign-in.
 - Check an account's state and sign-in with the plugin's own `status` and `probe`, including the grant scopes the
   provider reports and the exact tenant and subject.
@@ -90,8 +90,9 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
   effects; shared CRM writes include `notify` and none is `local`. Previews write nothing, bind the verified account,
   tenant, CRM user and credential revision privately into the plan, and show every target and field;
   a value too long for its line shows its first part and its length, and `output` keeps the whole value. Commits recheck that binding and the `mcp` scope before running once
-  under a confirmed plan. Every raw write and every action commit keeps its `effect: "ask"` declaration: `ask-changes`
-  asks for mutating methods, `read-only` denies them, and `all` allows non-denied methods by default.
+  under a single-use plan. Under plugin-contract v0.8.3, `options.access: "all"` allows non-denied methods by default,
+  `ask-changes` asks for mutating methods, `read-only` denies them, and explicit user OpenCode rules and manifest
+  `effect: "deny"` always apply.
 - **A cursor-based meetings feed and six bounded snapshots.** Late-feed generations and gaps mean a consumer never
   invents an item it did not see. Every read verifies the current sign-in and scope freshly with no reused alias
   identity. Pages stay within their byte and item bounds; the company, list, people, deal and note tables read provider
@@ -102,8 +103,9 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
   and sign in there. The plugin's methods take `account`; pass-through MCP tools are `accounts: "none"` and are selected by
   their server namespace.
 - **One ceiling for everything.** `all`, `ask-changes` or `read-only` covers the plugin's methods and the pass-through
-  tools, and user OpenCode rules still apply. Under `all` every non-denied method runs by default; `ask-changes` asks
-  for mutating methods and `read-only` denies them. A missing or unreported scope refuses before dispatch.
+  tools, and user OpenCode rules and manifest `effect: "deny"` still apply. Under `all` every non-denied method runs by
+  default; `ask-changes` asks for mutating methods and `read-only` denies them. A missing or unreported scope refuses
+  before dispatch.
 - **Pull-only, private sources.** All seven sources are personal, carry a category and advertise no signal; the plugin
   receives no webhook and does not observe raw pass-through writes.
 - **No runtime dependencies.** The built entry is committed, so the install needs no build step.
@@ -114,7 +116,7 @@ sidecar is neutral; `fixtures/presentation/` holds neutral and alternate-brand s
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.10
+opencode plugin add github:we-the-rebel-alliance/affinity-plugin#v0.0.11
 
 # open OpenCode, open /mcps and choose affinity (or run: opencode mcp auth affinity), then ask:
 # "Which companies in our pipeline did I meet in the last 30 days?"
@@ -427,7 +429,7 @@ Releases are tags, not npm packages. A release is prepared in one pull request, 
 the version in `package.json` and `package-lock.json` and the `CHANGELOG.md` section. The owner pushes the tag after
 `master`'s CI passed; the release workflow checks that the tag is on `master` and names the version, packs the tarball
 with the conformance report and `SHA256SUMS`, and creates the GitHub Release. A consumer pins
-`github:we-the-rebel-alliance/affinity-plugin#v0.0.10`. `v0.0.10` is a release for OpenCode 2.6.7.
+`github:we-the-rebel-alliance/affinity-plugin#v0.0.11`. `v0.0.11` is a release for OpenCode 2.6.7.
 
 ## Licence
 
