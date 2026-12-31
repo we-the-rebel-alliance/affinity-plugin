@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies, lists, people, opportunities, reminders and notes snapshots, and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
+  "$comment": "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages including a late-added overlap resumed from its cursor, the companies, lists, people, opportunities, reminders and notes snapshots, and all 35 actions with their effect-free previews and state-changing commits. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
   "plugin": "@we-the-rebel-alliance/affinity-plugin",
   "namespace": "Affinity CRM: the firm's companies, people, deals, lists, notes and meetings, read through Affinity's MCP server and its own tools. Pass account for each alias. send_feedback is offered only when the user asks. Writes reach the firm's shared CRM and share its monthly API quota.",
   "accounts": {
@@ -536,6 +536,184 @@
             },
             "plugin": "@we-the-rebel-alliance/affinity-plugin",
             "asOf": "2026-11-13T12:00:00.000Z"
+          }
+        },
+        {
+          "label": "the first page before a late-added meeting overlaps it",
+          "input": {
+            "source": "affinity",
+            "account": "work",
+            "since": "2026-11-01T00:00:00Z",
+            "limit": 2
+          },
+          "answer": {
+            "source": "affinity",
+            "account": "work",
+            "owner": {
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
+            },
+            "events": [
+              {
+                "source": "affinity",
+                "account": "work",
+                "external_id": "1000",
+                "kind": "meeting",
+                "occurred_at": "2026-11-03T10:00:00.000Z",
+                "thread": null,
+                "actors": [
+                  {
+                    "role": "organizer",
+                    "id": "affinity:person/9001"
+                  },
+                  {
+                    "role": "attendee",
+                    "id": "affinity:person/501"
+                  }
+                ],
+                "title": "Quarterly LP update",
+                "text": "",
+                "url": null,
+                "labels": [],
+                "ids": {
+                  "meeting_id": 1000
+                },
+                "hash": "sha256:631f6fd98678ff5fbc9de93bdd05f27d99f10e0b69e658ff21d8e10204c642a5"
+              },
+              {
+                "source": "affinity",
+                "account": "work",
+                "external_id": "1001",
+                "kind": "meeting",
+                "occurred_at": "2026-11-12T09:00:00.000Z",
+                "thread": null,
+                "actors": [
+                  {
+                    "role": "organizer",
+                    "id": "affinity:person/9001"
+                  },
+                  {
+                    "role": "attendee",
+                    "id": "affinity:person/502"
+                  }
+                ],
+                "title": "Intro: Northwind Robotics",
+                "text": "",
+                "url": null,
+                "labels": [],
+                "ids": {
+                  "meeting_id": 1001
+                },
+                "hash": "sha256:fee17ea4280a7702eb1522c8ce80028d03581c6371d712a180d6bbf9b21424fe"
+              }
+            ],
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDQ3NDAwMDAwMCwiaSI6IjEwMDEiLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9",
+            "more": true,
+            "trust": "untrusted",
+            "refused": [
+              {
+                "external_id": "1004",
+                "reason": "secret",
+                "detail": "holds a secret (api key)"
+              }
+            ],
+            "cost": {
+              "units": [
+                {
+                  "per": "call",
+                  "count": 3
+                }
+              ]
+            },
+            "plugin": "@we-the-rebel-alliance/affinity-plugin",
+            "asOf": "2026-11-13T12:00:00.000Z"
+          }
+        },
+        {
+          "label": "a late meeting added in the previous overlap resumes from the cursor without a repeat or gap",
+          "input": {
+            "source": "affinity",
+            "account": "work",
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDQ3NDAwMDAwMCwiaSI6IjEwMDEiLCJnIjoxNzk0NTcxMjAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5MzQ5MTIwMDAwMCwiIl0sInAiOlsxNzkzNDkxMjAwMDAwLCIiXSwieCI6MTEwNTkyMDAwMDAsInkiOjI0MTkyMDAwMDB9"
+          },
+          "answer": {
+            "source": "affinity",
+            "account": "work",
+            "owner": {
+              "id": "affinity:tenant:4821:user:77",
+              "label": "Pilot Owner (Example Ventures)",
+              "orgs": [
+                {
+                  "id": "affinity:tenant:4821",
+                  "label": "Example Ventures"
+                }
+              ]
+            },
+            "events": [
+              {
+                "source": "affinity",
+                "account": "work",
+                "external_id": "1008",
+                "kind": "meeting",
+                "occurred_at": "2026-11-10T15:00:00.000Z",
+                "thread": null,
+                "actors": [
+                  {
+                    "role": "organizer",
+                    "id": "affinity:person/9001"
+                  }
+                ],
+                "title": "Late added overlapping meeting",
+                "text": "",
+                "url": null,
+                "labels": [],
+                "ids": {
+                  "meeting_id": 1008
+                },
+                "hash": "sha256:45caa591bcdc6fd5c45d8a1e193ceead9ece23d82bb7768a55cba1a700c9c715"
+              },
+              {
+                "source": "affinity",
+                "account": "work",
+                "external_id": "1002",
+                "kind": "meeting",
+                "occurred_at": "2026-11-12T16:00:00.000Z",
+                "thread": null,
+                "actors": [
+                  {
+                    "role": "organizer",
+                    "id": "affinity:person/9001"
+                  }
+                ],
+                "title": "Board prep",
+                "text": "",
+                "url": null,
+                "labels": [],
+                "ids": {
+                  "meeting_id": 1002
+                },
+                "hash": "sha256:3b969254e91588b285dc91959555b9ddb39a86b92efbd15adbfff19bd84a83fa"
+              }
+            ],
+            "cursor": "eyJ2IjoyLCJzIjoiYWZmaW5pdHkiLCJiIjoiY2VhOTJmYzYxNDg2YjBjMiIsImwiOiJtZWV0aW5ncyIsIm8iOiJlNzdiZmYxY2QxYWM3ODIwIiwidCI6MTc5NDU2NzkwMDAwMCwiaSI6In4iLCJnIjoxNzk0NTcxNTAwMDAwLCJ3IjoxNzk0NTcxMjAwMDAwLCJlIjpbMTc5NDQ3NDAwMDAwMCwiMTAwMSJdLCJwIjpbMTc5NDQ3NDAwMDAwMCwiMTAwMSJdLCJ4IjoxMTA1OTIwMDAwMCwieSI6NDgzODQwMDAwMH0",
+            "more": false,
+            "trust": "untrusted",
+            "cost": {
+              "units": [
+                {
+                  "per": "call",
+                  "count": 2
+                }
+              ]
+            },
+            "plugin": "@we-the-rebel-alliance/affinity-plugin",
+            "asOf": "2026-11-13T12:05:00.000Z"
           }
         },
         {
@@ -1919,7 +2097,7 @@
           "changes": [
             "Run Affinity's update company in the work account's shared CRM. Other people or Affinity itself will see it.",
             "company_id: 2001",
-            "name: \"Northwind Robotics\"",
+            "name: \"Northwind Robotics (recorded update)\"",
             "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
           "cost": {
@@ -1947,7 +2125,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":2001,\"name\":\"Northwind Robotics\",\"domain\":\"northwind.example.test\"}}"
+                "text": "{\"data\":{\"id\":2001,\"name\":\"Northwind Robotics (recorded update)\",\"domain\":\"northwind.example.test\"}}"
               }
             ]
           },
@@ -2037,7 +2215,7 @@
           "changes": [
             "Merge duplicate company 2002 into primary 2001 in work. This cannot be undone.",
             "Moves the duplicate company's data onto the primary and deletes or hides the duplicate (or replaces both when a global company is involved).",
-            "Affinity preview: targets: primary: Northwind Robotics (2001), duplicate: Harbour Capital (2002)",
+            "Affinity preview: targets: primary: Northwind Robotics (recorded update) (2001), duplicate: Harbour Capital (2002)",
             "Affinity warning: Merges company 2002 into 2001.",
             "primary_company_id: 2001",
             "duplicate_company_id: 2002",
@@ -2072,7 +2250,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":2001,\"name\":\"Northwind Robotics\",\"domain\":\"northwind.example.test\",\"merged\":[2002]}}"
+                "text": "{\"data\":{\"id\":2001,\"name\":\"Northwind Robotics (recorded update)\",\"domain\":\"northwind.example.test\",\"merged\":[2002]}}"
               }
             ]
           },
@@ -2097,14 +2275,14 @@
             "list_id": 3001,
             "field_id": "field-1",
             "dropdown_option_id": 1,
-            "text": "New"
+            "text": "Qualified"
           },
           "changes": [
             "Run Affinity's update list field dropdown option in the work account's shared CRM. Other people or Affinity itself will see it.",
             "list_id: 3001",
             "field_id: \"field-1\"",
             "dropdown_option_id: 1",
-            "text: \"New\"",
+            "text: \"Qualified\"",
             "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
           "cost": {
@@ -2125,14 +2303,14 @@
             "output": {
               "data": {
                 "id": 1,
-                "text": "New",
+                "text": "Qualified",
                 "rank": 1
               }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":1,\"text\":\"New\",\"rank\":1}}"
+                "text": "{\"data\":{\"id\":1,\"text\":\"Qualified\",\"rank\":1}}"
               }
             ]
           },
@@ -2162,6 +2340,8 @@
           "changes": [
             "Delete dropdown option 3 from field-1 on list 3001 in work. This cannot be undone.",
             "Also removes this option from every list entry that has it selected.",
+            "Affinity preview: targets: dropdown option: Won; records with option: 0",
+            "Affinity warning: Deletes dropdown option 3 from Stage.",
             "list_id: 3001",
             "field_id: \"field-1\"",
             "dropdown_option_id: 3",
@@ -2539,7 +2719,7 @@
           "changes": [
             "Run Affinity's update opportunity in the work account's shared CRM. Other people or Affinity itself will see it.",
             "opportunity_id: 6001",
-            "name: \"Northwind Series A\"",
+            "name: \"Northwind Series A (recorded update)\"",
             "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
           "cost": {
@@ -2570,7 +2750,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":6001,\"name\":\"Northwind Series A\",\"listId\":3001,\"companyIds\":[2001]}}"
+                "text": "{\"data\":{\"id\":6001,\"name\":\"Northwind Series A (recorded update)\",\"listId\":3001,\"companyIds\":[2001]}}"
               }
             ]
           },
@@ -2658,7 +2838,7 @@
           "changes": [
             "Run Affinity's update person in the work account's shared CRM. Other people or Affinity itself will see it.",
             "person_id: 501",
-            "first_name: \"Kofi\"",
+            "first_name: \"Kofi Recorded\"",
             "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
           "cost": {
@@ -2689,7 +2869,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":501,\"firstName\":\"Kofi\",\"lastName\":\"Boateng\",\"emails\":[\"<redacted:email>\"]}}"
+                "text": "{\"data\":{\"id\":501,\"firstName\":\"Kofi Recorded\",\"lastName\":\"Boateng\",\"emails\":[\"<redacted:email>\"]}}"
               }
             ]
           },
@@ -2712,16 +2892,16 @@
           "output": {
             "account": "work",
             "person_ids": [
-              502
+              9001
             ],
             "confirm": true
           },
           "changes": [
-            "Delete person 502 in work for the whole firm. This cannot be undone.",
+            "Delete person 9001 in work for the whole firm. This cannot be undone.",
             "Also deletes list entries on all lists, field values, tagged reminders, notes they wrote and person field values pointing to them. Other notes, files, emails and meetings are kept.",
-            "Affinity preview: targets: Ana Silva (502); total: 1; list entries deleted: 0",
+            "Affinity preview: targets: Pilot Owner (9001); total: 1; list entries deleted: 0",
             "Affinity warning: Deletes 1 people permanently.",
-            "person_ids: [502]",
+            "person_ids: [9001]",
             "confirm: true",
             "Affinity calls use the firm's shared monthly API quota; the per-call USD price is unknown."
           ],
@@ -2743,13 +2923,13 @@
             "output": {
               "deleted": true,
               "deleted_ids": [
-                502
+                9001
               ]
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"deleted\":true,\"deleted_ids\":[502]}"
+                "text": "{\"deleted\":true,\"deleted_ids\":[9001]}"
               }
             ]
           },
@@ -2778,7 +2958,7 @@
           "changes": [
             "Merge duplicate person 502 into primary 501 in work. This cannot be undone.",
             "Moves the duplicate person's data (notes, list entries, relationships) onto the primary and deletes the duplicate.",
-            "Affinity preview: targets: primary: Kofi Boateng (501), duplicate: 502 (502)",
+            "Affinity preview: targets: primary: Kofi Recorded Boateng (501), duplicate: Ana Silva (502)",
             "Affinity warning: Merges person 502 into 501.",
             "primary_person_id: 501",
             "duplicate_person_id: 502",
@@ -3425,7 +3605,7 @@
         "list_id": 3001,
         "field_id": "field-1",
         "dropdown_option_id": 1,
-        "text": "New"
+        "text": "Qualified"
       },
       "preview_delete_list_field_dropdown_option": {
         "list_id": 3001,
@@ -3482,7 +3662,7 @@
       },
       "preview_delete_person": {
         "person_ids": [
-          502
+          9001
         ]
       },
       "preview_merge_persons": {

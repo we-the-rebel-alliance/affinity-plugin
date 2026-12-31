@@ -22,7 +22,7 @@ import { createHandlers } from "../../src/handlers/index.ts"
 import { manifest, PACKAGE } from "../../src/manifest.ts"
 import { createProvider } from "../../src/provider/index.ts"
 import { named, type TestHandlers } from "../support/handlers.ts"
-import { fakeContext, NOW, whoami } from "./fake.ts"
+import { fakeContext, NOW, PERSONAL_MEETINGS, WORK_MEETINGS, whoami } from "./fake.ts"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const FIXTURE = join(ROOT, "fixtures", "conformance.json")
@@ -77,6 +77,7 @@ function handlersFor(options: Parameters<typeof fakeContext>[0] = {}) {
   const fake = fakeContext(options)
   return {
     calls: fake.calls,
+    crm: fake.crm,
     handlers: named(
       createHandlers({
         provider: createProvider(fake.ctx),
@@ -129,6 +130,38 @@ async function record() {
     source: "affinity",
     account: "work",
     since: "2026-01-01T00:00:00Z"
+  })
+
+  // A meeting added inside the first page's overlap window is listed once when its cursor resumes in a later generation.
+  const overlapMeetings: { work: Record<string, unknown>[]; personal: readonly Record<string, unknown>[] } = {
+    work: WORK_MEETINGS.filter((meeting) => meeting.id !== 1007).map((meeting) => structuredClone(meeting)),
+    personal: PERSONAL_MEETINGS
+  }
+  const overlapOptions = { meetings: overlapMeetings, now: NOW }
+  const overlapLive = handlersFor(overlapOptions)
+  const overlapFirst = await page(overlapLive.handlers, "the first page before a late-added meeting overlaps it", {
+    source: "affinity",
+    account: "work",
+    since: "2026-11-01T00:00:00Z",
+    limit: 2
+  })
+  const overlapCursor = overlapFirst.answer !== undefined && typeof overlapFirst.answer === "object" ? (overlapFirst.answer as { cursor?: unknown }).cursor : undefined
+  if (typeof overlapCursor !== "string") throw new Error("the overlap first page answered no cursor")
+  overlapMeetings.work.push({
+    id: 1008,
+    title: "Late added overlapping meeting",
+    startTime: "2026-11-10T15:00:00Z",
+    endTime: "2026-11-10T15:30:00Z",
+    creator: null,
+    organizer: { emailAddress: "pilot.owner@example.com", person: { id: 9001, primaryEmailAddress: "pilot.owner@example.com" } },
+    createdAt: new Date(NOW - 8 * 60_000).toISOString(),
+    attendeesPreview: { data: [], totalCount: 0 }
+  })
+  overlapOptions.now = NOW + 5 * 60_000
+  const overlaps = await page(overlapLive.handlers, "a late meeting added in the previous overlap resumes from the cursor without a repeat or gap", {
+    source: "affinity",
+    account: "work",
+    cursor: overlapCursor
   })
 
   // A cursor issued 120 days ago is past the 100 days it lasts: the read restarts 90 days back, says so once, and reads on.
@@ -205,7 +238,7 @@ async function record() {
 
   return {
     $comment:
-      "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages, the companies, lists, people, opportunities, reminders and notes snapshots, and all 35 actions. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
+      "Recorded through affinity's own handlers over a fake Affinity MCP transport with mutable synthetic CRM state: two mcp accounts, work and personal, the meetings source's pages including a late-added overlap resumed from its cursor, the companies, lists, people, opportunities, reminders and notes snapshots, and all 35 actions with their effect-free previews and state-changing commits. No live call is made. Every organisation, person, address, meeting, company, list and field is invented; the refused meeting's title holds a credential-shaped string that the recording never carries.",
     plugin: PACKAGE,
     namespace: manifest.plugin.summary,
     accounts: {
@@ -230,7 +263,7 @@ async function record() {
     },
     sources: {
       "affinity.meetings": {
-        cases: [workFirst, limited, after, personal, empty, truncated, expired, crossed, unknownSource, unknownList, scoped, rate, unreadable],
+        cases: [workFirst, limited, after, personal, empty, truncated, overlapFirst, overlaps, expired, crossed, unknownSource, unknownList, scoped, rate, unreadable],
         probe: { answer: answerOf(probe) }
       },
       "affinity.companies": {
@@ -266,7 +299,7 @@ async function record() {
         shortfall: scopeRefusal.details?.["shortfall"]
       }
     ],
-    actions: redactValue(await actionRecordings(first.handlers)),
+    actions: redactValue(await actionRecordings(first.handlers, first.crm)),
     rpc: {
       inputs: Object.fromEntries(manifest.actions.map((action) => [action.preview, redactValue(vendorInputOf(action))]))
     },
@@ -336,20 +369,20 @@ const VALID_INPUTS: Readonly<Record<string, Record<string, unknown>>> = {
   "affinity.create-opportunity": { name: "Northwind bridge", list_id: 3001, company_ids: [2001] },
   "affinity.create-person": { first_name: "Ana", last_name: "Silva", emails: ["ana@example.test"] },
   "affinity.create-reminder": { owner_id: 77, reminder_type: "one-time", entity_id: 2001, entity_type: 1, content: "Follow up" },
-  "affinity.update-company": { company_id: 2001, name: "Northwind Robotics" },
+  "affinity.update-company": { company_id: 2001, name: "Northwind Robotics (recorded update)" },
   "affinity.delete-company": { company_ids: [2004] },
   "affinity.merge-companies": { primary_company_id: 2001, duplicate_company_id: 2002 },
-  "affinity.update-list-field-dropdown-option": { list_id: 3001, field_id: "field-1", dropdown_option_id: 1, text: "New" },
+  "affinity.update-list-field-dropdown-option": { list_id: 3001, field_id: "field-1", dropdown_option_id: 1, text: "Qualified" },
   "affinity.delete-list-field-dropdown-option": { list_id: 3001, field_id: "field-1", dropdown_option_id: 3 },
   "affinity.delete-list-entries": { list_id: 3001, list_entry_ids: [4002] },
   "affinity.upsert-entity-field-values": { entity_type: 1, entity_id: 2001, upserts: [{ field_id: "field-12", value: "Pilot" }] },
   "affinity.upsert-list-entry-field-values": { list_id: 3001, list_entry_id: 4001, upserts: [{ field_id: "field-2", value: 3000000 }] },
   "affinity.update-note": { note_id: 5001, content: "Updated note" },
   "affinity.delete-note": { note_ids: [5001] },
-  "affinity.update-opportunity": { opportunity_id: 6001, name: "Northwind Series A" },
+  "affinity.update-opportunity": { opportunity_id: 6001, name: "Northwind Series A (recorded update)" },
   "affinity.delete-opportunity": { opportunity_ids: [6002] },
-  "affinity.update-person": { person_id: 501, first_name: "Kofi" },
-  "affinity.delete-person": { person_ids: [502] },
+  "affinity.update-person": { person_id: 501, first_name: "Kofi Recorded" },
+  "affinity.delete-person": { person_ids: [9001] },
   "affinity.merge-persons": { primary_person_id: 501, duplicate_person_id: 502 },
   "affinity.update-reminder": { reminder_id: 7001, content: "Follow up later" },
   "affinity.delete-reminder": { reminder_id: 7001 },
@@ -371,16 +404,20 @@ function vendorInputOf(action: (typeof manifest.actions)[number]): Record<string
   return Object.fromEntries(required.filter((name) => name !== "account").map((name) => [name, sample((input.properties ?? {})[name])]))
 }
 
-/** Every action, previewed and then committed over the fake transport: the evidence a declared action works. */
+/** Every action, previewed without effect and then committed over the fake transport: the evidence a declared action works. */
 async function actionRecordings(
-  handlers: TestHandlers
+  handlers: TestHandlers,
+  crm: Record<"work" | "personal", unknown>
 ): Promise<readonly { readonly id: string; readonly preview: { readonly answer: unknown }; readonly commit: { readonly answer: unknown } }[]> {
   const recorded = []
   for (const action of manifest.actions) {
     const vendor = vendorInputOf(action)
+    const beforePreview = JSON.stringify(crm)
     const outcome = await call(() => handlerFor(handlers, action.preview).run(vendor, callOf("work")))
     const preview = answerOf(outcome) as Record<string, unknown>
+    expect(JSON.stringify(crm), `${action.id} preview must write nothing`).toBe(beforePreview)
     const commit = await call(() => handlerFor(handlers, action.commit).run({ planId: "plan_fixture_1" }, { ...callOf("work"), plan: preview }))
+    expect(JSON.stringify(crm), `${action.id} commit must change synthetic state`).not.toBe(beforePreview)
     // The fixture records the preview fields a person sees, not the private method, binding or planId the register mints.
     const { method: _method, binding: _binding, ...shown } = preview
     recorded.push({ id: action.id, preview: { answer: shown }, commit: { answer: answerOf(commit) } })

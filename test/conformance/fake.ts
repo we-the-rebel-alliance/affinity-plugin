@@ -257,6 +257,7 @@ export interface SyntheticCrm {
   readonly interactions: Record<string, unknown>[]
   readonly feedback: { readonly id: number; readonly subject: string; readonly body: string }[]
   readonly suggestions: Record<string, unknown>[]
+  readonly tokens: Record<string, unknown>[]
   nextId: number
 }
 
@@ -298,6 +299,7 @@ function seedCrm(alias: "work" | "personal"): SyntheticCrm {
       interactions: [],
       feedback: [],
       suggestions: [],
+      tokens: [],
       nextId: 8000
     }
   }
@@ -416,6 +418,7 @@ function seedCrm(alias: "work" | "personal"): SyntheticCrm {
     interactions: [],
     feedback: [],
     suggestions: [],
+    tokens: [],
     nextId: 8000
   }
 }
@@ -448,6 +451,8 @@ export interface FakeOptions {
   readonly reminders?: readonly ReminderRecord[] | undefined
   /** A custom whoami answer per alias, when a test needs exact ids, missing scopes or another grant shape. */
   readonly users?: Readonly<Partial<Record<"work" | "personal", unknown>>> | undefined
+  /** Answer one tool with a failure after its synthetic state change, to prove an uncertain commit is visible. */
+  readonly failAfterEffect?: { readonly tool: string; readonly message: string } | undefined
 }
 
 /** One recorded call: the alias, the vendor tool, its input and the request id. */
@@ -936,6 +941,20 @@ export function fakeContext(options: FakeOptions = {}): {
       const optionId = asInt(input["dropdown_option_id"])
       if (optionId === undefined) throw new ToolError({ message: `${tool} needs dropdown_option_id (request ${requestId})` })
       if (tool === "delete_list_field_dropdown_option") {
+        if (input["confirm"] === false) {
+          const option = options.find((item) => item.id === optionId)
+          const records = state.listEntries.filter((entry) => {
+            if (entry.listId !== listId) return false
+            const value = entry.fields[String(fieldId)]
+            return Array.isArray(value) ? value.includes(optionId) : value === optionId
+          }).length
+          return {
+            warning: `Deletes dropdown option ${optionId} from ${field.name}.`,
+            dropdown_option: { id: optionId, text: option?.text ?? String(optionId) },
+            records_with_option: records
+          }
+        }
+        if (!options.some((option) => option.id === optionId)) throw new ToolError({ message: `Affinity has no dropdown option ${optionId} (request ${requestId})` })
         const remaining = options.filter((option) => option.id !== optionId)
         Object.assign(field, { dropdownOptions: remaining })
         return { deleted: true, dropdown_option_id: optionId }
@@ -1091,9 +1110,12 @@ export function fakeContext(options: FakeOptions = {}): {
       return { id: record.id, sent: true, subject }
     }
     if (tool === "issue_entity_files_upload_token") {
-      return { url: "https://api.affinity.co/files/example-upload", token: `upload-${next(state)}`, expiresAt: "2026-12-01T00:00:00Z" }
+      const id = next(state)
+      state.tokens.push({ id, kind: "upload", entityId: input["entity_id"], entityType: input["entity_type"], filename: input["filename"] })
+      return { url: "https://api.affinity.co/files/example-upload", token: `upload-${id}`, expiresAt: "2026-12-01T00:00:00Z" }
     }
     if (tool === "issue_entity_files_download_token") {
+      state.tokens.push({ kind: "download", fileId: input["file_id"] })
       return { url: "https://api.affinity.co/files/example-download", expiresAt: "2026-12-01T00:00:00Z" }
     }
     if (tool === "apply_suggested_field_updates" || tool === "dismiss_suggested_field_updates" || tool === "suggest_field_updates") {
@@ -1121,6 +1143,7 @@ export function fakeContext(options: FakeOptions = {}): {
         calls.push({ alias, tool, input: held, requestId })
         if (options.fail?.tool === tool) throw new ToolError({ message: `${options.fail.message} (request ${requestId})` })
         const answer = answerOf(alias, tool, held, requestId)
+        if (options.failAfterEffect?.tool === tool) throw new ToolError({ message: `${options.failAfterEffect.message} (request ${requestId})` })
         const text = typeof answer === "string" ? answer : JSON.stringify(answer)
         const parsed = ((): unknown => {
           try {
