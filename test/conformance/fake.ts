@@ -1058,7 +1058,10 @@ export function fakeContext(options: FakeOptions = {}): {
         const record: NoteRecord = {
           id: next(state),
           ...(typeof input["note_type"] === "string" ? { noteType: input["note_type"] } : {}),
-          ...(typeof input["content"] === "string" ? { content: input["content"] } : {})
+          ...(typeof input["content"] === "string" ? { content: input["content"] } : {}),
+          ...(input["person_ids"] !== undefined ? { personIds: asNumbers(input["person_ids"]) } : {}),
+          ...(input["company_ids"] !== undefined ? { companyIds: asNumbers(input["company_ids"]) } : {}),
+          ...(input["opportunity_ids"] !== undefined ? { opportunityIds: asNumbers(input["opportunity_ids"]) } : {})
         }
         state.notes.push(record)
         return { data: structuredClone(record) }

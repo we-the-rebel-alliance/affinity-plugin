@@ -1882,13 +1882,16 @@
               "data": {
                 "id": 8007,
                 "noteType": "plain",
-                "content": "Follow up after the call"
+                "content": "Follow up after the call",
+                "companyIds": [
+                  2001
+                ]
               }
             },
             "content": [
               {
                 "type": "text",
-                "text": "{\"data\":{\"id\":8007,\"noteType\":\"plain\",\"content\":\"Follow up after the call\"}}"
+                "text": "{\"data\":{\"id\":8007,\"noteType\":\"plain\",\"content\":\"Follow up after the call\",\"companyIds\":[2001]}}"
               }
             ]
           },
