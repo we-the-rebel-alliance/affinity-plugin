@@ -98,7 +98,7 @@ async function startHost(plugin: ReturnType<typeof Plugin.define>, directory: st
   await opencode.sessions.create({ location: { directory }, agent: "build" })
   const first = (await opencode.sessions.list({ location: { directory } })).data[0]
   if (first === undefined) throw new Error("the host created no session to activate")
-  await opencode.sessions.prompt({ sessionID: first.id, text: "activate", delivery: "queue" })
+  await opencode.sessions.prompt({ sessionID: first.id, text: "activate", delivery: "queue", resume: false })
   await waitFor(async () => {
     const list = await opencode.plugin.list({ location: { directory } })
     return list.data.some((entry: { id: string }) => entry.id === "affinity") ? true : undefined

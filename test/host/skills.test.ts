@@ -86,7 +86,7 @@ describe("the built plugin's skills on OpenCode 2.6.7", () => {
     })
     try {
       const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
-      await host.sessions.prompt({ sessionID: session.id, text: "activate the skills test", delivery: "queue" }).catch(() => undefined)
+      await host.sessions.prompt({ sessionID: session.id, text: "activate the skills test", delivery: "queue", resume: false })
       await waitForActivation({
         isActive: async () => {
           const list = (await host.plugin.list({ location: { directory: project } })) as { readonly data: readonly ListedPlugin[] }

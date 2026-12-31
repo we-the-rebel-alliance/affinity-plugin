@@ -164,7 +164,7 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
       log: { level: "error", emit: () => undefined }
     })
     const activation = await opencode.sessions.create({ location: { directory: location }, agent: "build", permissions: OPEN })
-    await opencode.sessions.prompt({ sessionID: activation.id, text: "activate the release verification", delivery: "queue" })
+    await opencode.sessions.prompt({ sessionID: activation.id, text: "activate the release verification", delivery: "queue", resume: false })
     await waitFor(async () => {
       const list = await opencode.plugin.list({ location: { directory: location } })
       return list.data.some((entry: { id: string }) => entry.id === "affinity") ? true : undefined
@@ -885,6 +885,117 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
         const replayedNotes = fake.crm.work.notes.filter((record) => record.content === "Disposable release note")
         expect(replayedNotes).toHaveLength(1)
         expect(replayedNotes[0]?.companyIds).toEqual(replayedCompanies.map((record) => record.id))
+        expect(fake.crm.work.listEntries.filter((entry) => entry.id === 4001)).toHaveLength(1)
+      } finally {
+        await host.close()
+        await rm(directory, { recursive: true, force: true })
+      }
+    })
+
+    test("keeps uncertain company, note and list writes durable across restart with no second dispatch", { timeout: 120_000 }, async () => {
+      const directory = await mkdtemp(join(tmpdir(), "affinity-release-uncertain-restart-"))
+      const fakeOptions: { failAfterEffect?: { readonly tool: string; readonly message: string } | undefined } = {}
+      const fake = fakeContext(fakeOptions as FakeOptions)
+      const initialWork = structuredClone(fake.crm.work)
+      const initialPersonal = structuredClone(fake.crm.personal)
+      let host = await startReleaseHost(entry, fake, directory)
+      let uncertainPlans: { readonly method: string; readonly planId: string }[] = []
+      let stateAfterWrites: SyntheticCrm = initialWork
+      let callsAfterWrites = 0
+      try {
+        const allow = await host.session(OPEN)
+        const previewPlan = async (action: string, input: Record<string, unknown>): Promise<string> => {
+          const before = structuredClone(fake.crm.work)
+          const preview = await host.rpc(`preview_${action}`, { account: "work", ...input }, allow)
+          expect(preview.ok, `preview ${action}`).toBe(true)
+          expect(fake.crm.work, `preview ${action} writes nothing`).toEqual(before)
+          if (!preview.ok) throw new Error(preview.message)
+          return String(preview.answer["planId"])
+        }
+        const failBeforeReply = async (action: string, tool: string, planId: string): Promise<void> => {
+          const callsBefore = fake.calls.length
+          const before = structuredClone(fake.crm.work)
+          fakeOptions.failAfterEffect = { tool, message: "Affinity timed out before replying" }
+          let failed: RpcResult
+          try {
+            failed = await host.rpc(`commit_${action}`, { planId }, allow)
+          } finally {
+            fakeOptions.failAfterEffect = undefined
+          }
+          expect(failed.ok, `${action} uncertain commit must fail`).toBe(false)
+          if (!failed.ok) {
+            expect(failed.code).toBe("UNAVAILABLE")
+            expect(failed.message).toMatch(/could not be confirmed|uncertain/i)
+            expect(failed.message).toContain("Do not retry automatically")
+          }
+          expect(fake.crm.work, `${action} applied its synthetic write before failing`).not.toEqual(before)
+          const writeCalls = fake.calls.slice(callsBefore).filter((call) => call.tool === tool && call.input["confirm"] !== false)
+          expect(writeCalls, `${action} dispatched one write`).toHaveLength(1)
+          expect(writeCalls[0]?.alias).toBe("work")
+        }
+
+        const companyPlan = await previewPlan("create_company", { name: "Uncertain Release Co", domain: "uncertain.example.test" })
+        await failBeforeReply("create_company", "create_company", companyPlan)
+        const company = fake.crm.work.companies.find((record) => record.name === "Uncertain Release Co")
+        if (company === undefined) throw new Error("the uncertain company write did not apply")
+
+        const notePlan = await previewPlan("create_note", { note_type: "plain", content: "Uncertain release note", company_ids: [company.id] })
+        await failBeforeReply("create_note", "create_note", notePlan)
+        expect(fake.crm.work.notes.at(-1)).toMatchObject({
+          noteType: "plain",
+          content: "Uncertain release note",
+          companyIds: [company.id]
+        })
+
+        const listPlan = await previewPlan("upsert_list_entry_field_values", {
+          list_id: 3001,
+          list_entry_id: 4001,
+          upserts: [{ field_id: "field-2", value: 4444444 }]
+        })
+        await failBeforeReply("upsert_list_entry_field_values", "upsert_list_entry_field_values", listPlan)
+
+        uncertainPlans = [
+          { method: "commit_create_company", planId: companyPlan },
+          { method: "commit_create_note", planId: notePlan },
+          { method: "commit_upsert_list_entry_field_values", planId: listPlan }
+        ]
+        stateAfterWrites = structuredClone(fake.crm.work)
+        callsAfterWrites = fake.calls.length
+        expect(fake.calls.filter((call) => ["create_company", "create_note", "upsert_list_entry_field_values"].includes(call.tool))).toHaveLength(3)
+        expect(fake.crm.work.companies).toHaveLength(initialWork.companies.length + 1)
+        expect(fake.crm.work.notes).toHaveLength(initialWork.notes.length + 1)
+        expect(fake.crm.work.listEntries).toHaveLength(initialWork.listEntries.length)
+        expect(fake.crm.work.listEntries.find((entry) => entry.id === 4001)?.fields).toEqual({
+          "field-1": 2,
+          "field-2": 4444444,
+          "field-3": [1]
+        })
+        expect(fake.crm.personal).toEqual(initialPersonal)
+      } finally {
+        await host.close()
+      }
+
+      // Restart from the durable journal and CRM state; every uncertain plan stays consumed and never dispatches again.
+      host = await startReleaseHost(entry, fake, directory)
+      try {
+        const allow = await host.session(OPEN)
+        for (const plan of uncertainPlans) {
+          const retry = await host.rpc(plan.method, { planId: plan.planId }, allow)
+          expect(retry.ok, `restart uncertain retry ${plan.planId}`).toBe(false)
+          if (!retry.ok) {
+            expect(retry.code).toBe("PLAN_USED")
+            expect(retry.message).toMatch(/uncertain outcome/i)
+            expect(retry.message).toContain("Do not retry automatically")
+          }
+        }
+        expect(fake.crm.work).toEqual(stateAfterWrites)
+        expect(fake.crm.personal).toEqual(initialPersonal)
+        expect(fake.calls).toHaveLength(callsAfterWrites)
+        const companies = fake.crm.work.companies.filter((record) => record.name === "Uncertain Release Co")
+        expect(companies).toHaveLength(1)
+        const notes = fake.crm.work.notes.filter((record) => record.content === "Uncertain release note")
+        expect(notes).toHaveLength(1)
+        expect(notes[0]?.companyIds).toEqual([companies[0]?.id])
         expect(fake.crm.work.listEntries.filter((entry) => entry.id === 4001)).toHaveLength(1)
       } finally {
         await host.close()

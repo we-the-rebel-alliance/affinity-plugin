@@ -75,7 +75,7 @@ async function registered(options: Readonly<Record<string, unknown>>): Promise<s
   })
   try {
     const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
-    await host.sessions.prompt({ sessionID: session.id, text: "activate the accounts test", delivery: "queue" }).catch(() => undefined)
+    await host.sessions.prompt({ sessionID: session.id, text: "activate the accounts test", delivery: "queue", resume: false })
     await waitForActivation({
       isActive: async () => {
         const list = (await host.plugin.list({ location: { directory: project } })) as { readonly data: readonly ListedPlugin[] }
