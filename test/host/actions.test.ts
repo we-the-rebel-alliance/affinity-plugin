@@ -298,6 +298,29 @@ describe("act over register and the real host", () => {
     expect(vendorCalls.at(-1)).toEqual({ alias: "work", tool: "delete_note", input: { note_ids: [17], confirm: true } })
   })
 
+  test("refuses a work plan committed with another account's grant before dispatch", { timeout: 60_000 }, async () => {
+    const action = "affinity.create-company"
+    const preview = await act(host, { installed, action, grant: grantOf(action, "work"), consumer: CONSUMER, phase: "preview", input: { name: "Northwind" } })
+    expect(preview.ok).toBe(true)
+    if (!preview.ok || preview.phase !== "preview") return
+    const callsBefore = vendorCalls.length
+    const wrongAccount = await act(host, {
+      installed,
+      action,
+      grant: grantOf(action, "personal"),
+      consumer: CONSUMER,
+      phase: "commit",
+      planId: preview.preview.planId,
+      grantToken: tokenFor(preview.preview.planId, action, "affinity.commit_create_company", "personal")
+    })
+    expect(wrongAccount.ok).toBe(false)
+    if (!wrongAccount.ok) {
+      expect(wrongAccount.failure.code).toBe("ACCOUNT_MISMATCH")
+      expect(wrongAccount.failure.message).toContain("another account")
+    }
+    expect(vendorCalls.slice(callsBefore)).toEqual([])
+  })
+
   test("refuses a grant for another action", { timeout: 60_000 }, async () => {
     const action = "affinity.create-company"
     const preview = await act(host, { installed, action, grant: grantOf(action), consumer: CONSUMER, phase: "preview", input: { name: "Northwind" } })
