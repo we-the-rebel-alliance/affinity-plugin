@@ -15,7 +15,7 @@ npm run check
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild, and the committed file must match (`git diff --exit-code dist/`) |
 | `npm test` | every suite: the unit, conformance and host tests |
-| `npm run conformance` | `plugin-kit check`: conformance T0 and T1, the recorded fixture, accounts, status, the forbidden scan and no bundled kit |
+| `npm run conformance` | the required `plugin-kit check` gate: conformance T0/T1, the recorded fixture, accounts, status, the forbidden scan and no bundled kit; its T1 provider checks use a trusted synthetic fixture when supplied programmatically, while the CLI itself cannot import a fixture path so provider-dependent checks remain unproven there. This is the release requirement, not one of the vitest suites below |
 | `npx plugin-kit docs --check` | every generated doc section is current |
 | `npm run test:pack` | the tarball holds the package, both skills, the assets, `README.md` and `LICENSE`, and its entry loads |
 
@@ -38,11 +38,22 @@ manifest and skills; `test/host/release.test.ts` checks its digest and version b
 scenarios, and `test/host/release-control.test.ts` runs the same scenarios against the current checkout separately.
 `test/conformance/synthetic-fixture.ts` builds the trusted programmatic synthetic provider fixture with hand-selected
 requests, accounts, targets and complete before/after state transitions for all 35 action commits and all 35 raw MCP
-mutation tools. `test/conformance/synthetic-fixture.test.ts` drives the actual adapter and wrong-answer controls, and
-`test/host/synthetic-fixture.test.ts` drives it through the model-free packed SDK host for the pinned v0.0.10 entry and
-the current checkout. The pinned contract v0.8.3 conformance worker is not run: it lacks MCP server status and model-free
-activation, and its direct mutation probe cannot record effects for account add and remove handlers. The fixture still
-provides the account add and remove input pair for RPC confirmation and leaves that generic worker gap visible.
+mutation tools. It exports `createFixture(factory)` so a separate test or a newer public `runConformance` can build this
+exact fixture with its own injected `syntheticProviderFixture` factory; nothing in this repository's test suite runs
+`runConformance`, `t1`, `plugin-kit check` or the pinned contract worker.
+
+The local suites measure what they run and make no wider coverage claim. `test/conformance/synthetic-fixture.test.ts`
+independently validates every full action and raw MCP request against the installed manifest and recorded vendor schemas
+(including undeclared top-level and nested arguments), rejects every mismatched server/account pair and malformed or
+wrong payload before dispatch, restricts `confirm:false` dry runs to tools whose vendor schema declares `confirm`, counts
+every attempt, and compares the actual adapter against the declared effects and complete state transitions.
+`test/host/synthetic-fixture.test.ts` drives the same fixture through the model-free packed SDK host for the pinned
+v0.0.10 entry and the current checkout, checking the real plugin's schema refusal of undeclared arguments, exact full
+vendor requests, ask→once prompt counts, rejected and completed replay, dynamic account removal with both complete
+original siblings, and the persisted `events_list` cursor across restart. The two account inputs are the add and remove of
+the same originally absent disposable alias; their local dynamic alias effects are unsupported by the old generic
+runtime, are not counted as provider effects, and no provider effect is faked. The newer kit's `accounts.dynamic.v1`
+transitions and generic account checks remain for that kit and are not claimed by these local tests.
 Regenerate the conformance fixture with:
 
 ```sh

@@ -319,7 +319,7 @@ const EXPECTATIONS: Readonly<Record<string, ActionExpectation>> = {
     check: (before, after) => {
       const beforeOptions = before.lists.find((list) => list.id === 3001)?.fields.find((field) => field.id === "field-1")?.dropdownOptions ?? []
       const afterOptions = after.lists.find((list) => list.id === 3001)?.fields.find((field) => field.id === "field-1")?.dropdownOptions ?? []
-      expect(afterOptions).toEqual([...beforeOptions, { id: before.nextId, text: "Qualified" }])
+      expect(afterOptions).toEqual([...beforeOptions, { id: before.nextId, text: "Qualified", optionType: "dropdown" }])
       expect(after.lists[1]).toEqual(before.lists[1])
     }
   },
@@ -355,21 +355,24 @@ const EXPECTATIONS: Readonly<Record<string, ActionExpectation>> = {
   "affinity.create-opportunity": {
     input: { name: "Release opportunity", list_id: 3001, company_ids: [2001] },
     check: (before, after) => {
-      expect(after.opportunities).toEqual([...before.opportunities, { id: before.nextId, name: "Release opportunity", listId: 3001 }])
+      expect(after.opportunities).toEqual([...before.opportunities, { id: before.nextId, name: "Release opportunity", listId: 3001, companyIds: [2001] }])
       expect(after.companies).toEqual(before.companies)
     }
   },
   "affinity.create-person": {
     input: { first_name: "Ada", last_name: "Lovelace", emails: ["ada@example.test"] },
     check: (before, after) => {
-      expect(after.persons).toEqual([...before.persons, { id: before.nextId, firstName: "Ada", lastName: "Lovelace" }])
+      expect(after.persons).toEqual([...before.persons, { id: before.nextId, firstName: "Ada", lastName: "Lovelace", emails: ["ada@example.test"] }])
       expect(after.companies).toEqual(before.companies)
     }
   },
   "affinity.create-reminder": {
     input: { owner_id: 77, reminder_type: "one-time", entity_id: 2001, entity_type: 1, content: "Disposable reminder" },
     check: (before, after) => {
-      expect(after.reminders).toEqual([...before.reminders, { id: before.nextId, content: "Disposable reminder" }])
+      expect(after.reminders).toEqual([
+        ...before.reminders,
+        { id: before.nextId, ownerId: 77, reminderType: "one-time", entityId: 2001, entityType: 1, content: "Disposable reminder" }
+      ])
       expect(after.companies).toEqual(before.companies)
     }
   },
@@ -390,7 +393,9 @@ const EXPECTATIONS: Readonly<Record<string, ActionExpectation>> = {
   "affinity.merge-companies": {
     input: { primary_company_id: 2001, duplicate_company_id: 2002 },
     check: (before, after) => {
-      expect(after.companies).toEqual(before.companies.filter((company) => company.id !== 2002))
+      expect(after.companies).toEqual(
+        before.companies.filter((company) => company.id !== 2002).map((company) => (company.id === 2001 ? { ...company, mergedIds: [2002] } : company))
+      )
       expect(after.listEntries).toEqual(before.listEntries.map((entry) => (entry.entityId === 2002 ? { ...entry, entityId: 2001 } : entry)))
       expect(after.persons).toEqual(before.persons)
     }
@@ -484,7 +489,11 @@ const EXPECTATIONS: Readonly<Record<string, ActionExpectation>> = {
   "affinity.merge-persons": {
     input: { primary_person_id: 501, duplicate_person_id: 502 },
     check: (before, after) => {
-      expect(after.persons).toEqual(before.persons.filter((person) => person.id !== 502))
+      expect(after.persons).toEqual(
+        before.persons
+          .filter((person) => person.id !== 502)
+          .map((person) => (person.id === 501 ? { ...person, emails: [...new Set([...(person.emails ?? []), "ana@example.test"])], mergedIds: [502] } : person))
+      )
       expect(after.companies).toEqual(before.companies)
     }
   },
@@ -505,7 +514,10 @@ const EXPECTATIONS: Readonly<Record<string, ActionExpectation>> = {
   "affinity.issue-entity-files-upload-token": {
     input: { entity_id: 2001, entity_type: 1, filename: "note.txt", filesize: 12, content_type: "text/plain" },
     check: (before, after) => {
-      expect(after.tokens).toEqual([...before.tokens, { id: before.nextId, kind: "upload", entityId: 2001, entityType: 1, filename: "note.txt" }])
+      expect(after.tokens).toEqual([
+        ...before.tokens,
+        { id: before.nextId, kind: "upload", entityId: 2001, entityType: 1, filename: "note.txt", filesize: 12, contentType: "text/plain" }
+      ])
       expect(after.companies).toEqual(before.companies)
     }
   },

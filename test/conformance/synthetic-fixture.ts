@@ -7,10 +7,12 @@
  * every raw MCP mutation tool has a hand-selected request, account, operation, target and complete before/after state
  * transition in `expectedEffects`; neither those expectations nor their targets are captured by running the adapter.
  *
- * Pinned contract v0.8.3's conformance worker lacks MCP server status and model-free activation, so the generic
- * `runConformance` and `t1` worker checks are not run here. Its direct mutation probe also has no provider effect record
- * for the plugin-only `accounts_add` and `accounts_remove` handlers; the fixture supplies their valid input pair for
- * the RPC confirmation path and keeps the account-mutation effect gap visible for a supported contract release.
+ * Pinned contract v0.8.3's conformance worker lacks MCP server status and model-free activation, so the local tests do
+ * not run `runConformance`, `t1`, `plugin-kit check` or that worker. The fixture exports `createFixture(factory)` so a
+ * separate or newer public `runConformance` can build this exact fixture with its injected factory. Its direct mutation
+ * probe also has no provider effect record for the plugin-only `accounts_add` and `accounts_remove` handlers; the fixture
+ * keeps their inputs as the add and remove of the same originally absent disposable alias, records no faked provider
+ * effect for them, and leaves their public dynamic alias transitions to the newer kit's `accounts.dynamic.v1` checks.
  */
 import { toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import {
@@ -22,12 +24,14 @@ import {
   type SyntheticMcpTool,
   type SyntheticProviderContext,
   type SyntheticProviderFixture,
-  type SyntheticStateTransition,
+  type SyntheticProviderFixtureSpec,
   syntheticProviderFixture
 } from "@we-the-rebel-alliance/plugin-contract/conformance"
 import { serverName } from "../../src/accounts.ts"
 import { manifest } from "../../src/manifest.ts"
 import type { ProviderContext } from "../../src/provider/index.ts"
+import { CONFIRM_TOOLS, validateVendorRequest } from "../support/request-validation.ts"
+import { sameJson } from "../support/synthetic-effects.ts"
 import { type FakeOptions, fakeContext, type ListRecord, type SyntheticCrm } from "./fake.ts"
 
 /** Deterministic clock used by adapter and deterministic host reads of the fixture meetings. */
@@ -65,6 +69,8 @@ const COMPANY_MERGE_RAW_PRIMARY = { id: 2407, name: "Fixture Merge Raw Primary",
 const COMPANY_MERGE_RAW_DUPLICATE = { id: 2408, name: "Fixture Merge Raw Duplicate", domain: "fixture-merge-raw-duplicate.example.test" }
 const COMPANY_DELETE_ACTION = { id: 2409, name: "Fixture Company Delete Action", domain: "fixture-company-delete-action.example.test" }
 const COMPANY_DELETE_RAW = { id: 2410, name: "Fixture Company Delete Raw", domain: "fixture-company-delete-raw.example.test" }
+const COMPANY_LIST_ENTRY_ACTION = { id: 2411, name: "Fixture List Entry Action Company", domain: "fixture-list-entry-action.example.test" }
+const COMPANY_LIST_ENTRY_RAW = { id: 2412, name: "Fixture List Entry Raw Company", domain: "fixture-list-entry-raw.example.test" }
 
 const STAGE_OPTIONS = [
   { id: 1, text: "Fixture Stage One", rank: 1 },
@@ -195,7 +201,9 @@ const workCrm = (): SyntheticCrm => ({
     { ...COMPANY_MERGE_RAW_PRIMARY },
     { ...COMPANY_MERGE_RAW_DUPLICATE },
     { ...COMPANY_DELETE_ACTION },
-    { ...COMPANY_DELETE_RAW }
+    { ...COMPANY_DELETE_RAW },
+    { ...COMPANY_LIST_ENTRY_ACTION },
+    { ...COMPANY_LIST_ENTRY_RAW }
   ],
   lists: [
     {
@@ -555,13 +563,13 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
   commit_create_list_field_dropdown_option: fullWorkCreation("create_list_field_dropdown_option", "Fixture Stage Created Action", (work) => {
     const list = work.lists.find((entry) => entry.id === 3401)
     const field = list?.fields.find((entry) => entry.id === "field-201")
-    field?.dropdownOptions?.push({ id: 9000, text: "Fixture Stage Created Action", rank: 5 })
+    field?.dropdownOptions?.push({ id: 9000, text: "Fixture Stage Created Action", optionType: "dropdown", rank: 5 })
     work.nextId = 9001
   }),
   "mcp:create_list_field_dropdown_option": fullWorkCreation("create_list_field_dropdown_option", "Fixture Stage Created Raw", (work) => {
     const list = work.lists.find((entry) => entry.id === 3401)
     const field = list?.fields.find((entry) => entry.id === "field-201")
-    field?.dropdownOptions?.push({ id: 9000, text: "Fixture Stage Created Raw", rank: 6 })
+    field?.dropdownOptions?.push({ id: 9000, text: "Fixture Stage Created Raw", optionType: "dropdown", rank: 6 })
     work.nextId = 9001
   }),
   commit_create_interaction: fullWorkCreation("create_interaction", "Fixture Interaction Action", (work) => {
@@ -592,11 +600,11 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
     work.lists.push({ id: 9000, name: "Fixture Created List Raw", entityType: 1, isPublic: true, fields: [] })
     work.nextId = 9001
   }),
-  commit_create_list_entry: fullWorkCreation("create_list_entry", "listEntries", (work) => {
+  commit_create_list_entry: fullWorkCreation("create_list_entry", COMPANY_LIST_ENTRY_ACTION.domain, (work) => {
     work.listEntries.push({ id: 9000, listId: 3401, entityId: 2411, entityType: 1, fields: {} })
     work.nextId = 9001
   }),
-  "mcp:create_list_entry": fullWorkCreation("create_list_entry", "listEntries", (work) => {
+  "mcp:create_list_entry": fullWorkCreation("create_list_entry", COMPANY_LIST_ENTRY_RAW.domain, (work) => {
     work.listEntries.push({ id: 9000, listId: 3401, entityId: 2412, entityType: 1, fields: {} })
     work.nextId = 9001
   }),
@@ -609,27 +617,51 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
     work.nextId = 9001
   }),
   commit_create_opportunity: fullWorkCreation("create_opportunity", "Fixture Created Opportunity Action", (work) => {
-    work.opportunities.push({ id: 9000, name: "Fixture Created Opportunity Action", listId: 3401 })
+    work.opportunities.push({ id: 9000, name: "Fixture Created Opportunity Action", listId: 3401, companyIds: [2405] })
     work.nextId = 9001
   }),
   "mcp:create_opportunity": fullWorkCreation("create_opportunity", "Fixture Created Opportunity Raw", (work) => {
-    work.opportunities.push({ id: 9000, name: "Fixture Created Opportunity Raw", listId: 3401 })
+    work.opportunities.push({ id: 9000, name: "Fixture Created Opportunity Raw", listId: 3401, companyIds: [2407] })
     work.nextId = 9001
   }),
-  commit_create_person: fullWorkCreation("create_person", "Fixture Created Person Action", (work) => {
-    work.persons.push({ id: 9000, firstName: "Fixture Created Person Action", lastName: "Synthetic" })
+  commit_create_person: fullWorkCreation("create_person", "fixture.created.person.action@example.test", (work) => {
+    work.persons.push({
+      id: 9000,
+      firstName: "Fixture Created Person Action",
+      lastName: "Synthetic",
+      emails: ["fixture.created.person.action@example.test"]
+    })
     work.nextId = 9001
   }),
-  "mcp:create_person": fullWorkCreation("create_person", "Fixture Created Person Raw", (work) => {
-    work.persons.push({ id: 9000, firstName: "Fixture Created Person Raw", lastName: "Synthetic" })
+  "mcp:create_person": fullWorkCreation("create_person", "fixture.created.person.raw@example.test", (work) => {
+    work.persons.push({
+      id: 9000,
+      firstName: "Fixture Created Person Raw",
+      lastName: "Synthetic",
+      emails: ["fixture.created.person.raw@example.test"]
+    })
     work.nextId = 9001
   }),
-  commit_create_reminder: fullWorkCreation("create_reminder", "Fixture Created Reminder Action", (work) => {
-    work.reminders.push({ id: 9000, content: "Fixture Created Reminder Action" })
+  commit_create_reminder: fullWorkCreation("create_reminder", COMPANY_UPDATE_ACTION.domain, (work) => {
+    work.reminders.push({
+      id: 9000,
+      ownerId: 77,
+      reminderType: "one-time",
+      entityId: 2401,
+      entityType: 1,
+      content: "Fixture Created Reminder Action"
+    })
     work.nextId = 9001
   }),
-  "mcp:create_reminder": fullWorkCreation("create_reminder", "Fixture Created Reminder Raw", (work) => {
-    work.reminders.push({ id: 9000, content: "Fixture Created Reminder Raw" })
+  "mcp:create_reminder": fullWorkCreation("create_reminder", COMPANY_UPDATE_RAW.domain, (work) => {
+    work.reminders.push({
+      id: 9000,
+      ownerId: 77,
+      reminderType: "one-time",
+      entityId: 2402,
+      entityType: 1,
+      content: "Fixture Created Reminder Raw"
+    })
     work.nextId = 9001
   }),
   commit_update_company: identityEffect("update_company", "Fixture Company Action Updated", workPath("companies"), { id: 2401 }, COMPANY_UPDATE_ACTION, {
@@ -643,11 +675,19 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
   commit_delete_company: identityEffect("delete_company", COMPANY_DELETE_ACTION.domain, workPath("companies"), { id: 2409 }, COMPANY_DELETE_ACTION),
   "mcp:delete_company": identityEffect("delete_company", COMPANY_DELETE_RAW.domain, workPath("companies"), { id: 2410 }, COMPANY_DELETE_RAW),
   commit_merge_companies: fullWorkEffect("merge_companies", COMPANY_MERGE_ACTION_DUPLICATE.domain, (work) => {
-    work.companies.splice(0, work.companies.length, ...work.companies.filter((company) => company.id !== 2406))
+    work.companies.splice(
+      0,
+      work.companies.length,
+      ...work.companies.filter((company) => company.id !== 2406).map((company) => (company.id === 2405 ? { ...company, mergedIds: [2406] } : company))
+    )
     work.listEntries.splice(0, work.listEntries.length, ...work.listEntries.map((entry) => (entry.entityId === 2406 ? { ...entry, entityId: 2405 } : entry)))
   }),
   "mcp:merge_companies": fullWorkEffect("merge_companies", COMPANY_MERGE_RAW_DUPLICATE.domain, (work) => {
-    work.companies.splice(0, work.companies.length, ...work.companies.filter((company) => company.id !== 2408))
+    work.companies.splice(
+      0,
+      work.companies.length,
+      ...work.companies.filter((company) => company.id !== 2408).map((company) => (company.id === 2407 ? { ...company, mergedIds: [2408] } : company))
+    )
     work.listEntries.splice(0, work.listEntries.length, ...work.listEntries.map((entry) => (entry.entityId === 2408 ? { ...entry, entityId: 2407 } : entry)))
   }),
   commit_update_list_field_dropdown_option: identityEffect(
@@ -724,12 +764,12 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
   }),
   commit_delete_opportunity: identityEffect("delete_opportunity", OPPORTUNITY_DELETE_ACTION.name, workPath("opportunities"), { id: 6403 }, OPPORTUNITY_DELETE_ACTION),
   "mcp:delete_opportunity": identityEffect("delete_opportunity", OPPORTUNITY_DELETE_RAW.name, workPath("opportunities"), { id: 6404 }, OPPORTUNITY_DELETE_RAW),
-  commit_update_person: identityEffect("update_person", "Fixture Person Action Updated", workPath("persons"), { id: 541 }, PERSON_UPDATE_ACTION, {
+  commit_update_person: identityEffect("update_person", PERSON_UPDATE_ACTION.emails[0]!, workPath("persons"), { id: 541 }, PERSON_UPDATE_ACTION, {
     ...PERSON_UPDATE_ACTION,
     firstName: "Fixture Person Action Updated",
     emails: [...PERSON_UPDATE_ACTION.emails]
   }),
-  "mcp:update_person": identityEffect("update_person", "Fixture Person Raw Updated", workPath("persons"), { id: 542 }, PERSON_UPDATE_RAW, {
+  "mcp:update_person": identityEffect("update_person", PERSON_UPDATE_RAW.emails[0]!, workPath("persons"), { id: 542 }, PERSON_UPDATE_RAW, {
     ...PERSON_UPDATE_RAW,
     firstName: "Fixture Person Raw Updated",
     emails: [...PERSON_UPDATE_RAW.emails]
@@ -748,20 +788,40 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
     { id: 548 },
     { ...PERSON_DELETE_RAW, emails: [...PERSON_DELETE_RAW.emails] }
   ),
-  commit_merge_persons: identityEffect(
-    "merge_persons",
-    PERSON_MERGE_ACTION_DUPLICATE.emails[0]!,
-    workPath("persons"),
-    { id: 544 },
-    { ...PERSON_MERGE_ACTION_DUPLICATE, emails: [...PERSON_MERGE_ACTION_DUPLICATE.emails] }
-  ),
-  "mcp:merge_persons": identityEffect(
-    "merge_persons",
-    PERSON_MERGE_RAW_DUPLICATE.emails[0]!,
-    workPath("persons"),
-    { id: 546 },
-    { ...PERSON_MERGE_RAW_DUPLICATE, emails: [...PERSON_MERGE_RAW_DUPLICATE.emails] }
-  ),
+  commit_merge_persons: fullWorkEffect("merge_persons", PERSON_MERGE_ACTION_DUPLICATE.emails[0]!, (work) => {
+    work.persons.splice(
+      0,
+      work.persons.length,
+      ...work.persons
+        .filter((person) => person.id !== 544)
+        .map((person) =>
+          person.id === 543
+            ? {
+                ...person,
+                emails: [...new Set([...PERSON_MERGE_ACTION_PRIMARY.emails, ...PERSON_MERGE_ACTION_DUPLICATE.emails])],
+                mergedIds: [544]
+              }
+            : person
+        )
+    )
+  }),
+  "mcp:merge_persons": fullWorkEffect("merge_persons", PERSON_MERGE_RAW_DUPLICATE.emails[0]!, (work) => {
+    work.persons.splice(
+      0,
+      work.persons.length,
+      ...work.persons
+        .filter((person) => person.id !== 546)
+        .map((person) =>
+          person.id === 545
+            ? {
+                ...person,
+                emails: [...new Set([...PERSON_MERGE_RAW_PRIMARY.emails, ...PERSON_MERGE_RAW_DUPLICATE.emails])],
+                mergedIds: [546]
+              }
+            : person
+        )
+    )
+  }),
   commit_update_reminder: identityEffect("update_reminder", "Fixture Reminder Action Updated", workPath("reminders"), { id: 7401 }, REMINDER_UPDATE_ACTION, {
     ...REMINDER_UPDATE_ACTION,
     content: "Fixture Reminder Action Updated"
@@ -773,11 +833,27 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
   commit_delete_reminder: identityEffect("delete_reminder", REMINDER_DELETE_ACTION.content, workPath("reminders"), { id: 7403 }, REMINDER_DELETE_ACTION),
   "mcp:delete_reminder": identityEffect("delete_reminder", REMINDER_DELETE_RAW.content, workPath("reminders"), { id: 7404 }, REMINDER_DELETE_RAW),
   commit_issue_entity_files_upload: fullWorkCreation("issue_entity_files_upload_token", "fixture-upload-action.txt", (work) => {
-    work.tokens.push({ id: 9000, kind: "upload", entityId: 2401, entityType: 1, filename: "fixture-upload-action.txt" })
+    work.tokens.push({
+      id: 9000,
+      kind: "upload",
+      entityId: 2401,
+      entityType: 1,
+      filename: "fixture-upload-action.txt",
+      filesize: 128,
+      contentType: "text/plain"
+    })
     work.nextId = 9001
   }),
   "mcp:issue_entity_files_upload_token": fullWorkCreation("issue_entity_files_upload_token", "fixture-upload-raw.txt", (work) => {
-    work.tokens.push({ id: 9000, kind: "upload", entityId: 2403, entityType: 1, filename: "fixture-upload-raw.txt" })
+    work.tokens.push({
+      id: 9000,
+      kind: "upload",
+      entityId: 2403,
+      entityType: 1,
+      filename: "fixture-upload-raw.txt",
+      filesize: 64,
+      contentType: "text/plain"
+    })
     work.nextId = 9001
   }),
   commit_issue_entity_files_download: identityEffect("issue_entity_files_download_token", "download", workPath("tokens"), { kind: "download" }, undefined, {
@@ -903,6 +979,22 @@ const firstStringInFields = (fields: Readonly<Record<string, unknown>>): string 
   return undefined
 }
 
+function entityTargetOf(before: SyntheticCrm, entityType: number, entityId: number): string | undefined {
+  if (entityType === 0) {
+    const person = before.persons.find((entry) => entry.id === entityId)
+    return person?.emails?.[0] ?? person?.firstName ?? (person === undefined ? undefined : String(person.id))
+  }
+  if (entityType === 1) {
+    const company = before.companies.find((entry) => entry.id === entityId)
+    return company?.domain ?? company?.name ?? (company === undefined ? undefined : String(company.id))
+  }
+  if (entityType === 8) {
+    const opportunity = before.opportunities.find((entry) => entry.id === entityId)
+    return opportunity?.name ?? (opportunity === undefined ? undefined : String(opportunity.id))
+  }
+  return undefined
+}
+
 function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, before: SyntheticCrm, after: SyntheticCrm): string {
   const stringOf = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined)
   switch (tool) {
@@ -922,16 +1014,24 @@ function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, b
     }
     case "create_list":
       return stringOf(input["name"]) ?? "list"
-    case "create_list_entry":
-      return "listEntries"
+    case "create_list_entry": {
+      const list = before.lists.find((entry) => entry.id === asInt(input["list_id"]))
+      const entityId = asInt(input["entity_id"])
+      return (entityId === undefined ? undefined : entityTargetOf(before, list?.entityType ?? 1, entityId)) ?? "listEntries"
+    }
     case "create_note":
       return stringOf(input["content"]) ?? "note"
     case "create_opportunity":
       return stringOf(input["name"]) ?? "opportunity"
-    case "create_person":
-      return stringOf(input["first_name"]) ?? "person"
-    case "create_reminder":
-      return stringOf(input["content"]) ?? "reminder"
+    case "create_person": {
+      const emails = Array.isArray(input["emails"]) ? input["emails"] : []
+      return stringOf(emails[0]) ?? stringOf(input["first_name"]) ?? "person"
+    }
+    case "create_reminder": {
+      const entityType = asInt(input["entity_type"])
+      const entityId = asInt(input["entity_id"])
+      return (entityType === undefined || entityId === undefined ? undefined : entityTargetOf(before, entityType, entityId)) ?? stringOf(input["content"]) ?? "reminder"
+    }
     case "send_feedback":
       return stringOf(input["subject"]) ?? "feedback"
     case "create_field":
@@ -940,8 +1040,12 @@ function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, b
       return stringOf(input["text"]) ?? "dropdown option"
     case "create_interaction":
       return stringOf(input["content"]) ?? "interaction"
-    case "update_list_field_dropdown_option":
-      return stringOf(input["text"]) ?? "dropdown option"
+    case "update_list_field_dropdown_option": {
+      const list = before.lists.find((entry) => entry.id === asInt(input["list_id"]))
+      const field = list?.fields.find((entry) => entry.id === input["field_id"])
+      const option = field?.dropdownOptions?.find((entry) => entry.id === asInt(input["dropdown_option_id"]))
+      return stringOf(input["text"]) ?? option?.text ?? "dropdown option"
+    }
     case "delete_list_field_dropdown_option": {
       const list = before.lists.find((entry) => entry.id === asInt(input["list_id"]))
       const field = list?.fields.find((entry) => entry.id === input["field_id"])
@@ -969,8 +1073,12 @@ function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, b
       const id = asNumbers(input["opportunity_ids"])[0]
       return before.opportunities.find((entry) => entry.id === id)?.name ?? "opportunity"
     }
-    case "update_person":
-      return stringOf(input["first_name"]) ?? stringOf(input["last_name"]) ?? "person"
+    case "update_person": {
+      const emails = Array.isArray(input["emails"]) ? input["emails"] : []
+      const id = asInt(input["person_id"])
+      const person = before.persons.find((entry) => entry.id === id)
+      return stringOf(emails[0]) ?? person?.emails?.[0] ?? stringOf(input["first_name"]) ?? stringOf(input["last_name"]) ?? "person"
+    }
     case "delete_person": {
       const id = asNumbers(input["person_ids"])[0]
       const person = before.persons.find((entry) => entry.id === id)
@@ -985,7 +1093,8 @@ function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, b
       return stringOf(input["content"]) ?? "reminder"
     case "delete_reminder": {
       const id = asInt(input["reminder_id"])
-      return before.reminders.find((entry) => entry.id === id)?.content ?? "reminder"
+      const reminder = before.reminders.find((entry) => entry.id === id)
+      return (typeof reminder?.content === "string" ? reminder.content : undefined) ?? "reminder"
     }
     case "issue_entity_files_upload_token":
       return stringOf(input["filename"]) ?? "upload"
@@ -1004,20 +1113,34 @@ function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, b
     case "dismiss_suggested_field_updates":
       return stringOf(input["suggested_field_update_id"]) ?? "suggestion"
     case "suggest_field_updates":
-      return stringOf(input["note_url"]) ?? "suggestion"
+      return stringOf(input["note_url"]) ?? String(input["note_id"] ?? input["meeting_id"] ?? "suggestion")
     default:
       return tool
   }
 }
 
 /**
- * The actual fixture adapter. It drives the mutable synthetic CRM through the fake transport and records one exact
- * provider effect for every non-dry-run mutation, so the same function serves direct fixture tests and a host surface.
+ * The actual fixture adapter. It requires the exact server/account pair, validates the full vendor request before any
+ * dispatch, supports confirm:false dry runs only for tools whose vendor schema declares confirm, and records one exact
+ * provider effect for every state-changing attempt, including an attempt that throws after changing state.
  */
 export async function callAffinityMcp(call: SyntheticMcpCall, context: SyntheticProviderContext): Promise<unknown> {
-  const account = call.account ?? context.account
-  if (account === undefined || !ALIASES.includes(account as Alias)) throw new Error(`UNAVAILABLE: unknown fixture account ${String(account)}`)
-  if (context.account !== undefined && context.account !== account) throw new Error(`UNAVAILABLE: fixture account ${account} does not match active account ${context.account}`)
+  const callAccount = call.account
+  if (callAccount !== undefined && !ALIASES.includes(callAccount as Alias)) throw new Error(`UNAVAILABLE: unknown fixture account ${String(callAccount)}`)
+  if (context.account !== undefined && !ALIASES.includes(context.account as Alias)) {
+    throw new Error(`UNAVAILABLE: unknown active fixture account ${String(context.account)}`)
+  }
+  if (callAccount !== undefined && context.account !== undefined && callAccount !== context.account) {
+    throw new Error(`UNAVAILABLE: fixture account ${callAccount} does not match active account ${context.account}`)
+  }
+  const account = callAccount ?? context.account
+  if (account === undefined) throw new Error("UNAVAILABLE: the fixture call names no account or active account")
+  const expectedServer = serverName(account)
+  if (call.server !== expectedServer) {
+    throw new Error(`UNAVAILABLE: fixture server ${String(call.server)} does not match account ${account} (${expectedServer})`)
+  }
+  const problems = validateVendorRequest(call.tool, call.arguments, { requireApproved: false })
+  if (problems.length > 0) throw new Error(`UNAVAILABLE: invalid ${call.tool} fixture request: ${problems.join("; ")}`)
   const state = context.state as { readonly accounts: Record<Alias, SyntheticCrm>; readonly meetings: Record<string, readonly Record<string, unknown>[]> }
   const alias = account as Alias
   const fake = fakeContext({
@@ -1029,13 +1152,14 @@ export async function callAffinityMcp(call: SyntheticMcpCall, context: Synthetic
   const id = toolAction(serverName(alias), call.tool)
   const tool = tools.find((entry) => entry.id === id)
   if (tool === undefined) throw new Error(`UNAVAILABLE: the synthetic Affinity backend has no tool ${call.tool} for ${alias}`)
-  const input = { ...call.arguments } as Record<string, unknown>
+  const input = structuredClone(call.arguments) as Record<string, unknown>
   const mutating = mutatingMcpTools.has(call.tool)
-  const dryRun = mutating && input["confirm"] === false
-  const before = mutating && !dryRun ? structuredClone(state.accounts[alias]) : undefined
-  const answer = await tool.execute(input as never, {} as never)
-  if (mutating && !dryRun && before !== undefined) {
-    const target = targetForTool(call.tool, input, before, state.accounts[alias])
+  const dryRun = mutating && CONFIRM_TOOLS.has(call.tool) && input["confirm"] === false
+  const beforeAccount = mutating ? structuredClone(state.accounts[alias]) : undefined
+  const beforeState = dryRun ? structuredClone(state) : undefined
+  const effectFor = (): void => {
+    if (beforeAccount === undefined) return
+    const target = targetForTool(call.tool, input, beforeAccount, state.accounts[alias])
     const effect: SyntheticEffectInput = {
       operation: `affinity.${call.tool}`,
       account: alias,
@@ -1044,6 +1168,21 @@ export async function callAffinityMcp(call: SyntheticMcpCall, context: Synthetic
     }
     context.recordEffect(effect)
   }
+  let answer: unknown
+  try {
+    answer = await tool.execute(input as never, {} as never)
+  } catch (error) {
+    if (mutating && !dryRun && beforeAccount !== undefined && !sameJson(beforeAccount, state.accounts[alias])) effectFor()
+    throw error
+  }
+  if (dryRun) {
+    if (beforeState !== undefined && !sameJson(beforeState, state)) {
+      effectFor()
+      throw new Error(`UNAVAILABLE: the ${call.tool} dry run changed fixture state`)
+    }
+    return answer
+  }
+  if (mutating) effectFor()
   return answer
 }
 
@@ -1052,26 +1191,44 @@ export function affinityAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
   return ask.probe === "refusal" ? "deny" : "approve"
 }
 
+/**
+ * Build the exact fixture with any public syntheticProviderFixture factory. Passing a newer contract's factory lets a
+ * separate runConformance exercise this same fixture without changing the repository's pinned dependency.
+ */
+export function createFixture(factory: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture = syntheticProviderFixture): SyntheticProviderFixture {
+  return factory({
+    plugin: "affinity",
+    accounts: [
+      { alias: "work", credential: "synthetic-affinity-work", profile: {} },
+      { alias: "personal", credential: "synthetic-affinity-personal", profile: {} }
+    ],
+    state: createAffinityFixtureState(),
+    inputs: structuredClone(inputs),
+    expectedEffects: structuredClone(expectedEffects),
+    answerAsk: affinityAnswerAsk,
+    mcp: {
+      tools: structuredClone(mcpTools),
+      call: callAffinityMcp
+    }
+  })
+}
+
 /** The trusted programmatic fixture, consumable by the public conformance surface. */
-export const affinitySyntheticFixture: SyntheticProviderFixture = syntheticProviderFixture({
-  plugin: "affinity",
-  accounts: [
-    { alias: "work", credential: "synthetic-affinity-work", profile: {} },
-    { alias: "personal", credential: "synthetic-affinity-personal", profile: {} }
-  ],
-  state: createAffinityFixtureState(),
-  inputs,
-  expectedEffects,
-  answerAsk: affinityAnswerAsk,
-  mcp: {
-    tools: mcpTools,
-    call: callAffinityMcp
-  }
-})
+export const affinitySyntheticFixture: SyntheticProviderFixture = createFixture()
+
+export interface AffinityFixtureAttempt {
+  readonly tool: string
+  readonly server: string
+  readonly account: string
+  readonly arguments: Record<string, unknown>
+  ok: boolean
+  error?: string | undefined
+}
 
 export interface AffinityFixtureProvider {
   readonly state: Record<string, unknown>
   readonly effects: { readonly tool: string; readonly account: string; readonly arguments: Record<string, unknown>; readonly effect: SyntheticEffectInput }[]
+  readonly attempts: AffinityFixtureAttempt[]
   readonly ctx: ProviderContext
 }
 
@@ -1079,11 +1236,14 @@ export interface AffinityFixtureProvider {
 export function createAffinityFixtureProvider(initialState: Record<string, unknown> = createAffinityFixtureState()): AffinityFixtureProvider {
   const state = initialState
   const effects: AffinityFixtureProvider["effects"] = []
+  const attempts: AffinityFixtureAttempt[] = []
   const tools = ALIASES.flatMap((alias) =>
     mcpTools.map((toolSpec) => ({
       id: toolAction(serverName(alias), toolSpec.name),
       async execute(input: unknown): Promise<unknown> {
         const args = { ...((input ?? {}) as Record<string, unknown>) }
+        const attempt: AffinityFixtureAttempt = { tool: toolSpec.name, server: serverName(alias), account: alias, arguments: structuredClone(args), ok: false }
+        attempts.push(attempt)
         const adapterContext: SyntheticProviderContext = {
           state,
           account: alias,
@@ -1092,13 +1252,21 @@ export function createAffinityFixtureProvider(initialState: Record<string, unkno
             effects.push({ tool: toolSpec.name, account: alias, arguments: structuredClone(args), effect })
           }
         }
-        return callAffinityMcp({ server: serverName(alias), account: alias, tool: toolSpec.name, arguments: args }, adapterContext)
+        try {
+          const answer = await callAffinityMcp({ server: serverName(alias), account: alias, tool: toolSpec.name, arguments: args }, adapterContext)
+          attempt.ok = true
+          return answer
+        } catch (error) {
+          attempt.error = error instanceof Error ? error.message : String(error)
+          throw error
+        }
       }
     }))
   )
   return {
     state,
     effects,
+    attempts,
     ctx: {
       tool: { list: async () => tools },
       mcp: {
