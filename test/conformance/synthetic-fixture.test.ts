@@ -12,22 +12,24 @@ import { createHash } from "node:crypto"
 import {
   isTrustedSyntheticFixture,
   type SyntheticEffectInput,
-  type SyntheticExpectedEffect,
   type SyntheticProviderContext,
   type SyntheticProviderFixtureSpec,
   syntheticProviderFixture
 } from "@we-the-rebel-alliance/plugin-contract/conformance"
 import { describe, expect, test } from "vitest"
 import { manifest } from "../../src/manifest.ts"
-import { EXPECTED_PREVIEW_CHANGES } from "../support/expected-preview-changes.ts"
-import { EXPECTED_ACTION_REQUESTS, EXPECTED_RAW_REQUESTS } from "../support/expected-requests.ts"
-import { EXPECTED_ADAPTER_ANSWERS } from "../support/expected-responses.ts"
+import { EXPECTED_PERSONAL_EFFECTS } from "../support/expected-personal-effects.ts"
+import { EXPECTED_PERSONAL_PREVIEW_CHANGES, EXPECTED_PREVIEW_CHANGES } from "../support/expected-preview-changes.ts"
+import { EXPECTED_ACTION_REQUESTS, EXPECTED_PERSONAL_ACTION_REQUESTS, EXPECTED_PERSONAL_RAW_REQUESTS, EXPECTED_RAW_REQUESTS } from "../support/expected-requests.ts"
+import { EXPECTED_ADAPTER_ANSWERS, EXPECTED_PERSONAL_ADAPTER_ANSWERS } from "../support/expected-responses.ts"
 import { EXPECTED_FIXTURE_ACCOUNTS, EXPECTED_FIXTURE_HASHES, EXPECTED_FIXTURE_INPUTS, EXPECTED_FIXTURE_MCP_TOOLS } from "../support/expected-spec-reference.ts"
 import { CONFIRM_TOOLS, validateFixtureActionInput, validateFixtureRawInput, validateVendorRequest } from "../support/request-validation.ts"
 import { atPath, canonicalJson, effectProblems, sameJson } from "../support/synthetic-effects.ts"
 import {
   AFFINITY_FIXTURE_NOW,
   AFFINITY_MCP_TOOLS,
+  AFFINITY_PERSONAL_ACTION_INPUTS,
+  AFFINITY_PERSONAL_RAW_ARGUMENTS,
   AFFINITY_RAW_MUTATION_ARGUMENTS,
   type AffinityAdapterObservation,
   affinityAnswerAsk,
@@ -348,21 +350,25 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     ).toBe(true)
   })
 
-  test("validates every action and raw request independently with no undeclared fields", () => {
+  test("validates every action and raw request independently with no undeclared fields on both actual profiles", () => {
     for (const action of manifest.actions) {
       const input = actionInput(action.id)
       expect(validateFixtureActionInput(action.id, input), action.id).toEqual([])
-      expect(validateFixtureActionInput(action.id, EXPECTED_ACTION_REQUESTS[action.id]), action.id).toEqual([])
+      expect(validateFixtureActionInput(action.id, EXPECTED_ACTION_REQUESTS[action.id]), `work ${action.id}`).toEqual([])
+      expect(validateFixtureActionInput(action.id, EXPECTED_PERSONAL_ACTION_REQUESTS[action.id]), `personal ${action.id}`).toEqual([])
       expect(validateVendorRequest(toolOfAction(action.id), vendorInputOfAction(action.id), { requireApproved: true }), action.id).toEqual([])
       expect(validateVendorRequest(toolOfAction(action.id), EXPECTED_ACTION_REQUESTS[action.id], { requireApproved: true }), action.id).toEqual([])
+      expect(validateVendorRequest(toolOfAction(action.id), EXPECTED_PERSONAL_ACTION_REQUESTS[action.id], { requireApproved: true }), `personal ${action.id}`).toEqual([])
       expect(validateActionRequestNoExtra(action.id, input), action.id).toEqual([])
     }
     for (const tool of mutatingTools) {
       const args = rawInputOf(tool)
       expect(validateFixtureRawInput(tool, args), tool).toEqual([])
-      expect(validateFixtureRawInput(tool, EXPECTED_RAW_REQUESTS[tool]), tool).toEqual([])
+      expect(validateFixtureRawInput(tool, EXPECTED_RAW_REQUESTS[tool]), `work ${tool}`).toEqual([])
+      expect(validateFixtureRawInput(tool, EXPECTED_PERSONAL_RAW_REQUESTS[tool]), `personal ${tool}`).toEqual([])
       expect(validateVendorRequest(tool, args, { requireApproved: true }), tool).toEqual([])
       expect(validateVendorRequest(tool, EXPECTED_RAW_REQUESTS[tool], { requireApproved: true }), tool).toEqual([])
+      expect(validateVendorRequest(tool, EXPECTED_PERSONAL_RAW_REQUESTS[tool], { requireApproved: true }), `personal ${tool}`).toEqual([])
     }
   })
 
@@ -684,11 +690,11 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
       { alias: "personal", account: "personal", contextAccount: "personal", method: "create_company", server: "affinity-personal", arguments: personalArgs, ok: true }
     ])
     const expectedPersonalAnswer = {
-      output: { data: { id: 9500, name: "Fixture Personal Created", domain: "fixture-personal-created.example.test" } },
+      output: { data: { id: 9900, name: "Fixture Personal Created", domain: "fixture-personal-created.example.test" } },
       content: [
         {
           type: "text",
-          text: JSON.stringify({ data: { id: 9500, name: "Fixture Personal Created", domain: "fixture-personal-created.example.test" } })
+          text: JSON.stringify({ data: { id: 9900, name: "Fixture Personal Created", domain: "fixture-personal-created.example.test" } })
         }
       ]
     }
@@ -698,11 +704,11 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     ])
     const expectedWholeState = structuredClone(beforeWholeState)
     expectedWholeState.accounts.personal.companies.push({
-      id: 9500,
+      id: 9900,
       name: "Fixture Personal Created",
       domain: "fixture-personal-created.example.test"
     })
-    expectedWholeState.accounts.personal.nextId = 9501
+    expectedWholeState.accounts.personal.nextId = 9901
     expect(personalState, "personal transition changes only the personal account").toEqual(expectedWholeState)
     expect((personalState as { accounts: { work: unknown } }).accounts.work, "work sibling is unchanged").toEqual(workSiblingBefore)
     expect((personalState as { meetings: unknown }).meetings, "meetings are unchanged").toEqual(meetingsBefore)
@@ -714,8 +720,14 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     }
   })
 
-  test("verifies complete adapter answers and whole state transitions on both aliases for all 70 routes", async () => {
+  test("verifies complete adapter answers and whole state transitions on both actual distinct profiles for all 70 routes", async () => {
     for (const entry of cases) {
+      const personalCaseArgs = entry.label.startsWith("mcp:") ? AFFINITY_PERSONAL_RAW_ARGUMENTS[entry.label.slice("mcp:".length)] : AFFINITY_PERSONAL_ACTION_INPUTS[entry.label]
+      const personalExpectedArgs = entry.label.startsWith("mcp:")
+        ? EXPECTED_PERSONAL_RAW_REQUESTS[entry.label.slice("mcp:".length)]
+        : EXPECTED_PERSONAL_ACTION_REQUESTS[entry.label]
+      if (personalCaseArgs === undefined || personalExpectedArgs === undefined) throw new Error(`missing personal case for ${entry.label}`)
+
       const workState = createAffinityFixtureState()
       const workBefore = structuredClone(workState)
       const workResult = await attemptAdapter(entry.tool, entry.expectedArgs, { state: workState, account: "work" })
@@ -727,25 +739,23 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         (workBefore as { accounts: { personal: unknown } }).accounts.personal
       )
 
-      const personalState = createAffinityFixtureState() as unknown as {
-        accounts: { work: Record<string, unknown>; personal: Record<string, unknown> }
-        meetings: unknown
-      }
-      const originalWholeState = structuredClone(personalState)
-      personalState.accounts.personal = structuredClone(originalWholeState.accounts.work)
-      const personalBeforeWhole = structuredClone(personalState)
-      const workExpected = affinitySyntheticFixture.expectedEffects[entry.expectedKey]
-      if (workExpected === undefined) throw new Error(`no expected effect for ${entry.expectedKey}`)
-      const personalExpected = personalEffectOf(workExpected)
-      const personalResult = await attemptAdapter(entry.tool, entry.expectedArgs, { state: personalState as unknown as Record<string, unknown>, account: "personal" })
+      const personalState = createAffinityFixtureState()
+      const personalBefore = structuredClone(personalState)
+      const personalResult = await attemptAdapter(entry.tool, structuredClone(personalCaseArgs), { state: personalState, account: "personal" })
       expect(personalResult.ok, `${entry.label} personal route`).toBe(true)
-      expect(personalResult.answer, `${entry.label} personal complete adapter answer`).toEqual(EXPECTED_ADAPTER_ANSWERS[entry.label])
+      expect(personalResult.answer, `${entry.label} personal complete adapter answer`).toEqual(EXPECTED_PERSONAL_ADAPTER_ANSWERS[entry.label])
       expect(traceCore(personalResult.trace), `${entry.label} personal trace`).toEqual([
-        { alias: "personal", account: "personal", contextAccount: "personal", method: entry.tool, server: "affinity-personal", arguments: entry.expectedArgs, ok: true }
+        { alias: "personal", account: "personal", contextAccount: "personal", method: entry.tool, server: "affinity-personal", arguments: personalExpectedArgs, ok: true }
       ])
-      expect(effectProblems(personalResult.effects, personalBeforeWhole, personalState, personalExpected), `${entry.label} personal state`).toEqual([])
-      expect(personalState.accounts.work, `${entry.label} personal leaves work sibling`).toEqual(personalBeforeWhole.accounts.work)
-      expect(personalState.meetings, `${entry.label} personal leaves meetings`).toEqual(personalBeforeWhole.meetings)
+      const personalExpected = (EXPECTED_PERSONAL_EFFECTS.cases as Record<string, { readonly effects: readonly unknown[]; readonly stateHash: string; readonly workHash: string }>)[
+        entry.label
+      ]
+      if (personalExpected === undefined) throw new Error(`no expected personal effects for ${entry.label}`)
+      expect(personalResult.effects, `${entry.label} personal effects`).toEqual(personalExpected.effects)
+      expect(hashCanonical(personalState), `${entry.label} personal complete state hash`).toBe(personalExpected.stateHash)
+      expect(hashCanonical((personalState as { accounts: { work: unknown } }).accounts.work), `${entry.label} personal leaves work`).toBe(personalExpected.workHash)
+      expect(hashCanonical((personalState as { meetings: unknown }).meetings), `${entry.label} personal leaves meetings`).toBe(EXPECTED_PERSONAL_EFFECTS.initialMeetingsHash)
+      expect(atPath(personalBefore, ["accounts", "work"]).value).toEqual((personalBefore as { accounts: { work: unknown } }).accounts.work)
     }
   })
 
@@ -797,12 +807,140 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     expect(state.accounts.work.companies.find((company) => company["id"] === 2402)?.["fieldValues"]).toEqual({ "field-213": null })
   })
 
+  test("refuses missing-list field creation and unchanged list membership without consuming IDs or recording effects on both profiles", async () => {
+    const profiles = [
+      {
+        profile: "work" as const,
+        missingListId: 399991,
+        fieldArgs: structuredClone(EXPECTED_ACTION_REQUESTS["affinity.create-field"] ?? {}),
+        fieldAnswer: EXPECTED_ADAPTER_ANSWERS["affinity.create-field"],
+        memberListId: 3401,
+        memberEntityId: 2403,
+        newEntryArgs: { list_id: 3401, entity_id: 2411 },
+        newEntryAnswer: EXPECTED_ADAPTER_ANSWERS["affinity.create-list-entry"]
+      },
+      {
+        profile: "personal" as const,
+        missingListId: 399992,
+        fieldArgs: structuredClone(EXPECTED_PERSONAL_ACTION_REQUESTS["affinity.create-field"] ?? {}),
+        fieldAnswer: EXPECTED_PERSONAL_ADAPTER_ANSWERS["affinity.create-field"],
+        memberListId: 3101,
+        memberEntityId: 9501,
+        newEntryArgs: { list_id: 3101, entity_id: 9502 },
+        newEntryAnswer: EXPECTED_PERSONAL_ADAPTER_ANSWERS["affinity.create-list-entry"]
+      }
+    ]
+    for (const item of profiles) {
+      const server = item.profile === "work" ? "affinity-work" : "affinity-personal"
+      const fieldState = createAffinityFixtureState()
+      const fieldBefore = structuredClone(fieldState)
+      const badFieldArgs = { ...item.fieldArgs, list_id: item.missingListId }
+      const badField = await attemptAdapter("create_field", badFieldArgs, { state: fieldState, account: item.profile })
+      expect(badField.ok, `${item.profile} create_field missing list`).toBe(false)
+      expect(badField.error).toMatch(/no list/i)
+      expect(badField.effects).toEqual([])
+      expect(fieldState, `${item.profile} missing list changed state`).toEqual(fieldBefore)
+      expect(traceCore(badField.trace)).toEqual([
+        { alias: item.profile, account: item.profile, contextAccount: item.profile, method: "create_field", server, arguments: badFieldArgs, ok: false }
+      ])
+      const goodField = await attemptAdapter("create_field", item.fieldArgs, { state: fieldState, account: item.profile })
+      expect(goodField.ok, `${item.profile} valid create_field after refusal`).toBe(true)
+      expect(goodField.answer, `${item.profile} valid create_field ID not consumed`).toEqual(item.fieldAnswer)
+      expect(goodField.effects, `${item.profile} valid create_field one effect`).toHaveLength(1)
+
+      const memberState = createAffinityFixtureState()
+      const memberBefore = structuredClone(memberState)
+      const memberArgs = { list_id: item.memberListId, entity_id: item.memberEntityId }
+      const duplicate = await attemptAdapter("create_list_entry", memberArgs, { state: memberState, account: item.profile })
+      expect(duplicate.ok, `${item.profile} existing membership must be refused`).toBe(false)
+      expect(duplicate.error).toMatch(/left fixture state unchanged/i)
+      expect(duplicate.effects, `${item.profile} existing membership effect`).toEqual([])
+      expect(memberState, `${item.profile} existing membership state`).toEqual(memberBefore)
+      expect(traceCore(duplicate.trace)).toEqual([
+        { alias: item.profile, account: item.profile, contextAccount: item.profile, method: "create_list_entry", server, arguments: memberArgs, ok: false }
+      ])
+      const created = await attemptAdapter("create_list_entry", item.newEntryArgs, { state: memberState, account: item.profile })
+      expect(created.ok, `${item.profile} new membership succeeds`).toBe(true)
+      expect(created.answer, `${item.profile} new membership answer`).toEqual(item.newEntryAnswer)
+      expect(created.effects).toHaveLength(1)
+    }
+  })
+
+  test("deletes field values after explicit-null upsert on both profiles with exact chained traces and state", async () => {
+    const profiles = [
+      {
+        profile: "work" as const,
+        entityId: 2402,
+        deleteFieldName: "Fixture Field Delete Action",
+        deleteFieldId: "field-216"
+      },
+      {
+        profile: "personal" as const,
+        entityId: 9503,
+        deleteFieldName: "Personal Field Delete Action",
+        deleteFieldId: "field-113"
+      }
+    ]
+    for (const item of profiles) {
+      const state = createAffinityFixtureState() as unknown as {
+        accounts: { work: { companies: Record<string, unknown>[] }; personal: { companies: Record<string, unknown>[] } }
+        meetings: unknown
+        accountsAny?: unknown
+      }
+      const initial = structuredClone(state)
+      const upsertArgs = { entity_type: 1, entity_id: item.entityId, upserts: [{ field_id: item.deleteFieldId, value: null }] }
+      const upsert = await attemptAdapter("upsert_entity_field_values", upsertArgs, { state: state as unknown as Record<string, unknown>, account: item.profile })
+      expect(upsert.ok, `${item.profile} upsert null`).toBe(true)
+      const accountKey = item.profile
+      const upserted = (state.accounts as unknown as Record<string, { companies: Record<string, unknown>[] }>)[accountKey]?.companies.find(
+        (company) => company["id"] === item.entityId
+      )
+      expect(upserted?.["fieldValues"]).toEqual({ [item.deleteFieldId]: null })
+      const deleteArgs = { field_id: item.deleteFieldId, list_id: null, confirm: true }
+      const deleted = await attemptAdapter("delete_field", deleteArgs, { state: state as unknown as Record<string, unknown>, account: item.profile })
+      expect(deleted.ok, `${item.profile} delete field`).toBe(true)
+      const expectedState = structuredClone(initial) as unknown as {
+        accounts: Record<string, { entityFields: Record<string, { id: string }[]> }>
+      }
+      const accountState = expectedState.accounts[item.profile]
+      if (accountState === undefined) throw new Error(`missing ${item.profile} account in expected state`)
+      const fields = accountState.entityFields["1"] ?? []
+      accountState.entityFields["1"] = fields.filter((field) => field.id !== item.deleteFieldId)
+      expect(state, `${item.profile} delete removes values and field definition`).toEqual(expectedState)
+      const remaining = (state.accounts as unknown as Record<string, { companies: Record<string, unknown>[] }>)[accountKey]?.companies.find(
+        (company) => company["id"] === item.entityId
+      )
+      expect(remaining?.["fieldValues"]).toBeUndefined()
+      expect(traceCore([...upsert.trace, ...deleted.trace])).toEqual([
+        {
+          alias: item.profile,
+          account: item.profile,
+          contextAccount: item.profile,
+          method: "upsert_entity_field_values",
+          server: `affinity-${item.profile}`,
+          arguments: upsertArgs,
+          ok: true
+        },
+        { alias: item.profile, account: item.profile, contextAccount: item.profile, method: "delete_field", server: `affinity-${item.profile}`, arguments: deleteArgs, ok: true }
+      ])
+      expect([...upsert.effects, ...deleted.effects]).toEqual([
+        { operation: "affinity.upsert_entity_field_values", account: item.profile, target: "field value", detail: { tool: "upsert_entity_field_values" } },
+        { operation: "affinity.delete_field", account: item.profile, target: item.deleteFieldName, detail: { tool: "delete_field" } }
+      ])
+    }
+  })
+
   test("deep-freezes independent references at runtime and catches wrong adapter and public answers", () => {
     for (const reference of [
       EXPECTED_ACTION_REQUESTS,
       EXPECTED_RAW_REQUESTS,
+      EXPECTED_PERSONAL_ACTION_REQUESTS,
+      EXPECTED_PERSONAL_RAW_REQUESTS,
       EXPECTED_ADAPTER_ANSWERS,
+      EXPECTED_PERSONAL_ADAPTER_ANSWERS,
       EXPECTED_PREVIEW_CHANGES,
+      EXPECTED_PERSONAL_PREVIEW_CHANGES,
+      EXPECTED_PERSONAL_EFFECTS,
       EXPECTED_FIXTURE_ACCOUNTS,
       EXPECTED_FIXTURE_HASHES,
       EXPECTED_FIXTURE_INPUTS,
@@ -816,6 +954,10 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     }).toThrow()
     expect(() => {
       const action = EXPECTED_ACTION_REQUESTS["affinity.create-company"] as Record<string, unknown>
+      action["name"] = "wrong"
+    }).toThrow()
+    expect(() => {
+      const action = EXPECTED_PERSONAL_ACTION_REQUESTS["affinity.create-company"] as Record<string, unknown>
       action["name"] = "wrong"
     }).toThrow()
 
@@ -834,6 +976,20 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     tamperedPublic.output.output.data.id = 123
     expect(answerProblems(tamperedPublic, expectedPublic)).not.toEqual([])
     expect(answerProblems(expectedPublic, expectedPublic)).toEqual([])
+    const expectedPersonalAdapter = EXPECTED_PERSONAL_ADAPTER_ANSWERS["affinity.create-company"]
+    const tamperedPersonalAdapter = structuredClone(expectedPersonalAdapter) as unknown as { output: { data: { id: number } } }
+    tamperedPersonalAdapter.output.data.id = 123
+    expect(answerProblems(tamperedPersonalAdapter, expectedPersonalAdapter)).not.toEqual([])
+    const expectedPersonalPublic = {
+      account: "personal",
+      output: expectedPersonalAdapter,
+      cost: { units: [{ per: "call", count: 2 }] },
+      trust: "untrusted"
+    }
+    const tamperedPersonalPublic = structuredClone(expectedPersonalPublic) as unknown as { output: { output: { data: { id: number } } } }
+    tamperedPersonalPublic.output.output.data.id = 123
+    expect(answerProblems(tamperedPersonalPublic, expectedPersonalPublic)).not.toEqual([])
+    expect(answerProblems(expectedPersonalPublic, expectedPersonalPublic)).toEqual([])
   })
 
   test("validates every captured factory spec field before supplied factories, runs captured callbacks, and includes identity and separate module instances", async () => {
@@ -890,19 +1046,23 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     expectedWholeState.accounts.work.companies = expectedWholeState.accounts.work.companies.filter((company) => company.id !== 2410)
     expect(state).toEqual(expectedWholeState)
 
-    const cloneSpec = (): SyntheticProviderFixtureSpec => ({
-      ...capturedSpec!,
-      accounts: structuredClone(capturedSpec!.accounts ?? []),
-      state: structuredClone(capturedSpec!.state ?? {}),
-      inputs: structuredClone(capturedSpec!.inputs ?? {}),
-      expectedEffects: structuredClone(capturedSpec!.expectedEffects ?? {}),
-      answerAsk: capturedSpec!.answerAsk,
-      mcp: {
-        ...capturedSpec!.mcp,
-        tools: structuredClone(capturedSpec!.mcp?.tools ?? []),
-        call: capturedSpec!.mcp?.call
+    const cloneSpec = (): SyntheticProviderFixtureSpec => {
+      const spec = capturedSpec
+      if (spec === undefined) throw new Error("the factory did not call createFixture")
+      return {
+        ...spec,
+        accounts: structuredClone(spec.accounts ?? []),
+        state: structuredClone(spec.state ?? {}),
+        inputs: structuredClone(spec.inputs ?? {}),
+        expectedEffects: structuredClone(spec.expectedEffects ?? {}),
+        answerAsk: spec.answerAsk,
+        mcp: {
+          ...spec.mcp,
+          tools: structuredClone(spec.mcp?.tools ?? []),
+          call: spec.mcp?.call
+        }
       }
-    })
+    }
     const expectProblem = (mutate: (spec: SyntheticProviderFixtureSpec) => void, expectedProblem: string): void => {
       const bad = cloneSpec()
       mutate(bad)
@@ -912,13 +1072,15 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
       ;(spec as unknown as { plugin: string }).plugin = "other"
     }, "plugin")
     expectProblem((spec) => {
-      ;(spec as unknown as { accounts: { alias: string }[] }).accounts[0]!.alias = "wrong"
+      const firstAccount = (spec as unknown as { accounts: { alias: string }[] }).accounts[0]
+      if (firstAccount !== undefined) firstAccount.alias = "wrong"
     }, "accounts")
     expectProblem((spec) => {
       ;(spec.state as Record<string, unknown>)["tampered"] = true
     }, "state")
     expectProblem((spec) => {
-      ;(spec.inputs as Record<string, Record<string, unknown>>)["preview_create_company"]!["name"] = "wrong"
+      const input = (spec.inputs as Record<string, Record<string, unknown>>)["preview_create_company"]
+      if (input !== undefined) input["name"] = "wrong"
     }, "inputs")
     expectProblem((spec) => {
       const effect = spec.expectedEffects?.["commit_create_company"]
@@ -938,36 +1100,34 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
       ;(spec as unknown as { uncertain: { method: string } }).uncertain = { method: "commit_create_company" }
     }, "uncertain")
 
-    const separateSpecifier = "./synthetic-fixture.ts?separate-instance=1"
-    const second = (await import(/* @vite-ignore */ separateSpecifier)) as typeof import("./synthetic-fixture.ts")
-    expect(second.callAffinityMcp, "separate module callback identity").not.toBe(callAffinityMcp)
-    expect(second.affinityAnswerAsk, "separate module answerAsk identity").not.toBe(affinityAnswerAsk)
+    const separateFactoryUrl = new URL("../../node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QVJLQOP7.js", import.meta.url)
+    separateFactoryUrl.searchParams.set("separate-factory", "1")
+    const separateFactory = (await import(/* @vite-ignore */ separateFactoryUrl.href)) as typeof import("@we-the-rebel-alliance/plugin-contract/conformance")
+    expect(separateFactory.syntheticProviderFixture, "separate public factory identity").not.toBe(syntheticProviderFixture)
     let secondSpec: SyntheticProviderFixtureSpec | undefined
-    const secondCustom = second.createFixture((spec) => {
+    const secondCustom = createFixture((spec) => {
       secondSpec = spec
-      expect(specProblems(spec, { call: second.callAffinityMcp, answerAsk: second.affinityAnswerAsk }), "separate module spec").toEqual([])
-      return syntheticProviderFixture(spec)
+      expect(specProblems(spec, { call: callAffinityMcp, answerAsk: affinityAnswerAsk }), "separate public factory spec").toEqual([])
+      return separateFactory.syntheticProviderFixture(spec)
     })
     expect(secondSpec?.mcp?.tools.find((tool) => tool.name === "delete_company")?.arguments).toEqual(EXPECTED_RAW_REQUESTS["delete_company"])
-    expect(secondSpec?.mcp?.call).toBe(second.callAffinityMcp)
-    expect(secondSpec?.answerAsk).toBe(second.affinityAnswerAsk)
-    expect(secondSpec?.mcp?.call).not.toBe(callAffinityMcp)
+    expect(secondSpec?.mcp?.call).toBe(callAffinityMcp)
+    expect(secondSpec?.answerAsk).toBe(affinityAnswerAsk)
+    expect(separateFactory.isTrustedSyntheticFixture(secondCustom), "fixture trusted by the separate public factory").toBe(true)
     expect(secondCustom.expectedEffects).toEqual(affinitySyntheticFixture.expectedEffects)
+    if (secondSpec === undefined) throw new Error("the separate factory did not call createFixture")
+    expect(specProblems(secondSpec, { call: callAffinityMcp, answerAsk: affinityAnswerAsk })).toEqual([])
+
+    expect(() =>
+      createFixture((spec) => {
+        ;(spec.mcp as unknown as { call: unknown }).call = () => undefined
+        return syntheticProviderFixture(spec)
+      })
+    ).toThrow(/read only|assign|frozen|Cannot assign/i)
+    expect(() => createFixture((spec) => syntheticProviderFixture({ ...spec, plugin: "other" }))).toThrow(/different fixture|substituted callbacks/i)
+    expect(() => createFixture((spec) => syntheticProviderFixture({ ...spec, state: { tampered: true } }))).toThrow(/different fixture|substituted callbacks/i)
   })
 })
-
-function personalEffectOf(effect: SyntheticExpectedEffect): SyntheticExpectedEffect {
-  return {
-    ...effect,
-    account: "personal",
-    state: {
-      ...effect.state,
-      path: effect.state.path.map((segment) => (segment === "work" ? "personal" : segment)),
-      ...(Object.hasOwn(effect.state, "before") ? { before: structuredClone(effect.state.before) } : {}),
-      ...(Object.hasOwn(effect.state, "after") ? { after: structuredClone(effect.state.after) } : {})
-    }
-  }
-}
 
 function answerProblems(observed: unknown, expected: unknown): string[] {
   return sameJson(observed, expected) ? [] : ["complete answer differs"]
@@ -1002,6 +1162,10 @@ function specProblems(spec: SyntheticProviderFixtureSpec, callbacks: { readonly 
   if (spec.answerAsk !== callbacks.answerAsk) problems.push("answerAsk")
   if (spec.uncertain !== undefined) problems.push("uncertain")
   return problems
+}
+
+function hashCanonical(value: unknown): string {
+  return createHash("sha256").update(canonicalJson(value)).digest("hex")
 }
 
 function validateActionRequestNoExtra(actionId: string, input: unknown): string[] {

@@ -508,14 +508,20 @@ const MEETING_KEYS = /^(startTime|createdAt)(>=|<=|>|<)(\S+Z)$/
 /** The meeting a filter's text keeps: Affinity's filter language, `a & b`, with disjuncts joined by ` | `. */
 export function matcher(filter: unknown): (meeting: Record<string, unknown>) => boolean {
   const text = String(filter)
-  const disjuncts = (text.includes(" | ") ? text.split(" | ").map((part) => /^\((.*)\)$/.exec(part)?.[1]) : [text]).map((part) =>
-    part?.split(" & ").map((condition) => MEETING_KEYS.exec(condition))
+  const conditions = (text.includes(" | ") ? text.split(" | ").map((part) => /^\((.*)\)$/.exec(part)?.[1]) : [text]).map((part) =>
+    part?.split(" & ").map((condition) => {
+      const match = MEETING_KEYS.exec(condition)
+      if (match === null || match[1] === undefined || match[2] === undefined || match[3] === undefined) {
+        throw new ToolError({ message: `Invalid filter_expr: ${text}` })
+      }
+      return { field: match[1], op: match[2], bound: match[3] }
+    })
   )
-  if (disjuncts.some((conditions) => conditions === undefined || conditions.some((condition) => condition === null))) {
+  if (conditions.some((clause) => clause === undefined)) {
     throw new ToolError({ message: `Invalid filter_expr: ${text}` })
   }
   const holds = (value: number, op: string, bound: number) => (op === ">=" ? value >= bound : op === "<=" ? value <= bound : op === ">" ? value > bound : value < bound)
-  return (meeting) => disjuncts.some((conditions) => conditions!.every((match) => holds(Date.parse(String(meeting[match![1]!])), match![2]!, Date.parse(match![3]!))))
+  return (meeting) => conditions.some((clause) => clause?.every((match) => holds(Date.parse(String(meeting[match.field])), match.op, Date.parse(match.bound))) === true)
 }
 
 /** A get_meetings answer: matching meetings, newest first as Affinity may answer, paged by an opaque cursor. */
@@ -1026,6 +1032,8 @@ export function fakeContext(options: FakeOptions = {}): {
         const entityType =
           typeof input["entity_type"] === "number" && Number.isSafeInteger(input["entity_type"]) ? input["entity_type"] : fail("create_field needs integer entity_type", requestId)
         const listId = input["list_id"] === undefined || input["list_id"] === null ? undefined : positiveId(input["list_id"], "create_field.list_id", requestId)
+        const list = listId === undefined ? undefined : listById(state, listId, requestId)
+        if (list === undefined && ![0, 1, 8].includes(entityType)) fail("create_field entity_type must be 0, 1 or 8", requestId)
         const field: FieldRecord = {
           id: `field-${next(state)}`,
           name,
@@ -1034,9 +1042,8 @@ export function fakeContext(options: FakeOptions = {}): {
           isRequired: input["is_required"] === true,
           ...(typeof input["description"] === "string" ? { description: input["description"] } : {})
         }
-        if (listId !== undefined) listById(state, listId, requestId).fields.push(field)
+        if (list !== undefined) list.fields.push(field)
         else {
-          if (![0, 1, 8].includes(entityType)) fail("create_field entity_type must be 0, 1 or 8", requestId)
           const key = String(entityType)
           state.entityFields[key] ??= []
           state.entityFields[key].push(field)
@@ -1050,8 +1057,9 @@ export function fakeContext(options: FakeOptions = {}): {
       if (listId !== undefined) collection = listById(state, listId, requestId).fields
       else {
         const key = Object.keys(state.entityFields).find((id) => (state.entityFields[id] ?? []).some((field) => field.id === String(fieldId)))
-        if (key === undefined) fail(`Affinity has no field ${String(fieldId)}`, requestId)
-        collection = state.entityFields[key!]!
+        const fields = key === undefined ? undefined : state.entityFields[key]
+        if (fields === undefined) fail(`Affinity has no field ${String(fieldId)}`, requestId)
+        collection = fields
       }
       const field = collection.find((item) => item.id === String(fieldId))
       if (field === undefined) fail(`Affinity has no field ${String(fieldId)}`, requestId)
@@ -1072,9 +1080,21 @@ export function fakeContext(options: FakeOptions = {}): {
           records_with_values: null
         }
       }
-      const filtered = collection.filter((item) => item.id !== String(fieldId))
+      const fieldKey = String(fieldId)
+      const filtered = collection.filter((item) => item.id !== fieldKey)
       collection.splice(0, collection.length, ...filtered)
-      return { deleted: true, field_id: String(fieldId) }
+      for (const entry of state.listEntries) {
+        if (Object.hasOwn(entry.fields, fieldKey)) delete entry.fields[fieldKey]
+      }
+      for (const record of [...state.companies, ...state.persons, ...state.opportunities]) {
+        const held = record as unknown as Record<string, unknown>
+        if (!isRecord(held.fieldValues) || !Object.hasOwn(held.fieldValues, fieldKey)) continue
+        const values = { ...held.fieldValues }
+        delete values[fieldKey]
+        if (Object.keys(values).length === 0) delete held.fieldValues
+        else held.fieldValues = values
+      }
+      return { deleted: true, field_id: fieldKey }
     }
     if (tool === "create_list_field_dropdown_option" || tool === "update_list_field_dropdown_option" || tool === "delete_list_field_dropdown_option") {
       const listId = positiveId(input["list_id"], `${tool}.list_id`, requestId)

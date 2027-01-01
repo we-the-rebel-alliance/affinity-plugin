@@ -17,7 +17,7 @@ export const EXPECTED_FIXTURE_ACCOUNTS = deepFreeze([
 ])
 
 export const EXPECTED_FIXTURE_HASHES = deepFreeze({
-  state: "32aa47104bce7f5919adadf29c18f76a636b63d818b0ba449dbbc74f772f531f",
+  state: "62e11a04afacf2c52d2a0668774f6799f2aeeab59717b683a05439b8424ea1f8",
   expectedEffects: "c935874bddb20b234bd3a58a47247a16a4d51dd89b4f44ff78d2b8965f61e83b"
 })
 

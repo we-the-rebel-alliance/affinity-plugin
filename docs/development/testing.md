@@ -49,8 +49,9 @@ wrong payload before dispatch, restricts `confirm:false` dry runs to tools whose
 instruments the actual adapter boundary before validation to compare the exact ordered trace of alias, method, server
 and entire arguments (including refusals, dry runs and explicit nulls) against independent deep-frozen references for
 full requests, adapter answers, preview/commit public answers and the fixture factory spec before supplied factories
-run. It compares both aliases and chained transitions, and compares the actual adapter against the declared effects and
-complete state transitions.
+run. It compares both actual distinct profiles and chained transitions, checks failed/unchanged mutations consume no IDs
+or effects and deleted fields drop values, and verifies exact permission requests, persisted dynamic accounts across
+reopen and terminal event cursors with owner-substitution refusal.
 `test/host/synthetic-fixture.test.ts` drives the same fixture through the model-free packed SDK host for the pinned
 v0.0.10 entry and the current checkout, checking the real plugin's schema refusal of undeclared arguments, exact full
 vendor requests, ask→once prompt counts, rejected and completed replay, dynamic account removal with both complete

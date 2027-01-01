@@ -32,13 +32,25 @@ import { manifest } from "../../src/manifest.ts"
 import type { ProviderContext } from "../../src/provider/index.ts"
 import { CONFIRM_TOOLS, validateVendorRequest } from "../support/request-validation.ts"
 import { sameJson } from "../support/synthetic-effects.ts"
-import { type FakeOptions, fakeContext, type ListRecord, type SyntheticCrm } from "./fake.ts"
+import { type FakeOptions, fakeContext, type ListRecord, PERSONAL_USER, type SyntheticCrm, WORK_USER } from "./fake.ts"
 
 /** Deterministic clock used by adapter and deterministic host reads of the fixture meetings. */
 export const AFFINITY_FIXTURE_NOW = Date.parse("2026-12-15T12:00:00.000Z")
 
 const ALIASES = ["work", "personal"] as const
 type Alias = (typeof ALIASES)[number]
+
+/** Distinct synthetic sign-ins: work and a personal account allowed to exercise its own writes. */
+const fixtureUsers = {
+  work: WORK_USER,
+  personal: {
+    ...PERSONAL_USER,
+    grant: {
+      ...(PERSONAL_USER as { readonly grant: { readonly type: string; readonly scopes: readonly string[]; readonly createdAt: string } }).grant,
+      scopes: ["mcp", "mcp.read", "offline_access"]
+    }
+  }
+}
 
 const fixtureMeeting = (id: number, title: string, startTime: string, createdAt: string, email: string) => ({
   id,
@@ -249,19 +261,111 @@ const workCrm = (): SyntheticCrm => ({
 })
 
 const personalCrm = (): SyntheticCrm => ({
-  companies: [{ id: 9501, name: "Fixture Personal Company", domain: "fixture-personal-company.example.test" }],
-  lists: [],
-  listEntries: [],
-  entityFields: {},
-  persons: [],
-  opportunities: [],
-  notes: [],
-  reminders: [],
+  companies: [
+    { id: 9501, name: "Fixture Personal Company", domain: "fixture-personal-company.example.test" },
+    { id: 9502, name: "Fixture Personal Entry Action Company", domain: "fixture-personal-entry-action.example.test" },
+    { id: 9503, name: "Fixture Personal Update Action Company", domain: "fixture-personal-update-action.example.test" },
+    { id: 9504, name: "Fixture Personal Delete Action Company", domain: "fixture-personal-delete-action.example.test" },
+    { id: 9505, name: "Fixture Personal Merge Action Primary", domain: "fixture-personal-merge-action-primary.example.test" },
+    { id: 9506, name: "Fixture Personal Merge Action Duplicate", domain: "fixture-personal-merge-action-duplicate.example.test" },
+    { id: 9507, name: "Fixture Personal Update Raw Company", domain: "fixture-personal-update-raw.example.test" },
+    { id: 9508, name: "Fixture Personal Delete Raw Company", domain: "fixture-personal-delete-raw.example.test" },
+    { id: 9509, name: "Fixture Personal Merge Raw Primary", domain: "fixture-personal-merge-raw-primary.example.test" },
+    { id: 9510, name: "Fixture Personal Merge Raw Duplicate", domain: "fixture-personal-merge-raw-duplicate.example.test" },
+    { id: 9511, name: "Fixture Personal Entry Raw Company", domain: "fixture-personal-entry-raw.example.test" },
+    { id: 9512, name: "Fixture Personal Reminder Action Company", domain: "fixture-personal-reminder-action.example.test" },
+    { id: 9513, name: "Fixture Personal Reminder Raw Company", domain: "fixture-personal-reminder-raw.example.test" },
+    { id: 9514, name: "Fixture Personal Upload Raw Company", domain: "fixture-personal-upload-raw.example.test" }
+  ],
+  lists: [
+    {
+      id: 3101,
+      name: "Personal Watchlist",
+      entityType: 1,
+      isPublic: false,
+      fields: [
+        {
+          id: "field-101",
+          name: "Personal Priority",
+          valueType: "dropdown",
+          allowsMultiple: false,
+          isRequired: false,
+          dropdownOptions: [
+            { id: 1, text: "Watch", rank: 1 },
+            { id: 2, text: "Passed", rank: 2 },
+            { id: 3, text: "Personal Stage Delete Action", rank: 3 },
+            { id: 4, text: "Personal Stage Delete Raw", rank: 4 }
+          ]
+        },
+        { id: "field-102", name: "Personal Amount", valueType: "number", allowsMultiple: false, isRequired: false },
+        { id: "field-103", name: "Personal Note", valueType: "text", allowsMultiple: false, isRequired: false }
+      ]
+    }
+  ],
+  listEntries: [
+    { id: 4101, listId: 3101, entityId: 9501, entityType: 1, fields: { "field-101": 1, "field-103": "Fixture Personal Member" } },
+    {
+      id: 4102,
+      listId: 3101,
+      entityId: 9503,
+      entityType: 1,
+      fields: { "field-101": 1, "field-102": 333, "field-103": "Personal Entry Action Initial" }
+    },
+    {
+      id: 4103,
+      listId: 3101,
+      entityId: 9507,
+      entityType: 1,
+      fields: { "field-101": 2, "field-102": 444, "field-103": "Personal Entry Raw Initial" }
+    },
+    { id: 4104, listId: 3101, entityId: 9504, entityType: 1, fields: { "field-101": 1, "field-103": "Personal Entry Delete Action" } },
+    { id: 4105, listId: 3101, entityId: 9508, entityType: 1, fields: { "field-101": 2, "field-103": "Personal Entry Delete Raw" } },
+    { id: 4106, listId: 3101, entityId: 9506, entityType: 1, fields: { "field-103": "Personal Entry Merge Action" } },
+    { id: 4107, listId: 3101, entityId: 9510, entityType: 1, fields: { "field-103": "Personal Entry Merge Raw" } }
+  ],
+  entityFields: {
+    "0": [{ id: "field-110", name: "Personal Role", valueType: "text" }],
+    "1": [
+      { id: "field-111", name: "Personal Field Action Initial", valueType: "text" },
+      { id: "field-112", name: "Personal Field Raw Initial", valueType: "text" },
+      { id: "field-113", name: "Personal Field Delete Action", valueType: "text" },
+      { id: "field-114", name: "Personal Field Delete Raw", valueType: "text" }
+    ],
+    "8": [{ id: "field-115", name: "Personal Check Size", valueType: "number" }]
+  },
+  persons: [
+    { id: 9101, firstName: "Personal Person Action Initial", lastName: "Synthetic", emails: ["personal.person.action@example.test"] },
+    { id: 9102, firstName: "Personal Person Raw Initial", lastName: "Synthetic", emails: ["personal.person.raw@example.test"] },
+    { id: 9103, firstName: "Personal Merge Action Primary", lastName: "Synthetic", emails: ["personal.merge.action.primary@example.test"] },
+    { id: 9104, firstName: "Personal Merge Action Duplicate", lastName: "Synthetic", emails: ["personal.merge.action.duplicate@example.test"] },
+    { id: 9105, firstName: "Personal Merge Raw Primary", lastName: "Synthetic", emails: ["personal.merge.raw.primary@example.test"] },
+    { id: 9106, firstName: "Personal Merge Raw Duplicate", lastName: "Synthetic", emails: ["personal.merge.raw.duplicate@example.test"] },
+    { id: 9107, firstName: "Personal Person Delete Action", lastName: "Synthetic", emails: ["personal.delete.action@example.test"] },
+    { id: 9108, firstName: "Personal Person Delete Raw", lastName: "Synthetic", emails: ["personal.delete.raw@example.test"] }
+  ],
+  opportunities: [
+    { id: 9601, name: "Personal Opportunity Action Initial", listId: 3101, companyIds: [9501] },
+    { id: 9602, name: "Personal Opportunity Raw Initial", listId: 3101, companyIds: [9503] },
+    { id: 9603, name: "Personal Opportunity Delete Action", listId: 3101, companyIds: [9504] },
+    { id: 9604, name: "Personal Opportunity Delete Raw", listId: 3101, companyIds: [9508] }
+  ],
+  notes: [
+    { id: 5101, noteType: "plain", content: "Personal Note Action Initial", companyIds: [9501] },
+    { id: 5102, noteType: "plain", content: "Personal Note Raw Initial", companyIds: [9503] },
+    { id: 5103, noteType: "plain", content: "Personal Note Delete Action", companyIds: [9504] },
+    { id: 5104, noteType: "plain", content: "Personal Note Delete Raw", companyIds: [9508] }
+  ],
+  reminders: [
+    { id: 9701, ownerId: 88, reminderType: "one-time", entityId: 9501, entityType: 1, content: "Personal Reminder Action Initial" },
+    { id: 9702, ownerId: 88, reminderType: "one-time", entityId: 9503, entityType: 1, content: "Personal Reminder Raw Initial" },
+    { id: 9703, ownerId: 88, reminderType: "one-time", entityId: 9504, entityType: 1, content: "Personal Reminder Delete Action" },
+    { id: 9704, ownerId: 88, reminderType: "one-time", entityId: 9508, entityType: 1, content: "Personal Reminder Delete Raw" }
+  ],
   interactions: [],
   feedback: [],
   suggestions: [],
   tokens: [],
-  nextId: 9500
+  nextId: 9900
 })
 
 const WORK_INITIAL = workCrm()
@@ -469,6 +573,203 @@ const RAW_MUTATION_ARGUMENTS: Readonly<Record<string, Record<string, unknown>>> 
   delete_field: { field_id: "field-217", list_id: null, confirm: true }
 }
 
+const PERSONAL_ACTION_INPUTS: Readonly<Record<string, Record<string, unknown>>> = {
+  "affinity.create-company": { name: "Personal Created Company Action", domain: "personal-created-company-action.example.test" },
+  "affinity.send-feedback": { subject: "Personal Feedback Action", body: "Personal feedback action body" },
+  "affinity.create-field": { name: "Personal Created Field Action", value_type: "text", entity_type: 1 },
+  "affinity.create-list-field-dropdown-option": {
+    list_id: 3101,
+    field_id: "field-101",
+    option_type: "dropdown",
+    text: "Personal Stage Created Action",
+    rank: 5
+  },
+  "affinity.create-interaction": {
+    interaction_type: "email",
+    date: "2027-02-05T09:00:00Z",
+    person_ids: [9101],
+    content: "Personal Interaction Action"
+  },
+  "affinity.create-list": { name: "Personal Created List Action", entity_type: 1, is_public: false },
+  "affinity.create-list-entry": { list_id: 3101, entity_id: 9502 },
+  "affinity.create-note": { note_type: "plain", content: "Personal Created Note Action", company_ids: [9501] },
+  "affinity.create-opportunity": { name: "Personal Created Opportunity Action", list_id: 3101, company_ids: [9501] },
+  "affinity.create-person": { first_name: "Personal Created Person Action", last_name: "Synthetic", emails: ["personal.created.person.action@example.test"] },
+  "affinity.create-reminder": {
+    owner_id: 88,
+    reminder_type: "one-time",
+    entity_id: 9512,
+    entity_type: 1,
+    content: "Personal Created Reminder Action"
+  },
+  "affinity.update-company": { company_id: 9503, name: "Personal Company Action Updated" },
+  "affinity.delete-company": { company_ids: [9504], confirm: true },
+  "affinity.merge-companies": { primary_company_id: 9505, duplicate_company_id: 9506, confirm: true },
+  "affinity.update-list-field-dropdown-option": {
+    list_id: 3101,
+    field_id: "field-101",
+    dropdown_option_id: 1,
+    text: "Personal Stage One Updated Action"
+  },
+  "affinity.delete-list-field-dropdown-option": {
+    list_id: 3101,
+    field_id: "field-101",
+    dropdown_option_id: 3,
+    confirm: true
+  },
+  "affinity.delete-list-entries": { list_id: 3101, list_entry_ids: [4104], confirm: true },
+  "affinity.upsert-entity-field-values": {
+    entity_type: 1,
+    entity_id: 9502,
+    upserts: [{ field_id: "field-111", value: "Personal Action Field Value" }]
+  },
+  "affinity.upsert-list-entry-field-values": {
+    list_id: 3101,
+    list_entry_id: 4102,
+    upserts: [{ field_id: "field-103", value: "Personal Entry Action Updated" }]
+  },
+  "affinity.update-note": { note_id: 5101, content: "Personal Note Action Updated" },
+  "affinity.delete-note": { note_ids: [5103], confirm: true },
+  "affinity.update-opportunity": { opportunity_id: 9601, name: "Personal Opportunity Action Updated" },
+  "affinity.delete-opportunity": { opportunity_ids: [9603], confirm: true },
+  "affinity.update-person": { person_id: 9101, first_name: "Personal Person Action Updated" },
+  "affinity.delete-person": { person_ids: [9107], confirm: true },
+  "affinity.merge-persons": { primary_person_id: 9103, duplicate_person_id: 9104, confirm: true },
+  "affinity.update-reminder": { reminder_id: 9701, content: "Personal Reminder Action Updated" },
+  "affinity.delete-reminder": { reminder_id: 9703 },
+  "affinity.issue-entity-files-upload-token": {
+    entity_id: 9503,
+    entity_type: 1,
+    filename: "personal-upload-action.txt",
+    filesize: 228,
+    content_type: "text/plain"
+  },
+  "affinity.issue-entity-files-download-token": { file_id: 8101 },
+  "affinity.update-field": {
+    field_id: "field-111",
+    list_id: null,
+    name: "Personal Field Action Updated",
+    description: null,
+    clear_description: false,
+    is_required: null
+  },
+  "affinity.apply-suggested-field-updates": {
+    suggested_field_update_id: "55555555-5555-4555-8555-555555555555",
+    accept: null,
+    accept_all: false,
+    reject: null,
+    edits: null,
+    confirm: true
+  },
+  "affinity.dismiss-suggested-field-updates": { suggested_field_update_id: "77777777-7777-4777-8777-777777777777", confirm: true },
+  "affinity.suggest-field-updates": {
+    note_id: null,
+    meeting_id: null,
+    note_url: "https://example.test/personal-note-action"
+  },
+  "affinity.delete-field": { field_id: "field-113", list_id: null, confirm: true }
+}
+
+const PERSONAL_RAW_ARGUMENTS: Readonly<Record<string, Record<string, unknown>>> = {
+  create_company: { name: "Personal Created Company Raw", domain: "personal-created-company-raw.example.test" },
+  send_feedback: { subject: "Personal Feedback Raw", body: "Personal feedback raw body" },
+  create_field: { name: "Personal Created Field Raw", value_type: "text", entity_type: 1, allows_multiple: true, is_required: true },
+  create_list_field_dropdown_option: {
+    list_id: 3101,
+    field_id: "field-101",
+    option_type: "dropdown",
+    text: "Personal Stage Created Raw",
+    rank: 6
+  },
+  create_interaction: {
+    interaction_type: "email",
+    date: "2027-02-06T10:00:00Z",
+    person_ids: [9102],
+    content: "Personal Interaction Raw"
+  },
+  create_list: { name: "Personal Created List Raw", entity_type: 1, is_public: true },
+  create_list_entry: { list_id: 3101, entity_id: 9511 },
+  create_note: { note_type: "plain", content: "Personal Created Note Raw", company_ids: [9501] },
+  create_opportunity: { name: "Personal Created Opportunity Raw", list_id: 3101, company_ids: [9501] },
+  create_person: { first_name: "Personal Created Person Raw", last_name: "Synthetic", emails: ["personal.created.person.raw@example.test"] },
+  create_reminder: {
+    owner_id: 88,
+    reminder_type: "one-time",
+    entity_id: 9513,
+    entity_type: 1,
+    content: "Personal Created Reminder Raw"
+  },
+  update_company: { company_id: 9507, domain: "personal-company-raw-updated.example.test" },
+  delete_company: { company_ids: [9508], confirm: true },
+  merge_companies: { primary_company_id: 9509, duplicate_company_id: 9510, confirm: true },
+  update_list_field_dropdown_option: {
+    list_id: 3101,
+    field_id: "field-101",
+    dropdown_option_id: 2,
+    text: "Personal Stage Two Updated Raw"
+  },
+  delete_list_field_dropdown_option: {
+    list_id: 3101,
+    field_id: "field-101",
+    dropdown_option_id: 4,
+    confirm: true
+  },
+  delete_list_entries: { list_id: 3101, list_entry_ids: [4105], confirm: true },
+  upsert_entity_field_values: {
+    entity_type: 1,
+    entity_id: 9507,
+    upserts: [{ field_id: "field-111", value: "Personal Raw Field Value" }]
+  },
+  upsert_list_entry_field_values: {
+    list_id: 3101,
+    list_entry_id: 4103,
+    upserts: [{ field_id: "field-103", value: "Personal Entry Raw Updated" }]
+  },
+  update_note: { note_id: 5102, content: "Personal Note Raw Updated" },
+  delete_note: { note_ids: [5104], confirm: true },
+  update_opportunity: { opportunity_id: 9602, name: "Personal Opportunity Raw Updated" },
+  delete_opportunity: { opportunity_ids: [9604], confirm: true },
+  update_person: { person_id: 9102, first_name: "Personal Person Raw Updated" },
+  delete_person: { person_ids: [9108], confirm: true },
+  merge_persons: { primary_person_id: 9105, duplicate_person_id: 9106, confirm: true },
+  update_reminder: { reminder_id: 9702, content: "Personal Reminder Raw Updated" },
+  delete_reminder: { reminder_id: 9704 },
+  issue_entity_files_upload_token: {
+    entity_id: 9514,
+    entity_type: 1,
+    filename: "personal-upload-raw.txt",
+    filesize: 164,
+    content_type: "text/plain"
+  },
+  issue_entity_files_download_token: { file_id: 8102 },
+  update_field: {
+    field_id: "field-112",
+    list_id: null,
+    name: "Personal Field Raw Updated",
+    description: null,
+    clear_description: false,
+    is_required: null
+  },
+  apply_suggested_field_updates: {
+    suggested_field_update_id: "66666666-6666-4666-8666-666666666666",
+    accept: null,
+    accept_all: false,
+    reject: null,
+    edits: null,
+    confirm: true
+  },
+  dismiss_suggested_field_updates: { suggested_field_update_id: "88888888-8888-4888-8888-888888888888", confirm: true },
+  suggest_field_updates: {
+    note_id: null,
+    meeting_id: null,
+    note_url: "https://example.test/personal-note-raw"
+  },
+  delete_field: { field_id: "field-114", list_id: null, confirm: true }
+}
+
+export const AFFINITY_PERSONAL_ACTION_INPUTS = PERSONAL_ACTION_INPUTS
+export const AFFINITY_PERSONAL_RAW_ARGUMENTS = PERSONAL_RAW_ARGUMENTS
+
 const workPath = (...segments: string[]): readonly string[] => ["accounts", "work", ...segments]
 
 const workAfter = (update: (work: SyntheticCrm) => void): SyntheticCrm => {
@@ -523,7 +824,11 @@ const stageOptionsUpdated = (id: number, text: string) => STAGE_OPTIONS_INITIAL.
 
 const ENTITY_FIELDS_BEFORE = structuredClone(WORK_INITIAL.entityFields["1"] ?? [])
 const entityFieldsWithout = (id: string) => structuredClone(WORK_INITIAL.entityFields["1"] ?? []).filter((field) => field.id !== id)
-const entityFieldsWith = (field: unknown) => [...structuredClone(WORK_INITIAL.entityFields["1"] ?? []), structuredClone(field)]
+const firstEmail = (emails: readonly string[]): string => {
+  const email = emails[0]
+  if (email === undefined) throw new Error("the fixture person must have an email")
+  return email
+}
 
 const fullWorkCreation = (tool: string, target: string, update: (work: SyntheticCrm) => void) => fullWorkEffect(tool, target, update)
 
@@ -553,11 +858,11 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
     work.nextId = 9001
   }),
   commit_create_field: fullWorkCreation("create_field", "Fixture Created Field Action", (work) => {
-    work.entityFields["1"]!.push(createFieldObject("Fixture Created Field Action", false, false))
+    work.entityFields["1"]?.push(createFieldObject("Fixture Created Field Action", false, false))
     work.nextId = 9001
   }),
   "mcp:create_field": fullWorkCreation("create_field", "Fixture Created Field Raw", (work) => {
-    work.entityFields["1"]!.push(createFieldObject("Fixture Created Field Raw", true, true))
+    work.entityFields["1"]?.push(createFieldObject("Fixture Created Field Raw", true, true))
     work.nextId = 9001
   }),
   commit_create_list_field_dropdown_option: fullWorkCreation("create_list_field_dropdown_option", "Fixture Stage Created Action", (work) => {
@@ -764,31 +1069,31 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
   }),
   commit_delete_opportunity: identityEffect("delete_opportunity", OPPORTUNITY_DELETE_ACTION.name, workPath("opportunities"), { id: 6403 }, OPPORTUNITY_DELETE_ACTION),
   "mcp:delete_opportunity": identityEffect("delete_opportunity", OPPORTUNITY_DELETE_RAW.name, workPath("opportunities"), { id: 6404 }, OPPORTUNITY_DELETE_RAW),
-  commit_update_person: identityEffect("update_person", PERSON_UPDATE_ACTION.emails[0]!, workPath("persons"), { id: 541 }, PERSON_UPDATE_ACTION, {
+  commit_update_person: identityEffect("update_person", firstEmail(PERSON_UPDATE_ACTION.emails), workPath("persons"), { id: 541 }, PERSON_UPDATE_ACTION, {
     ...PERSON_UPDATE_ACTION,
     firstName: "Fixture Person Action Updated",
     emails: [...PERSON_UPDATE_ACTION.emails]
   }),
-  "mcp:update_person": identityEffect("update_person", PERSON_UPDATE_RAW.emails[0]!, workPath("persons"), { id: 542 }, PERSON_UPDATE_RAW, {
+  "mcp:update_person": identityEffect("update_person", firstEmail(PERSON_UPDATE_RAW.emails), workPath("persons"), { id: 542 }, PERSON_UPDATE_RAW, {
     ...PERSON_UPDATE_RAW,
     firstName: "Fixture Person Raw Updated",
     emails: [...PERSON_UPDATE_RAW.emails]
   }),
   commit_delete_person: identityEffect(
     "delete_person",
-    PERSON_DELETE_ACTION.emails[0]!,
+    firstEmail(PERSON_DELETE_ACTION.emails),
     workPath("persons"),
     { id: 547 },
     { ...PERSON_DELETE_ACTION, emails: [...PERSON_DELETE_ACTION.emails] }
   ),
   "mcp:delete_person": identityEffect(
     "delete_person",
-    PERSON_DELETE_RAW.emails[0]!,
+    firstEmail(PERSON_DELETE_RAW.emails),
     workPath("persons"),
     { id: 548 },
     { ...PERSON_DELETE_RAW, emails: [...PERSON_DELETE_RAW.emails] }
   ),
-  commit_merge_persons: fullWorkEffect("merge_persons", PERSON_MERGE_ACTION_DUPLICATE.emails[0]!, (work) => {
+  commit_merge_persons: fullWorkEffect("merge_persons", firstEmail(PERSON_MERGE_ACTION_DUPLICATE.emails), (work) => {
     work.persons.splice(
       0,
       work.persons.length,
@@ -805,7 +1110,7 @@ const expectedEffects: Record<string, SyntheticExpectedEffect> = {
         )
     )
   }),
-  "mcp:merge_persons": fullWorkEffect("merge_persons", PERSON_MERGE_RAW_DUPLICATE.emails[0]!, (work) => {
+  "mcp:merge_persons": fullWorkEffect("merge_persons", firstEmail(PERSON_MERGE_RAW_DUPLICATE.emails), (work) => {
     work.persons.splice(
       0,
       work.persons.length,
@@ -1181,6 +1486,7 @@ async function dispatchAffinityMcp(call: SyntheticMcpCall, context: SyntheticPro
   const fake = fakeContext({
     crm: state.accounts,
     meetings: state.meetings,
+    users: fixtureUsers,
     now: AFFINITY_FIXTURE_NOW
   } as FakeOptions)
   const tools = await fake.ctx.tool.list()
@@ -1217,7 +1523,12 @@ async function dispatchAffinityMcp(call: SyntheticMcpCall, context: SyntheticPro
     }
     return answer
   }
-  if (mutating) effectFor()
+  if (mutating) {
+    if (beforeAccount === undefined || sameJson(beforeAccount, state.accounts[alias])) {
+      throw new Error(`UNAVAILABLE: the ${call.tool} mutation left fixture state unchanged`)
+    }
+    effectFor()
+  }
   return answer
 }
 
@@ -1230,8 +1541,15 @@ export function affinityAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
  * Build the exact fixture with any public syntheticProviderFixture factory. Passing a newer contract's factory lets a
  * separate runConformance exercise this same fixture without changing the repository's pinned dependency.
  */
+function freezeSpecValue<T>(value: T): T {
+  if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value
+  Object.freeze(value)
+  for (const key of Object.keys(value as Record<string, unknown>)) freezeSpecValue((value as Record<string, unknown>)[key])
+  return value
+}
+
 export function createFixture(factory: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture = syntheticProviderFixture): SyntheticProviderFixture {
-  return factory({
+  const spec: SyntheticProviderFixtureSpec = freezeSpecValue({
     plugin: "affinity",
     accounts: [
       { alias: "work", credential: "synthetic-affinity-work", profile: {} },
@@ -1246,6 +1564,36 @@ export function createFixture(factory: (spec: SyntheticProviderFixtureSpec) => S
       call: callAffinityMcp
     }
   })
+  const result = factory(spec)
+  const expectedPublic = {
+    plugin: spec.plugin,
+    accounts: spec.accounts ?? [],
+    state: spec.state ?? {},
+    inputs: spec.inputs ?? {},
+    expectedEffects: spec.expectedEffects ?? {},
+    ...(spec.uncertain === undefined ? {} : { uncertain: spec.uncertain })
+  }
+  const actual = result as unknown as {
+    readonly kind?: unknown
+    readonly plugin?: unknown
+    readonly accounts?: unknown
+    readonly state?: unknown
+    readonly inputs?: unknown
+    readonly expectedEffects?: unknown
+    readonly uncertain?: unknown
+  }
+  const actualPublic = {
+    plugin: actual.plugin,
+    accounts: actual.accounts,
+    state: actual.state,
+    inputs: actual.inputs,
+    expectedEffects: actual.expectedEffects,
+    ...(actual.uncertain === undefined ? {} : { uncertain: actual.uncertain })
+  }
+  if (actual.kind !== "synthetic-provider-fixture" || !sameJson(actualPublic, expectedPublic) || spec.mcp?.call !== callAffinityMcp || spec.answerAsk !== affinityAnswerAsk) {
+    throw new Error("createFixture: the supplied factory returned a different fixture or substituted callbacks")
+  }
+  return result
 }
 
 /** The trusted programmatic fixture, consumable by the public conformance surface. */

@@ -80,6 +80,7 @@ export interface ModelFreeHost {
   readonly directory: string
   rpc(method: string, input: unknown, sessionID: string): Promise<RpcResult>
   session(rules: readonly PermissionRule[]): Promise<string>
+  mcpServers(): readonly { readonly name: string; readonly config: unknown }[]
   close(): Promise<void>
 }
 
@@ -172,6 +173,7 @@ export async function startModelFreeHost(config: ModelFreeHostOptions): Promise<
     const { OpenCode } = await import("@opencode/sdk")
     const opencode = await OpenCode.create({
       plugins: [plugin],
+      database: { path: join(location, "opencode.db") },
       config: { directory: location },
       app: { name: "opencode", version: "2.6.7" },
       log: { level: "error", emit: () => undefined }
@@ -213,6 +215,9 @@ export async function startModelFreeHost(config: ModelFreeHostOptions): Promise<
         const created = await opencode.sessions.create({ location: { directory: location }, agent: "build", permissions: rules })
         return created.id
       },
+      mcpServers() {
+        return [...servers.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([name, config]) => ({ name, config: structuredClone(config) }))
+      },
       async close() {
         await opencode.close().catch(() => undefined)
         if (config.directory === undefined) await rm(location, { recursive: true, force: true })
@@ -234,43 +239,134 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
   return { ...host, fake }
 }
 
-/** Answer every permission ask on one session with the same decision, as a person would at the terminal. */
-export function answerPermissions(opencode: Host, sessionID: string, decision: "once" | "reject"): { readonly replied: () => number; readonly stop: () => Promise<void> } {
-  let replied = 0
-  let done = false
-  const seen = new Set<string>()
+export interface PermissionRequest {
+  readonly id: string
+  readonly sessionID: string
+  readonly action: string
+  readonly resources: readonly string[]
+}
+
+export interface PermissionExpectation {
+  readonly sessionID: string
+  readonly action: string
+  readonly resources: readonly string[]
+  /** Runs after the fresh exact ask is observed and before its reply is sent: proves nothing dispatched first. */
+  readonly beforeReply?: () => void | Promise<void>
+}
+
+export interface PermissionAnswerer {
+  readonly replied: () => number
+  readonly requests: () => readonly PermissionRequest[]
+  stop(): Promise<void>
+}
+
+/** The exact action and resource list the registered permission gate asks for one method. */
+export function manifestPermission(methodName: string, account = "work"): { readonly action: string; readonly resources: readonly string[] } {
+  const item = manifest.methods[methodName]
+  if (item === undefined) throw new Error(`manifest has no method ${methodName}`)
+  const operations = item.operations ?? []
+  return {
+    action: `affinity.${methodName}`,
+    resources: operations.length === 0 ? [`${account}:*`] : operations.map((operation) => `${account}:${operation}`)
+  }
+}
+
+const handledPermissionIDs = new WeakMap<object, Map<string, Set<string>>>()
+
+/**
+ * Answer one fresh, exact permission request with awaited successful replies. List and reply errors propagate through
+ * stop(); no request id is reused across calls; beforeReply runs while the request is pending, proving no provider work
+ * happened before confirmation.
+ */
+export function answerPermissions(opencode: Host, expectation: PermissionExpectation, decision: "once" | "reject"): PermissionAnswerer {
   const permissions = (
     opencode as unknown as {
       readonly permission?: {
         list(input: { readonly sessionID: string }): Promise<unknown>
-        reply(input: { readonly sessionID: string; readonly requestID: string; readonly decision: string }): Promise<unknown>
+        reply(input: { readonly sessionID: string; readonly requestID: string; readonly decision: string; readonly message?: string }): Promise<unknown>
       }
     }
   ).permission
+  if (permissions === undefined) throw new Error("the host permission domain is unavailable")
+  let perHost = handledPermissionIDs.get(opencode)
+  if (perHost === undefined) {
+    perHost = new Map()
+    handledPermissionIDs.set(opencode, perHost)
+  }
+  let handled = perHost.get(expectation.sessionID)
+  if (handled === undefined) {
+    handled = new Set()
+    perHost.set(expectation.sessionID, handled)
+  }
+  const seen = new Set<string>()
+  const requests: PermissionRequest[] = []
+  let replied = 0
+  let done = false
+  const rowsOf = (value: unknown): readonly Record<string, unknown>[] =>
+    Array.isArray(value)
+      ? (value as readonly Record<string, unknown>[])
+      : (((value as { readonly data?: unknown } | undefined)?.data as readonly Record<string, unknown>[] | undefined) ?? [])
+  const rejectPending = async (requestID: string, label: string, error: unknown): Promise<never> => {
+    try {
+      await permissions.reply({
+        sessionID: expectation.sessionID,
+        requestID,
+        decision: "reject",
+        message: `Test expectation failed: ${label}`
+      })
+    } catch (replyError) {
+      throw new Error(`${label}: rejecting mismatched request also failed: ${replyError instanceof Error ? replyError.message : String(replyError)}`)
+    }
+    throw error
+  }
   const loop = (async () => {
-    while (!done && permissions !== undefined) {
-      let listed: unknown
-      try {
-        listed = await permissions.list({ sessionID })
-      } catch {
-        await sleep(5)
-        continue
-      }
-      const rows = (Array.isArray(listed) ? listed : ((listed as { readonly data?: unknown[] } | undefined)?.data ?? [])) as readonly Record<string, unknown>[]
-      for (const row of rows) {
-        if (typeof row["id"] !== "string" || seen.has(row.id)) continue
-        seen.add(row.id)
+    while (!done) {
+      const listed = await permissions.list({ sessionID: expectation.sessionID })
+      for (const row of rowsOf(listed)) {
+        const id = row["id"]
+        if (typeof id !== "string" || id === "") throw new Error(`permission request has no id for ${expectation.action}`)
+        if (seen.has(id)) continue
+        seen.add(id)
+        if (handled.has(id)) throw new Error(`permission request ${id} for ${expectation.action} is not fresh`)
+        const rowSession = row["sessionID"]
+        const action = row["action"]
+        const resources = row["resources"]
+        if (rowSession !== expectation.sessionID) {
+          await rejectPending(id, `permission request session ${String(rowSession)} != ${expectation.sessionID}`, new Error(`wrong permission session for ${expectation.action}`))
+        }
+        if (action !== expectation.action) {
+          await rejectPending(id, `permission action ${String(action)} != ${expectation.action}`, new Error(`wrong permission action for ${expectation.action}`))
+        }
+        if (!Array.isArray(resources) || resources.some((item) => typeof item !== "string") || JSON.stringify(resources) !== JSON.stringify(expectation.resources)) {
+          await rejectPending(
+            id,
+            `permission resources ${JSON.stringify(resources)} != ${JSON.stringify(expectation.resources)}`,
+            new Error(`wrong permission resources for ${expectation.action}`)
+          )
+        }
+        if (replied > 0) {
+          await rejectPending(id, `extra permission ask for ${expectation.action}`, new Error(`extra permission ask for ${expectation.action}`))
+        }
+        try {
+          await expectation.beforeReply?.()
+        } catch (error) {
+          await rejectPending(id, `pre-dispatch proof failed for ${expectation.action}`, error)
+        }
+        await permissions.reply({ sessionID: expectation.sessionID, requestID: id, decision })
+        handled.add(id)
         replied += 1
-        await permissions.reply({ sessionID, requestID: row.id, decision }).catch(() => undefined)
+        requests.push({ id, sessionID: expectation.sessionID, action: expectation.action, resources: [...expectation.resources] })
       }
-      if (!done) await sleep(5)
+      if (!done) await sleep(2)
     }
   })()
   return {
     replied: () => replied,
+    requests: () => requests,
     stop: async () => {
       done = true
-      await loop.catch(() => undefined)
+      await loop
+      if (replied !== 1) throw new Error(`expected exactly one permission reply for ${expectation.action}, got ${replied}`)
     }
   }
 }
@@ -648,9 +744,22 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
           expect(typeof planId, `${action.id} planId`).toBe("string")
           if (typeof planId !== "string") continue
 
-          // Ask refused: the person declined, no provider work runs and the CRM state stays untouched.
+          // Ask refused: the fresh exact permission is answered after proving no provider work ran first.
           const askSession = await host.session([...OPEN, { action: `affinity.${action.commit}`, resource: "*", effect: "ask" }])
-          const rejecter = answerPermissions(host.opencode, askSession, "reject")
+          const rejection = manifestPermission(action.commit)
+          const rejecter = answerPermissions(
+            host.opencode,
+            {
+              sessionID: askSession,
+              ...rejection,
+              beforeReply: () => {
+                expect(fake.crm.work, `${action.id} pre-dispatch work state`).toEqual(before)
+                expect(fake.crm.personal, `${action.id} pre-dispatch personal state`).toEqual(personalSeed)
+                expect(fake.calls, `${action.id} pre-dispatch calls`).toEqual(previewCalls)
+              }
+            },
+            "reject"
+          )
           let asked: RpcResult
           try {
             asked = await host.rpc(action.commit, { planId }, askSession)
@@ -659,7 +768,8 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
           }
           expect(asked.ok, `${action.id} declined ask`).toBe(false)
           if (!asked.ok) expect(asked.code, `${action.id} declined ask`).toBe("PERMISSION_DENIED")
-          expect(rejecter.replied(), `${action.id} prompted before declining`).toBeGreaterThan(0)
+          expect(rejecter.replied(), `${action.id} prompted before declining`).toBe(1)
+          expect(rejecter.requests()).toMatchObject([{ sessionID: askSession, ...rejection }])
           expect(fake.crm.work).toEqual(before)
           expect(fake.calls).toEqual(previewCalls)
 
@@ -717,13 +827,27 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
         if (!feedbackPreview.ok) return
         const feedbackPlan = String(feedbackPreview.answer["planId"])
         const feedbackAsk = await host.session([...OPEN, { action: "affinity.commit_send_feedback", resource: "*", effect: "ask" }])
-        const rejecter = answerPermissions(host.opencode, feedbackAsk, "reject")
+        const feedbackCalls = fake.calls.length
+        const feedbackPermission = manifestPermission("commit_send_feedback")
+        const rejecter = answerPermissions(
+          host.opencode,
+          {
+            sessionID: feedbackAsk,
+            ...feedbackPermission,
+            beforeReply: () => {
+              expect(fake.crm.work.feedback).toEqual([])
+              expect(fake.calls).toHaveLength(feedbackCalls)
+            }
+          },
+          "reject"
+        )
         let refused: RpcResult
         try {
           refused = await host.rpc("commit_send_feedback", { planId: feedbackPlan }, feedbackAsk)
         } finally {
           await rejecter.stop()
         }
+        expect(rejecter.requests()).toMatchObject([{ sessionID: feedbackAsk, ...feedbackPermission }])
         expect(refused.ok).toBe(false)
         if (!refused.ok) {
           expect(refused.code).toBe("PERMISSION_DENIED")
@@ -748,7 +872,20 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
 
         // Ask refusal and deny rule both refuse removal before the account changes.
         const askRemove = await host.session([...OPEN, { action: "affinity.accounts_remove", resource: "*", effect: "ask" }])
-        const removerRejecter = answerPermissions(host.opencode, askRemove, "reject")
+        const removePermission = manifestPermission("accounts_remove", "default")
+        const removerRejecter = answerPermissions(
+          host.opencode,
+          {
+            sessionID: askRemove,
+            ...removePermission,
+            beforeReply: async () => {
+              const still = await host.rpc("accounts_list", {}, allow)
+              expect(still.ok).toBe(true)
+              if (still.ok) expect((still.answer["accounts"] as { account: string }[]).map((entry) => entry.account)).toEqual(["work", "personal", "third", "fourth"])
+            }
+          },
+          "reject"
+        )
         let removeAsked: RpcResult
         try {
           removeAsked = await host.rpc("accounts_remove", { alias: "third" }, askRemove)
@@ -757,7 +894,8 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
         }
         expect(removeAsked.ok).toBe(false)
         if (!removeAsked.ok) expect(removeAsked.code).toBe("PERMISSION_DENIED")
-        expect(removerRejecter.replied()).toBeGreaterThan(0)
+        expect(removerRejecter.replied()).toBe(1)
+        expect(removerRejecter.requests()).toMatchObject([{ sessionID: askRemove, ...removePermission }])
         const denyRemove = await host.session([...OPEN, { action: "affinity.accounts_remove", resource: "*", effect: "deny" }])
         const removeDenied = await host.rpc("accounts_remove", { alias: "third" }, denyRemove)
         expect(removeDenied.ok).toBe(false)
@@ -806,7 +944,20 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
           { action: "affinity.commit_create_note", resource: "*", effect: "ask" },
           { action: "affinity.commit_upsert_list_entry_field_values", resource: "*", effect: "ask" }
         ])
-        const decline = answerPermissions(host.opencode, ask, "reject")
+        const companyPermission = manifestPermission("commit_create_company")
+        const callsBeforeDecline = fake.calls.length
+        const decline = answerPermissions(
+          host.opencode,
+          {
+            sessionID: ask,
+            ...companyPermission,
+            beforeReply: () => {
+              expect(fake.crm.work).toEqual(initialWork)
+              expect(fake.calls).toHaveLength(callsBeforeDecline)
+            }
+          },
+          "reject"
+        )
         let declined: RpcResult
         try {
           declined = await host.rpc("commit_create_company", { planId: companyPlan }, ask)
@@ -815,11 +966,23 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
         }
         expect(declined.ok).toBe(false)
         if (!declined.ok) expect(declined.code).toBe("PERMISSION_DENIED")
-        expect(decline.replied()).toBeGreaterThan(0)
+        expect(decline.replied()).toBe(1)
+        expect(decline.requests()).toMatchObject([{ sessionID: ask, ...companyPermission }])
         expect(fake.crm.work).toEqual(initialWork)
 
         // Approve the company once through the real ask, then plan the note for that new disposable company.
-        const approveCompany = answerPermissions(host.opencode, ask, "once")
+        const approveCompany = answerPermissions(
+          host.opencode,
+          {
+            sessionID: ask,
+            ...companyPermission,
+            beforeReply: () => {
+              expect(fake.crm.work).toEqual(initialWork)
+              expect(fake.calls).toHaveLength(callsBeforeDecline)
+            }
+          },
+          "once"
+        )
         let companyCommit: RpcResult
         try {
           companyCommit = await host.rpc("commit_create_company", { planId: companyPlan }, ask)
@@ -829,6 +992,7 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
         expect(companyCommit.ok).toBe(true)
         if (!companyCommit.ok) return
         expect(approveCompany.replied()).toBe(1)
+        expect(approveCompany.requests()).toMatchObject([{ sessionID: ask, ...companyPermission }])
         const company = fake.crm.work.companies.find((record) => record.name === "Disposable Release Co")
         if (company === undefined) throw new Error("the approved company was not created")
         expect(fake.crm.work.companies.filter((record) => record.id === company.id || record.name === "Disposable Release Co")).toHaveLength(1)
@@ -848,36 +1012,82 @@ export function describeRelease(options: ReleaseSuiteOptions): void {
         expect(fake.crm.work.notes).toHaveLength(initialWork.notes.length)
         expect(fake.crm.work.listEntries).toEqual(initialWork.listEntries)
 
-        // Decline the note and list entry too; no state changes.
-        const declineRest = answerPermissions(host.opencode, ask, "reject")
-        let noteDeclined: RpcResult
-        let listDeclined: RpcResult
-        try {
-          noteDeclined = await host.rpc("commit_create_note", { planId: notePlan }, ask)
-          listDeclined = await host.rpc("commit_upsert_list_entry_field_values", { planId: listPlan }, ask)
-        } finally {
-          await declineRest.stop()
+        // Decline the note and list entry too; each fresh exact ask proves no state change before reply.
+        const notePermission = manifestPermission("commit_create_note")
+        const listPermission = manifestPermission("commit_upsert_list_entry_field_values")
+        let noteDeclined: RpcResult | undefined
+        let listDeclined: RpcResult | undefined
+        for (const item of [
+          { method: "commit_create_note", planId: notePlan, permission: notePermission, isNote: true },
+          { method: "commit_upsert_list_entry_field_values", planId: listPlan, permission: listPermission, isNote: false }
+        ] as const) {
+          const callsBefore = fake.calls.length
+          const declineOne = answerPermissions(
+            host.opencode,
+            {
+              sessionID: ask,
+              ...item.permission,
+              beforeReply: () => {
+                expect(fake.crm.work.notes).toHaveLength(initialWork.notes.length)
+                expect(fake.crm.work.listEntries).toEqual(initialWork.listEntries)
+                expect(fake.calls).toHaveLength(callsBefore)
+              }
+            },
+            "reject"
+          )
+          let result: RpcResult
+          try {
+            result = await host.rpc(item.method, { planId: item.planId }, ask)
+          } finally {
+            await declineOne.stop()
+          }
+          expect(declineOne.replied()).toBe(1)
+          expect(declineOne.requests()).toMatchObject([{ sessionID: ask, ...item.permission }])
+          if (item.isNote) noteDeclined = result
+          else listDeclined = result
         }
+        if (noteDeclined === undefined || listDeclined === undefined) throw new Error("both declined commits must have been attempted")
         expect(noteDeclined.ok).toBe(false)
         expect(listDeclined.ok).toBe(false)
-        expect(declineRest.replied()).toBe(2)
         expect(fake.crm.work.notes).toHaveLength(initialWork.notes.length)
         expect(fake.crm.work.listEntries).toEqual(initialWork.listEntries)
 
-        // Approve the note and list entry once each.
-        const approveRest = answerPermissions(host.opencode, ask, "once")
-        let noteCommit: RpcResult
-        let listCommit: RpcResult
-        try {
-          noteCommit = await host.rpc("commit_create_note", { planId: notePlan }, ask)
-          listCommit = await host.rpc("commit_upsert_list_entry_field_values", { planId: listPlan }, ask)
-        } finally {
-          await approveRest.stop()
+        // Approve the note and list entry once each through separate fresh exact asks.
+        let noteCommit: RpcResult | undefined
+        let listCommit: RpcResult | undefined
+        for (const item of [
+          { method: "commit_create_note", planId: notePlan, permission: notePermission, isNote: true },
+          { method: "commit_upsert_list_entry_field_values", planId: listPlan, permission: listPermission, isNote: false }
+        ] as const) {
+          const beforeState = structuredClone(fake.crm.work)
+          const callsBefore = fake.calls.length
+          const approveOne = answerPermissions(
+            host.opencode,
+            {
+              sessionID: ask,
+              ...item.permission,
+              beforeReply: () => {
+                expect(fake.crm.work).toEqual(beforeState)
+                expect(fake.calls).toHaveLength(callsBefore)
+              }
+            },
+            "once"
+          )
+          let result: RpcResult
+          try {
+            result = await host.rpc(item.method, { planId: item.planId }, ask)
+          } finally {
+            await approveOne.stop()
+          }
+          expect(approveOne.replied()).toBe(1)
+          expect(approveOne.requests()).toMatchObject([{ sessionID: ask, ...item.permission }])
+          if (item.isNote) noteCommit = result
+          else listCommit = result
         }
+        if (noteCommit === undefined || listCommit === undefined) throw new Error("missing approval result")
         expect(noteCommit.ok).toBe(true)
         expect(listCommit.ok).toBe(true)
         if (!noteCommit.ok || !listCommit.ok) return
-        expect(approveRest.replied()).toBe(2)
 
         expect(fake.crm.work.companies.filter((record) => record.id === company.id)).toHaveLength(1)
         expect(fake.crm.work.companies).toHaveLength(initialWork.companies.length + 1)
