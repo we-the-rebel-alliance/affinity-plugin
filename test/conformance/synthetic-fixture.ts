@@ -1119,12 +1119,47 @@ function targetForTool(tool: string, input: Readonly<Record<string, unknown>>, b
   }
 }
 
+/** One observed adapter boundary call, recorded before validation or dispatch. */
+export interface AffinityAdapterObservation {
+  /** The effective alias before validation: the explicit call account, else the active context account. */
+  readonly alias: string | undefined
+  readonly account: string | undefined
+  readonly contextAccount: string | undefined
+  readonly method: string
+  readonly server: string
+  readonly arguments: Record<string, unknown>
+  ok: boolean
+  error?: string | undefined
+}
+
 /**
- * The actual fixture adapter. It requires the exact server/account pair, validates the full vendor request before any
- * dispatch, supports confirm:false dry runs only for tools whose vendor schema declares confirm, and records one exact
- * provider effect for every state-changing attempt, including an attempt that throws after changing state.
+ * The actual fixture adapter. It records every boundary call before validation, requires the exact server/account pair,
+ * validates the full vendor request before any dispatch, supports confirm:false dry runs only for tools whose vendor
+ * schema declares confirm, and records one exact provider effect for every state-changing attempt, including an attempt
+ * that throws after changing state.
  */
-export async function callAffinityMcp(call: SyntheticMcpCall, context: SyntheticProviderContext): Promise<unknown> {
+export async function callAffinityMcp(call: SyntheticMcpCall, context: SyntheticProviderContext, observe?: (observation: AffinityAdapterObservation) => void): Promise<unknown> {
+  const observation: AffinityAdapterObservation = {
+    alias: call.account ?? context.account,
+    account: call.account,
+    contextAccount: context.account,
+    method: call.tool,
+    server: call.server,
+    arguments: structuredClone(call.arguments),
+    ok: false
+  }
+  observe?.(observation)
+  try {
+    const answer = await dispatchAffinityMcp(call, context)
+    observation.ok = true
+    return answer
+  } catch (error) {
+    observation.error = error instanceof Error ? error.message : String(error)
+    throw error
+  }
+}
+
+async function dispatchAffinityMcp(call: SyntheticMcpCall, context: SyntheticProviderContext): Promise<unknown> {
   const callAccount = call.account
   if (callAccount !== undefined && !ALIASES.includes(callAccount as Alias)) throw new Error(`UNAVAILABLE: unknown fixture account ${String(callAccount)}`)
   if (context.account !== undefined && !ALIASES.includes(context.account as Alias)) {
@@ -1216,19 +1251,12 @@ export function createFixture(factory: (spec: SyntheticProviderFixtureSpec) => S
 /** The trusted programmatic fixture, consumable by the public conformance surface. */
 export const affinitySyntheticFixture: SyntheticProviderFixture = createFixture()
 
-export interface AffinityFixtureAttempt {
-  readonly tool: string
-  readonly server: string
-  readonly account: string
-  readonly arguments: Record<string, unknown>
-  ok: boolean
-  error?: string | undefined
-}
+export type AffinityFixtureAttempt = AffinityAdapterObservation
 
 export interface AffinityFixtureProvider {
   readonly state: Record<string, unknown>
   readonly effects: { readonly tool: string; readonly account: string; readonly arguments: Record<string, unknown>; readonly effect: SyntheticEffectInput }[]
-  readonly attempts: AffinityFixtureAttempt[]
+  readonly attempts: AffinityAdapterObservation[]
   readonly ctx: ProviderContext
 }
 
@@ -1242,8 +1270,6 @@ export function createAffinityFixtureProvider(initialState: Record<string, unkno
       id: toolAction(serverName(alias), toolSpec.name),
       async execute(input: unknown): Promise<unknown> {
         const args = { ...((input ?? {}) as Record<string, unknown>) }
-        const attempt: AffinityFixtureAttempt = { tool: toolSpec.name, server: serverName(alias), account: alias, arguments: structuredClone(args), ok: false }
-        attempts.push(attempt)
         const adapterContext: SyntheticProviderContext = {
           state,
           account: alias,
@@ -1252,14 +1278,9 @@ export function createAffinityFixtureProvider(initialState: Record<string, unkno
             effects.push({ tool: toolSpec.name, account: alias, arguments: structuredClone(args), effect })
           }
         }
-        try {
-          const answer = await callAffinityMcp({ server: serverName(alias), account: alias, tool: toolSpec.name, arguments: args }, adapterContext)
-          attempt.ok = true
-          return answer
-        } catch (error) {
-          attempt.error = error instanceof Error ? error.message : String(error)
-          throw error
-        }
+        return callAffinityMcp({ server: serverName(alias), account: alias, tool: toolSpec.name, arguments: args }, adapterContext, (observation) => {
+          attempts.push(observation)
+        })
       }
     }))
   )

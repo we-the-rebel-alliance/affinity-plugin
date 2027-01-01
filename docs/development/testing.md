@@ -45,8 +45,10 @@ exact fixture with its own injected `syntheticProviderFixture` factory; nothing 
 The local suites measure what they run and make no wider coverage claim. `test/conformance/synthetic-fixture.test.ts`
 independently validates every full action and raw MCP request against the installed manifest and recorded vendor schemas
 (including undeclared top-level and nested arguments), rejects every mismatched server/account pair and malformed or
-wrong payload before dispatch, restricts `confirm:false` dry runs to tools whose vendor schema declares `confirm`, counts
-every attempt, and compares the actual adapter against the declared effects and complete state transitions.
+wrong payload before dispatch, restricts `confirm:false` dry runs to tools whose vendor schema declares `confirm`, and
+instruments the actual adapter boundary before validation to compare the exact ordered trace of alias, method, server
+and entire arguments (including refusals, dry runs and explicit nulls) against independently authored full requests and
+applied effects. It also compares the actual adapter against the declared effects and complete state transitions.
 `test/host/synthetic-fixture.test.ts` drives the same fixture through the model-free packed SDK host for the pinned
 v0.0.10 entry and the current checkout, checking the real plugin's schema refusal of undeclared arguments, exact full
 vendor requests, ask→once prompt counts, rejected and completed replay, dynamic account removal with both complete

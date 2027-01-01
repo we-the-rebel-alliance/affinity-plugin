@@ -244,6 +244,7 @@ function checkSemantics(tool: string, input: Record<string, unknown>, requireApp
         }
         if (typeof entry["field_id"] !== "string" || entry["field_id"].trim() === "") errors.push(`$.upserts[${index}].field_id must be a non-empty string`)
         if (!hasOwn(entry, "value")) errors.push(`$.upserts[${index}].value is required`)
+        else if (entry["value"] === undefined) errors.push(`$.upserts[${index}].value must be a JSON value, not undefined`)
       })
     }
   }

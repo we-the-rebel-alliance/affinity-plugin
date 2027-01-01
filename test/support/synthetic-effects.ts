@@ -6,13 +6,13 @@ import type { SyntheticEffectInput, SyntheticExpectedEffect } from "@we-the-rebe
 type Json = unknown
 
 export const canonicalJson = (value: Json): string => {
+  if (value === undefined) return "undefined"
   if (value === null) return "null"
   if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(",")}]`
   if (typeof value === "object") {
     const record = value as Record<string, Json>
     return `{${Object.keys(record)
       .sort()
-      .filter((key) => record[key] !== undefined)
       .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
       .join(",")}}`
   }

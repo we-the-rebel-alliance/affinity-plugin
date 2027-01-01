@@ -604,13 +604,16 @@ const companyMatches = (company: CompanyRecord, term: string | undefined) => {
 }
 const fieldsWithIds = (fields: readonly FieldRecord[]) => fields.map((field) => structuredClone(field))
 const upsertMap = (upserts: unknown): Record<string, unknown> => {
-  if (isRecord(upserts)) return { ...upserts }
+  if (isRecord(upserts)) return structuredClone(upserts)
   if (!Array.isArray(upserts)) return {}
   const updated: Record<string, unknown> = {}
   for (const entry of upserts) {
     if (!isRecord(entry)) continue
     const key = entry["field_id"] ?? entry["fieldId"] ?? entry["id"]
-    if (typeof key === "string" || typeof key === "number") updated[String(key)] = entry["value"] ?? entry["values"] ?? entry["field_value"]
+    if (typeof key !== "string" && typeof key !== "number") continue
+    if (Object.hasOwn(entry, "value")) updated[String(key)] = structuredClone(entry["value"])
+    else if (Object.hasOwn(entry, "values")) updated[String(key)] = structuredClone(entry["values"])
+    else if (Object.hasOwn(entry, "field_value")) updated[String(key)] = structuredClone(entry["field_value"])
   }
   return updated
 }
