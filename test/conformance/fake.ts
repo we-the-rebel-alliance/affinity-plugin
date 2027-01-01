@@ -967,12 +967,10 @@ export function fakeContext(options: FakeOptions = {}): {
         for (const personId of personIds) requirePerson(state, personId, requestId)
       }
       const updated: CompanyRecord = {
-        id: company.id,
-        ...(typeof input["name"] === "string" ? { name: input["name"] } : company.name === undefined ? {} : { name: company.name }),
-        ...(typeof input["domain"] === "string" ? { domain: input["domain"] } : company.domain === undefined ? {} : { domain: company.domain }),
-        ...(personIds === undefined ? (company.personIds === undefined ? {} : { personIds: [...company.personIds] }) : { personIds }),
-        ...(company.fields === undefined ? {} : { fields: structuredClone(company.fields) }),
-        ...(company.mergedIds === undefined ? {} : { mergedIds: [...company.mergedIds] })
+        ...structuredClone(company),
+        ...(typeof input["name"] === "string" ? { name: input["name"] } : {}),
+        ...(typeof input["domain"] === "string" ? { domain: input["domain"] } : {}),
+        ...(personIds === undefined ? {} : { personIds: [...personIds] })
       }
       state.companies.splice(state.companies.indexOf(company), 1, updated)
       return { data: structuredClone(updated) }

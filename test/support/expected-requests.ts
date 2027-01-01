@@ -4,7 +4,15 @@
  * This file is deliberately separate from the fixture inputs and raw arguments so tests compare the complete observed
  * adapter request against the authored expectation, including legal fields that would leave state unchanged.
  */
-export const EXPECTED_ACTION_REQUESTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+/** Recursively freeze an independent reference at runtime, including every nested array and object. */
+export function deepFreeze<T>(value: T): T {
+  if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value
+  Object.freeze(value)
+  for (const key of Object.keys(value as Record<string, unknown>)) deepFreeze((value as Record<string, unknown>)[key])
+  return value
+}
+
+const EXPECTED_ACTION_REQUESTS_VALUE: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   "affinity.create-company": {
     name: "Fixture Created Company Action",
     domain: "fixture-created-company-action.example.test"
@@ -190,7 +198,7 @@ export const EXPECTED_ACTION_REQUESTS: Readonly<Record<string, Readonly<Record<s
   }
 }
 
-export const EXPECTED_RAW_REQUESTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+const EXPECTED_RAW_REQUESTS_VALUE: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   create_company: {
     name: "Fixture Created Company Raw",
     domain: "fixture-created-company-raw.example.test"
@@ -377,3 +385,6 @@ export const EXPECTED_RAW_REQUESTS: Readonly<Record<string, Readonly<Record<stri
     confirm: true
   }
 }
+
+export const EXPECTED_ACTION_REQUESTS = deepFreeze(EXPECTED_ACTION_REQUESTS_VALUE)
+export const EXPECTED_RAW_REQUESTS = deepFreeze(EXPECTED_RAW_REQUESTS_VALUE)

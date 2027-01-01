@@ -21,10 +21,12 @@ import {
   createAffinityFixtureProvider,
   createAffinityFixtureState
 } from "../conformance/synthetic-fixture.ts"
+import { EXPECTED_PREVIEW_CHANGES } from "../support/expected-preview-changes.ts"
 import { EXPECTED_ACTION_REQUESTS } from "../support/expected-requests.ts"
+import { EXPECTED_ADAPTER_ANSWERS } from "../support/expected-responses.ts"
 import { answerPermissions, type ReleaseClock, type RpcResult, startModelFreeHost } from "../support/release.ts"
 import { CONFIRM_TOOLS, validateFixtureActionInput, validateVendorRequest } from "../support/request-validation.ts"
-import { effectProblems } from "../support/synthetic-effects.ts"
+import { effectProblems, sameJson } from "../support/synthetic-effects.ts"
 
 const OPEN: readonly PermissionRule[] = [{ action: "*", resource: "*", effect: "allow" }]
 const toolOfAction = (actionId: string): string => actionId.slice("affinity.".length).replaceAll("-", "_")
@@ -77,6 +79,47 @@ const hostObservation = (method: string, args: Record<string, unknown>, ok = tru
   arguments: args,
   ok
 })
+
+function publicAnswerProblems(observed: unknown, expectedAdapterAnswer: unknown, expectedAccount = "work"): string[] {
+  const problems: string[] = []
+  if (typeof observed !== "object" || observed === null || Array.isArray(observed)) return ["public answer is not an object"]
+  const record = observed as Record<string, unknown>
+  if (JSON.stringify(Object.keys(record).sort()) !== JSON.stringify(["account", "cost", "output", "trust"])) problems.push("public answer keys differ")
+  if (record["account"] !== expectedAccount) problems.push("public answer account differs")
+  if (!sameJson(record["cost"], { units: [{ per: "call", count: 2 }] })) problems.push("public answer cost differs")
+  if (record["trust"] !== "untrusted") problems.push("public answer trust differs")
+  const output = record["output"]
+  const expectedOutput = typeof expectedAdapterAnswer === "object" && expectedAdapterAnswer !== null ? (expectedAdapterAnswer as { output?: unknown }).output : undefined
+  if (typeof output !== "object" || output === null || Array.isArray(output)) return [...problems, "public answer output is not an object"]
+  const heldOutput = output as Record<string, unknown>
+  if (JSON.stringify(Object.keys(heldOutput).sort()) !== JSON.stringify(["content", "output"])) problems.push("public answer output keys differ")
+  if (!sameJson(heldOutput["output"], expectedOutput)) problems.push("public answer output data differs")
+  const content = heldOutput["content"]
+  if (!Array.isArray(content) || content.length !== 1) {
+    problems.push("public answer content shape differs")
+  } else {
+    const part = content[0]
+    if (typeof part !== "object" || part === null || Array.isArray(part)) {
+      problems.push("public answer content part differs")
+    } else {
+      const heldPart = part as Record<string, unknown>
+      if (JSON.stringify(Object.keys(heldPart).sort()) !== JSON.stringify(["text", "type"])) problems.push("public answer content keys differ")
+      if (heldPart["type"] !== "text") problems.push("public answer content type differs")
+      if (typeof heldPart["text"] !== "string") {
+        problems.push("public answer content text differs")
+      } else {
+        try {
+          const parsed = JSON.parse(heldPart["text"]) as unknown
+          if (!sameJson(parsed, expectedOutput)) problems.push("public answer content JSON differs")
+          if (JSON.stringify(parsed) !== heldPart["text"]) problems.push("public answer content text is not canonical JSON")
+        } catch {
+          problems.push("public answer content text is not JSON")
+        }
+      }
+    }
+  }
+  return problems
+}
 
 describe("the synthetic fixture's independent request validation", () => {
   test("accepts every declared action input and every raw mutation argument with no undeclared fields", () => {
@@ -150,6 +193,17 @@ for (const candidate of ENTRIES) {
           expect(provider.state, `${action.id} preview wrote state`).toEqual(before)
           expect(provider.effects, `${action.id} preview recorded an effect`).toEqual([])
           expect(attemptsCore(provider.attempts), `${candidate.name} ${action.id} preview exact ordered trace`).toEqual(previewExpectedTrace)
+          expect(preview.answer, `${candidate.name} ${action.id} complete public preview answer`).toEqual({
+            planId: expect.any(String),
+            method: action.commit,
+            output: { account: "work", ...expectedInput },
+            changes:
+              candidate.expectedVersion === "0.0.10"
+                ? EXPECTED_PREVIEW_CHANGES[action.id]?.map((line) => line.replace("organisation's", "organization's"))
+                : EXPECTED_PREVIEW_CHANGES[action.id],
+            cost: { units: [{ per: "call", count: CONFIRM_TOOLS.has(tool) ? 2 : 1 }] },
+            trust: "untrusted"
+          })
           const planId = String(preview.answer["planId"])
 
           const askSession = await host.session([...OPEN, { action: `affinity.${action.commit}`, resource: "*", effect: "ask" }])
@@ -184,6 +238,8 @@ for (const candidate of ENTRIES) {
           expect(provider.effects[0]?.account, `${action.id} applied effect account`).toBe("work")
           expect(provider.effects[0]?.arguments, `${action.id} applied effect full arguments`).toEqual(expectedInput)
           expect(validateVendorRequest(tool, provider.effects[0]?.arguments ?? {}, { requireApproved: true }), `${action.id} applied request validation`).toEqual([])
+          const expectedAdapterAnswer = EXPECTED_ADAPTER_ANSWERS[action.id]
+          expect(publicAnswerProblems(commit.answer, expectedAdapterAnswer), `${candidate.name} ${action.id} complete public commit answer`).toEqual([])
           expect(
             effectProblems(
               provider.effects.map((entry) => entry.effect),
@@ -213,7 +269,7 @@ for (const candidate of ENTRIES) {
 
           const replay = await host.rpc(action.commit, { planId }, allow)
           expect(replay.ok, `${candidate.name} ${action.id} replay`).toBe(true)
-          if (replay.ok) expect(replay.answer).toEqual(commit.answer)
+          if (replay.ok) expect(publicAnswerProblems(replay.answer, expectedAdapterAnswer), `${candidate.name} ${action.id} replay independent public answer`).toEqual([])
           expect(provider.state, `${action.id} replay changed state`).toEqual(afterCommit)
           expect(provider.effects, `${action.id} replay dispatched again`).toHaveLength(effectCount)
           expect(provider.attempts, `${action.id} replay reached provider`).toHaveLength(attemptCount)
