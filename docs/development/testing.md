@@ -48,14 +48,19 @@ independently validates every full action and raw MCP request against the instal
 wrong payload before dispatch, restricts `confirm:false` dry runs to tools whose vendor schema declares `confirm`, and
 instruments the actual adapter boundary before validation to compare the exact ordered trace of alias, method, server
 and entire arguments (including refusals, dry runs and explicit nulls) against independent deep-frozen references for
-full requests, adapter answers, preview/commit public answers and the fixture factory spec before supplied factories
-run. It compares both actual distinct profiles and chained transitions, checks failed/unchanged mutations consume no IDs
-or effects and deleted fields drop values, and verifies exact permission requests, persisted dynamic accounts across
-reopen and terminal event cursors with owner-substitution refusal.
+full requests, adapter answers, preview/commit public answers, initial fixture state, work effects and dry-run outcomes.
+It checks the returned fixture's exact descriptors and recursively frozen arrays/public fields, allows only the newer
+`options`/`mcpStatus` defaults, and verifies the originating kit's retained adapters and tools through a disposable
+instrumented contract copy. It compares both actual distinct profiles and chained transitions, checks failed/unchanged
+mutations consume no IDs or effects and deleted fields drop values, keeps supported read replies side-effect-free while
+unknown reads fail closed, keeps upload/download expiry after the fixture clock, and verifies exact permission requests,
+persisted dynamic accounts across reopen and terminal event cursors with owner-substitution refusal.
 `test/host/synthetic-fixture.test.ts` drives the same fixture through the model-free packed SDK host for the pinned
 v0.0.10 entry and the current checkout, checking the real plugin's schema refusal of undeclared arguments, exact full
-vendor requests, ask→once prompt counts, rejected and completed replay, dynamic account removal with both complete
-original siblings, and the persisted `events_list` cursor across restart. The two account inputs are the add and remove of
+vendor requests, ask→once prompt counts, rejected and completed replay, raw MCP mutations through the packed candidate's
+registered permission gate (declined, approved and replayed decline), full account persistence and registrations reopened
+after every outcome including refusals, and persisted `events_list` cursors with owner/alias negatives, terminal
+continuation and independent event hashes. The two account inputs are the add and remove of
 the same originally absent disposable alias; their local dynamic alias effects are unsupported by the old generic
 runtime, are not counted as provider effects, and no provider effect is faked. The newer kit's `accounts.dynamic.v1`
 transitions and generic account checks remain for that kit and are not claimed by these local tests.

@@ -420,12 +420,12 @@ const EXPECTED_ADAPTER_ANSWERS_VALUE: Record<string, unknown> = {
   "affinity.issue-entity-files-download-token": {
     output: {
       url: "https://api.affinity.co/files/example-download",
-      expiresAt: "2026-12-01T00:00:00Z"
+      expiresAt: "2026-12-15T13:00:00Z"
     },
     content: [
       {
         type: "text",
-        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-01T00:00:00Z"}'
+        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-15T13:00:00Z"}'
       }
     ]
   },
@@ -813,12 +813,12 @@ const EXPECTED_ADAPTER_ANSWERS_VALUE: Record<string, unknown> = {
   "mcp:issue_entity_files_download_token": {
     output: {
       url: "https://api.affinity.co/files/example-download",
-      expiresAt: "2026-12-01T00:00:00Z"
+      expiresAt: "2026-12-15T13:00:00Z"
     },
     content: [
       {
         type: "text",
-        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-01T00:00:00Z"}'
+        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-15T13:00:00Z"}'
       }
     ]
   },
@@ -1451,12 +1451,12 @@ const EXPECTED_PERSONAL_ADAPTER_ANSWERS_VALUE: Record<string, unknown> = {
   "affinity.issue-entity-files-download-token": {
     output: {
       url: "https://api.affinity.co/files/example-download",
-      expiresAt: "2026-12-01T00:00:00Z"
+      expiresAt: "2026-12-15T13:00:00Z"
     },
     content: [
       {
         type: "text",
-        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-01T00:00:00Z"}'
+        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-15T13:00:00Z"}'
       }
     ]
   },
@@ -1844,12 +1844,12 @@ const EXPECTED_PERSONAL_ADAPTER_ANSWERS_VALUE: Record<string, unknown> = {
   "mcp:issue_entity_files_download_token": {
     output: {
       url: "https://api.affinity.co/files/example-download",
-      expiresAt: "2026-12-01T00:00:00Z"
+      expiresAt: "2026-12-15T13:00:00Z"
     },
     content: [
       {
         type: "text",
-        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-01T00:00:00Z"}'
+        text: '{"url":"https://api.affinity.co/files/example-download","expiresAt":"2026-12-15T13:00:00Z"}'
       }
     ]
   },
@@ -2071,7 +2071,7 @@ const uploadCredential = ["upload", "9000"].join("-")
 const uploadOutput = {
   url: "https://api.affinity.co/files/example-upload",
   [uploadFieldAlias]: uploadCredential,
-  expiresAt: "2026-12-01T00:00:00Z"
+  expiresAt: "2026-12-15T13:00:00Z"
 }
 const uploadAnswer = {
   output: uploadOutput,
@@ -2083,7 +2083,7 @@ const personalUploadCredential = ["upload", "9900"].join("-")
 const personalUploadOutput = {
   url: "https://api.affinity.co/files/example-upload",
   [uploadFieldAlias]: personalUploadCredential,
-  expiresAt: "2026-12-01T00:00:00Z"
+  expiresAt: "2026-12-15T13:00:00Z"
 }
 const personalUploadAnswer = {
   output: personalUploadOutput,

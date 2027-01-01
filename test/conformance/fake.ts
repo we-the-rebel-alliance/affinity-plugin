@@ -1491,6 +1491,67 @@ export function fakeContext(options: FakeOptions = {}): {
       state.feedback.push(record)
       return { id: record.id, sent: true, subject }
     }
+    if (tool === "get_calls" || tool === "get_chat_messages" || tool === "get_emails") {
+      return pageOf([], input, 20)
+    }
+    if (tool === "get_interactions_for_entity") {
+      const interactionType = input["interaction_type"]
+      if (interactionType !== 1 && interactionType !== 2 && interactionType !== 3) {
+        fail("get_interactions_for_entity.interaction_type must be 1, 2 or 3", requestId)
+      }
+      const entityType = positiveIdOrZero(input["entity_type"], "get_interactions_for_entity.entity_type", requestId)
+      const entityId = positiveId(input["entity_id"], "get_interactions_for_entity.entity_id", requestId)
+      requireEntity(state, entityType, entityId, requestId)
+      return {
+        next_page_token: null,
+        ...(interactionType === 1 ? { events: [] } : interactionType === 2 ? { chat_messages: [] } : { emails: [] })
+      }
+    }
+    if (tool === "get_meetings_for_entity") {
+      const entityType = positiveIdOrZero(input["entity_type"], "get_meetings_for_entity.entity_type", requestId)
+      const entityId = positiveId(input["entity_id"], "get_meetings_for_entity.entity_id", requestId)
+      requireEntity(state, entityType, entityId, requestId)
+      return pageOf([], input, 100)
+    }
+    if (tool === "get_notes_for_entity") {
+      const entityType = positiveIdOrZero(input["entity_type"], "get_notes_for_entity.entity_type", requestId)
+      const entityId = positiveId(input["entity_id"], "get_notes_for_entity.entity_id", requestId)
+      requireEntity(state, entityType, entityId, requestId)
+      const notes = state.notes.filter((note) =>
+        entityType === 0 ? note.personIds?.includes(entityId) : entityType === 1 ? note.companyIds?.includes(entityId) : note.opportunityIds?.includes(entityId)
+      )
+      return pageOf(notes, input, 100)
+    }
+    if (tool === "search_notes") return pageOf(state.notes, input, 100)
+    if (tool === "get_person_info") {
+      const id = positiveId(input["person_id"], "get_person_info.person_id", requestId)
+      return { data: structuredClone(requirePerson(state, id, requestId)) }
+    }
+    if (tool === "get_persons_info") {
+      const ids = positiveIds(input["person_ids"], "get_persons_info.person_ids", requestId)
+      return { data: ids.map((id) => structuredClone(requirePerson(state, id, requestId))) }
+    }
+    if (tool === "get_person_list_entries") {
+      const id = positiveId(input["person_id"], "get_person_list_entries.person_id", requestId)
+      requirePerson(state, id, requestId)
+      return pageOf(
+        state.listEntries.filter((entry) => entry.entityType === 0 && entry.entityId === id),
+        input,
+        100
+      )
+    }
+    if (tool === "get_person_relationships" || tool === "get_company_relationships" || tool === "get_field_value_changes") {
+      return pageOf([], input, 100)
+    }
+    if (tool === "get_entity_files" || tool === "search_files" || tool === "get_saved_views" || tool === "get_saved_view_list_entries") {
+      return pageOf([], input, 100)
+    }
+    if (tool === "get_opportunities_info") {
+      return { data: structuredClone(state.opportunities) }
+    }
+    if (tool === "get_suggested_field_updates_task" || tool === "list_suggested_field_updates" || tool === "list_suggested_field_updates_tasks") {
+      return pageOf([], input, 20)
+    }
     if (tool === "issue_entity_files_upload_token") {
       const entityId = positiveId(input["entity_id"], "issue_entity_files_upload_token.entity_id", requestId)
       const entityType = input["entity_type"]
@@ -1509,12 +1570,14 @@ export function fakeContext(options: FakeOptions = {}): {
         filesize,
         contentType: input["content_type"]
       })
-      return { url: "https://api.affinity.co/files/example-upload", token: `upload-${id}`, expiresAt: "2026-12-01T00:00:00Z" }
+      const expiresAt = options.now === undefined ? "2026-12-01T00:00:00Z" : new Date(options.now + 3_600_000).toISOString().replace(".000Z", "Z")
+      return { url: "https://api.affinity.co/files/example-upload", token: `upload-${id}`, expiresAt }
     }
     if (tool === "issue_entity_files_download_token") {
       const fileId = positiveId(input["file_id"], "issue_entity_files_download_token.file_id", requestId)
       state.tokens.push({ kind: "download", fileId })
-      return { url: "https://api.affinity.co/files/example-download", expiresAt: "2026-12-01T00:00:00Z" }
+      const expiresAt = options.now === undefined ? "2026-12-01T00:00:00Z" : new Date(options.now + 3_600_000).toISOString().replace(".000Z", "Z")
+      return { url: "https://api.affinity.co/files/example-download", expiresAt }
     }
     if (tool === "apply_suggested_field_updates" || tool === "dismiss_suggested_field_updates" || tool === "suggest_field_updates") {
       if (tool === "suggest_field_updates") {
@@ -1538,11 +1601,7 @@ export function fakeContext(options: FakeOptions = {}): {
       state.suggestions.push(suggestion)
       return { data: suggestion }
     }
-    if (TOOLS.includes(tool)) {
-      if (tool.startsWith("delete_") || tool.startsWith("merge_")) return { id: next(state), tool, deleted: true }
-      return { id: next(state), tool, ...structuredClone(input) }
-    }
-    throw new ToolError({ message: `Affinity has no tool ${tool}` })
+    throw new ToolError({ message: `Affinity fake has no supported reply for ${tool} (request ${requestId})` })
   }
 
   const tools = aliases.flatMap((alias) =>

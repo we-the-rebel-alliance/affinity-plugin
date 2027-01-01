@@ -18,7 +18,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Plugin } from "@opencode/plugin"
 import type { OpenCode as OpenCodeSdk } from "@opencode/sdk"
-import type { PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
+import { type PermissionRule, toolAction } from "@we-the-rebel-alliance/plugin-contract/access"
 import { decodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
 import { DECLINED_NEXT_STEP } from "@we-the-rebel-alliance/plugin-contract/register"
 import { afterAll, describe, expect, test } from "vitest"
@@ -79,6 +79,7 @@ export interface ModelFreeHost {
   readonly opencode: Host
   readonly directory: string
   rpc(method: string, input: unknown, sessionID: string): Promise<RpcResult>
+  callMcp(sessionID: string, server: string, tool: string, args: Record<string, unknown>): Promise<RpcResult>
   session(rules: readonly PermissionRule[]): Promise<string>
   mcpServers(): readonly { readonly name: string; readonly config: unknown }[]
   close(): Promise<void>
@@ -111,9 +112,14 @@ export async function startModelFreeHost(config: ModelFreeHostOptions): Promise<
   try {
     const loaded = (await import(config.entry)) as { readonly default: Plugin.Plugin }
     const servers = new Map<string, unknown>()
+    let capturedPermission:
+      | { readonly assert: (input: { readonly sessionID: string; readonly action: string; readonly resources: readonly string[] }) => Promise<unknown> }
+      | undefined
     const plugin = Plugin.define({
       id: loaded.default.id,
       async setup(ctx) {
+        const permission = (ctx as unknown as { readonly permission?: typeof capturedPermission }).permission
+        if (permission !== undefined) capturedPermission = permission
         const realTool = ctx.tool
         const tool = new Proxy(realTool, {
           get(target, prop) {
@@ -191,6 +197,22 @@ export async function startModelFreeHost(config: ModelFreeHostOptions): Promise<
         .map((method) => [method, { input: { type: "object" }, output: { type: "object" } }])
     )
     const client = opencode.rpc({ id: "affinity", methods, events: {} } as never) as unknown as Record<string, RpcCall>
+    const failureOf = (error: unknown): RpcResult => {
+      const held = error as { readonly message?: unknown; readonly data?: unknown; readonly code?: unknown }
+      const data = typeof held?.data === "object" && held.data !== null ? (held.data as Record<string, unknown>) : {}
+      const parts = [held?.message, data["message"], data["next"], String(error)].filter((part): part is string => typeof part === "string")
+      const message = parts.join(" ")
+      const code =
+        typeof data["code"] === "string"
+          ? data["code"]
+          : typeof held?.code === "string"
+            ? held.code
+            : (/(?:^|\s)([A-Z][A-Z0-9_]+):/.exec(message)?.[1] ??
+              (/permission denied|denied this ask|user declined|declined the request|Permission\.DeclinedError|Permission\.BlockedError|Permission\.CorrectedError/i.test(message)
+                ? "PERMISSION_DENIED"
+                : "UNAVAILABLE"))
+      return { ok: false, code, message }
+    }
     const rpc = async (method: string, input: unknown, sessionID: string): Promise<RpcResult> => {
       const fn = client[method]
       if (fn === undefined) throw new Error(`the host has no RPC method ${method}`)
@@ -198,19 +220,39 @@ export async function startModelFreeHost(config: ModelFreeHostOptions): Promise<
         const answer = await fn({ sessionID, input }, { location: { directory: location } })
         return { ok: true, answer: (answer ?? {}) as Record<string, unknown> }
       } catch (error) {
-        const held = error as { readonly message?: unknown; readonly data?: unknown; readonly code?: unknown }
-        const data = typeof held?.data === "object" && held.data !== null ? (held.data as Record<string, unknown>) : {}
-        const parts = [held?.message, data["message"], data["next"], String(error)].filter((part): part is string => typeof part === "string")
-        const message = parts.join(" ")
-        const code =
-          typeof data["code"] === "string" ? data["code"] : typeof held?.code === "string" ? held.code : (/(?:^|\s)([A-Z][A-Z0-9_]+):/.exec(message)?.[1] ?? "UNAVAILABLE")
-        return { ok: false, code, message }
+        return failureOf(error)
+      }
+    }
+    const callMcp = async (sessionID: string, server: string, tool: string, args: Record<string, unknown>): Promise<RpcResult> => {
+      const action = toolAction(server, tool)
+      if (capturedPermission === undefined) return { ok: false, code: "UNAVAILABLE", message: "the packed plugin did not expose its permission gate" }
+      try {
+        await capturedPermission.assert({ sessionID, action, resources: ["*"] })
+      } catch (error) {
+        return failureOf(error)
+      }
+      try {
+        const found = (await config.provider.tool.list()).find((entry) => entry.id === action)
+        if (found === undefined) return { ok: false, code: "UNAVAILABLE", message: `the fixture provider lists no ${action} tool` }
+        const answer = await found.execute(structuredClone(args), {
+          sessionID,
+          agent: "build",
+          messageID: "msg_fixture_raw",
+          id: `call_fixture_raw_${Date.now()}`,
+          signal: new AbortController().signal,
+          progress: async () => undefined,
+          codemode: false
+        } as never)
+        return { ok: true, answer: (answer ?? {}) as Record<string, unknown> }
+      } catch (error) {
+        return failureOf(error)
       }
     }
     return {
       opencode,
       directory: location,
       rpc,
+      callMcp,
       async session(rules) {
         const created = await opencode.sessions.create({ location: { directory: location }, agent: "build", permissions: rules })
         return created.id

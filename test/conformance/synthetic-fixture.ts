@@ -1496,10 +1496,10 @@ async function dispatchAffinityMcp(call: SyntheticMcpCall, context: SyntheticPro
   const input = structuredClone(call.arguments) as Record<string, unknown>
   const mutating = mutatingMcpTools.has(call.tool)
   const dryRun = mutating && CONFIRM_TOOLS.has(call.tool) && input["confirm"] === false
-  const beforeAccount = mutating ? structuredClone(state.accounts[alias]) : undefined
+  const beforeAccount = structuredClone(state.accounts[alias])
   const beforeState = dryRun ? structuredClone(state) : undefined
   const effectFor = (): void => {
-    if (beforeAccount === undefined) return
+    if (!mutating) return
     const target = targetForTool(call.tool, input, beforeAccount, state.accounts[alias])
     const effect: SyntheticEffectInput = {
       operation: `affinity.${call.tool}`,
@@ -1513,7 +1513,10 @@ async function dispatchAffinityMcp(call: SyntheticMcpCall, context: SyntheticPro
   try {
     answer = await tool.execute(input as never, {} as never)
   } catch (error) {
-    if (mutating && !dryRun && beforeAccount !== undefined && !sameJson(beforeAccount, state.accounts[alias])) effectFor()
+    if (mutating && !dryRun && !sameJson(beforeAccount, state.accounts[alias])) effectFor()
+    if (!mutating && !sameJson(beforeAccount, state.accounts[alias])) {
+      throw new Error(`UNAVAILABLE: the read tool ${call.tool} changed fixture state before failing`)
+    }
     throw error
   }
   if (dryRun) {
@@ -1524,10 +1527,12 @@ async function dispatchAffinityMcp(call: SyntheticMcpCall, context: SyntheticPro
     return answer
   }
   if (mutating) {
-    if (beforeAccount === undefined || sameJson(beforeAccount, state.accounts[alias])) {
+    if (sameJson(beforeAccount, state.accounts[alias])) {
       throw new Error(`UNAVAILABLE: the ${call.tool} mutation left fixture state unchanged`)
     }
     effectFor()
+  } else if (!sameJson(beforeAccount, state.accounts[alias])) {
+    throw new Error(`UNAVAILABLE: the read tool ${call.tool} changed fixture state`)
   }
   return answer
 }
@@ -1543,14 +1548,105 @@ export function affinityAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
  */
 function freezeSpecValue<T>(value: T): T {
   if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value
+  for (const key of Reflect.ownKeys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (descriptor !== undefined && "value" in descriptor) freezeSpecValue(descriptor.value)
+  }
   Object.freeze(value)
-  for (const key of Object.keys(value as Record<string, unknown>)) freezeSpecValue((value as Record<string, unknown>)[key])
   return value
 }
 
+function exactFrozenDataProblem(actual: unknown, expected: unknown, path: string): string | undefined {
+  if (expected === null || typeof expected !== "object") {
+    return Object.is(actual, expected) ? undefined : `${path} differs`
+  }
+  if (actual === null || typeof actual !== "object") return `${path} is not an object`
+  if (!Object.isFrozen(actual)) return `${path} is not frozen`
+  const expectedArray = Array.isArray(expected)
+  if (Array.isArray(actual) !== expectedArray) return `${path} array kind differs`
+  const prototype = Object.getPrototypeOf(actual)
+  if (expectedArray ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) return `${path} prototype differs`
+  const actualKeys = Reflect.ownKeys(actual)
+  if (actualKeys.some((key) => typeof key === "symbol")) return `${path} has a symbol key`
+  const expectedKeys = Object.keys(expected)
+  for (const key of expectedKeys) if (!Object.hasOwn(actual, key)) return `${path}.${key} is missing`
+  for (const key of Object.keys(actual)) if (!Object.hasOwn(expected, key)) return `${path}.${key} is an extra key`
+  if (expectedArray) {
+    if ((actual as readonly unknown[]).length !== (expected as readonly unknown[]).length) return `${path}.length differs`
+    for (let index = 0; index < (expected as readonly unknown[]).length; index++) {
+      if (!Object.hasOwn(actual, index)) return `${path}[${index}] is a hole`
+    }
+  }
+  for (const key of expectedKeys) {
+    const descriptor = Object.getOwnPropertyDescriptor(actual, key)
+    if (descriptor === undefined || !("value" in descriptor) || "get" in descriptor || "set" in descriptor) {
+      return `${path}.${key} is not a data property`
+    }
+    if (descriptor.configurable || descriptor.writable || !descriptor.enumerable) return `${path}.${key} has a mutable or hidden descriptor`
+    const nested = exactFrozenDataProblem(descriptor.value, (expected as Record<string, unknown>)[key], `${path}.${key}`)
+    if (nested !== undefined) return nested
+  }
+  if (expectedArray) {
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(actual, "length")
+    if (
+      lengthDescriptor === undefined ||
+      !("value" in lengthDescriptor) ||
+      lengthDescriptor.writable ||
+      lengthDescriptor.configurable ||
+      lengthDescriptor.enumerable ||
+      lengthDescriptor.value !== (expected as readonly unknown[]).length
+    ) {
+      return `${path}.length descriptor differs`
+    }
+    if (Reflect.ownKeys(actual).length !== (expected as readonly unknown[]).length + 1) return `${path} has extra keys`
+  } else if (Reflect.ownKeys(actual).length !== expectedKeys.length) {
+    return `${path} has extra keys`
+  }
+  return undefined
+}
+
+function fixtureResultProblem(
+  result: SyntheticProviderFixture,
+  expected: Readonly<Record<string, unknown>>,
+  allowNewerFields: Readonly<Record<string, unknown>>
+): string | undefined {
+  if (typeof result !== "object" || result === null || Array.isArray(result)) return "the fixture is not an object"
+  if (!Object.isFrozen(result)) return "the fixture is not frozen"
+  const prototype = Object.getPrototypeOf(result)
+  if (prototype !== Object.prototype && prototype !== null) return "the fixture prototype differs"
+  const ownKeys = Reflect.ownKeys(result)
+  if (ownKeys.some((key) => typeof key === "symbol")) return "the fixture has a symbol key"
+  for (const [key, value] of Object.entries(expected)) {
+    const descriptor = Object.getOwnPropertyDescriptor(result, key)
+    if (descriptor === undefined || !("value" in descriptor) || "get" in descriptor || "set" in descriptor) {
+      return `the fixture field ${key} is missing or not a data property`
+    }
+    if (descriptor.configurable || descriptor.writable || !descriptor.enumerable) return `the fixture field ${key} has a mutable or hidden descriptor`
+    const problem = exactFrozenDataProblem(descriptor.value, value, `fixture.${key}`)
+    if (problem !== undefined) return problem
+  }
+  for (const rawKey of ownKeys) {
+    if (typeof rawKey !== "string") return "the fixture has a symbol key"
+    const key = rawKey
+    if (Object.hasOwn(expected, key)) continue
+    const field = (allowNewerFields as Record<string, unknown>)[key]
+    if (field === undefined) return `the fixture has extra field ${key}`
+    const descriptor = Object.getOwnPropertyDescriptor(result, key)
+    if (descriptor === undefined || !("value" in descriptor) || "get" in descriptor || "set" in descriptor) {
+      return `the fixture field ${key} is not a data property`
+    }
+    if (descriptor.configurable || descriptor.writable || !descriptor.enumerable) return `the fixture field ${key} has a mutable or hidden descriptor`
+    const problem = exactFrozenDataProblem(descriptor.value, field, `fixture.${key}`)
+    if (problem !== undefined) return problem
+  }
+  return undefined
+}
+
 export function createFixture(factory: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture = syntheticProviderFixture): SyntheticProviderFixture {
-  const spec: SyntheticProviderFixtureSpec = freezeSpecValue({
+  const specFields = {
     plugin: "affinity",
+    options: {},
+    mcpStatus: {},
     accounts: [
       { alias: "work", credential: "synthetic-affinity-work", profile: {} },
       { alias: "personal", credential: "synthetic-affinity-personal", profile: {} }
@@ -1563,35 +1659,26 @@ export function createFixture(factory: (spec: SyntheticProviderFixtureSpec) => S
       tools: structuredClone(mcpTools),
       call: callAffinityMcp
     }
+  }
+  const spec = freezeSpecValue(specFields) as unknown as SyntheticProviderFixtureSpec
+  const originalCallbacks = { answerAsk: spec.answerAsk, mcpCall: spec.mcp?.call }
+  const expectedPublic: Record<string, unknown> = freezeSpecValue({
+    kind: "synthetic-provider-fixture",
+    plugin: "affinity",
+    accounts: structuredClone(spec.accounts ?? []),
+    state: structuredClone(spec.state ?? {}),
+    inputs: structuredClone(spec.inputs ?? {}),
+    expectedEffects: structuredClone(spec.expectedEffects ?? {}),
+    ...(Object.hasOwn(spec, "uncertain") ? { uncertain: structuredClone(spec.uncertain) } : {})
+  })
+  const allowedNewerFields: Record<string, unknown> = freezeSpecValue({
+    options: structuredClone((specFields as { options?: unknown }).options ?? {}),
+    mcpStatus: structuredClone((specFields as { mcpStatus?: unknown }).mcpStatus ?? {})
   })
   const result = factory(spec)
-  const expectedPublic = {
-    plugin: spec.plugin,
-    accounts: spec.accounts ?? [],
-    state: spec.state ?? {},
-    inputs: spec.inputs ?? {},
-    expectedEffects: spec.expectedEffects ?? {},
-    ...(spec.uncertain === undefined ? {} : { uncertain: spec.uncertain })
-  }
-  const actual = result as unknown as {
-    readonly kind?: unknown
-    readonly plugin?: unknown
-    readonly accounts?: unknown
-    readonly state?: unknown
-    readonly inputs?: unknown
-    readonly expectedEffects?: unknown
-    readonly uncertain?: unknown
-  }
-  const actualPublic = {
-    plugin: actual.plugin,
-    accounts: actual.accounts,
-    state: actual.state,
-    inputs: actual.inputs,
-    expectedEffects: actual.expectedEffects,
-    ...(actual.uncertain === undefined ? {} : { uncertain: actual.uncertain })
-  }
-  if (actual.kind !== "synthetic-provider-fixture" || !sameJson(actualPublic, expectedPublic) || spec.mcp?.call !== callAffinityMcp || spec.answerAsk !== affinityAnswerAsk) {
-    throw new Error("createFixture: the supplied factory returned a different fixture or substituted callbacks")
+  const problem = fixtureResultProblem(result, expectedPublic, allowedNewerFields)
+  if (problem !== undefined || spec.answerAsk !== originalCallbacks.answerAsk || spec.mcp?.call !== originalCallbacks.mcpCall) {
+    throw new Error(`createFixture: the supplied factory returned a different fixture or substituted callbacks (${problem ?? "captured callbacks changed"})`)
   }
   return result
 }

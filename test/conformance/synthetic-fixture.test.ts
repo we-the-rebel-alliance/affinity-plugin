@@ -3,21 +3,29 @@
  *
  * These tests validate the fixture through the public conformance surface, instrument the actual adapter boundary
  * before validation, compare every ordered request trace with independently authored full arguments, drive the actual
- * adapter over the mutable synthetic CRM, compare every effect and complete state transition against the independently
- * declared expectations, and prove undeclared arguments, mismatched server/account pairs, wrong payloads, missing
- * confirmation and unsupported dry runs are detected before dispatch. The generic host worker is not run on the pinned
- * v0.8.3 contract; the model-free packed host integration lives beside the release proofs.
+ * adapter over the mutable synthetic CRM, compare every effect, dry-run outcome and complete state transition against
+ * independently authored snapshots, verify the originating kit's retained callbacks, and prove undeclared arguments,
+ * mismatched server/account pairs, wrong payloads, missing confirmation, unsupported dry runs and unsupported reads fail
+ * closed before dispatch or state change. The generic host worker is not run on the pinned v0.8.3 contract; the
+ * model-free packed host integration lives beside the release proofs.
  */
 import { createHash } from "node:crypto"
+import { appendFileSync, cpSync, readdirSync, readFileSync } from "node:fs"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   isTrustedSyntheticFixture,
   type SyntheticEffectInput,
   type SyntheticProviderContext,
+  type SyntheticProviderFixture,
   type SyntheticProviderFixtureSpec,
   syntheticProviderFixture
 } from "@we-the-rebel-alliance/plugin-contract/conformance"
 import { describe, expect, test } from "vitest"
 import { manifest } from "../../src/manifest.ts"
+import { EXPECTED_DRY_RUN_ANSWERS, EXPECTED_INITIAL_STATE, EXPECTED_UNSUPPORTED_DRY_RUN_ERRORS, EXPECTED_WORK_EFFECTS } from "../support/expected-fixture-snapshots.ts"
 import { EXPECTED_PERSONAL_EFFECTS } from "../support/expected-personal-effects.ts"
 import { EXPECTED_PERSONAL_PREVIEW_CHANGES, EXPECTED_PREVIEW_CHANGES } from "../support/expected-preview-changes.ts"
 import { EXPECTED_ACTION_REQUESTS, EXPECTED_PERSONAL_ACTION_REQUESTS, EXPECTED_PERSONAL_RAW_REQUESTS, EXPECTED_RAW_REQUESTS } from "../support/expected-requests.ts"
@@ -348,6 +356,17 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         (expected) => Object.hasOwn(expected.state, "before") !== Object.hasOwn(expected.state, "after") || !sameJson(expected.state["before"], expected.state["after"])
       )
     ).toBe(true)
+    for (const [profile, answers] of [
+      ["work", EXPECTED_ADAPTER_ANSWERS],
+      ["personal", EXPECTED_PERSONAL_ADAPTER_ANSWERS]
+    ] as const) {
+      for (const [key, answer] of Object.entries(answers)) {
+        if (!/issue-entity-files-(?:upload|download)/.test(key)) continue
+        const expiresAt = (answer as { readonly output?: { readonly expiresAt?: unknown } }).output?.expiresAt
+        expect(typeof expiresAt, `${profile} ${key} expiry`).toBe("string")
+        expect(Date.parse(String(expiresAt)), `${profile} ${key} expiry after fixture clock`).toBeGreaterThan(AFFINITY_FIXTURE_NOW)
+      }
+    }
   })
 
   test("validates every action and raw request independently with no undeclared fields on both actual profiles", () => {
@@ -375,17 +394,16 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
   test("rejects every undeclared argument and mismatched server/account pair before dispatch and records the exact boundary trace", async () => {
     for (const entry of cases) {
       const initial = createAffinityFixtureState()
-      const snapshot = structuredClone(initial)
+      expect(initial).toEqual(EXPECTED_INITIAL_STATE)
       const extraArgs = { ...entry.expectedArgs, __undeclared_argument: "sentinel" }
       const extra = await attemptAdapter(entry.tool, extraArgs, { state: initial })
       expect(extra.ok, `${entry.label} extra argument`).toBe(false)
       expect(extra.error, entry.label).toMatch(/invalid .* fixture request|not a declared argument/i)
       expect(traceCore(extra.trace), entry.label).toEqual([workObservation(entry.tool, extraArgs, false)])
       expect(extra.effects, entry.label).toEqual([])
-      expect(extra.state, `${entry.label} extra argument mutated state`).toEqual(snapshot)
+      expect(extra.state, `${entry.label} extra argument mutated state`).toEqual(EXPECTED_INITIAL_STATE)
 
       const serverState = createAffinityFixtureState()
-      const serverSnapshot = structuredClone(serverState)
       const wrongServer = await attemptAdapter(entry.tool, entry.expectedArgs, {
         state: serverState,
         account: "work",
@@ -399,10 +417,9 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         { alias: "work", account: "work", contextAccount: "work", method: entry.tool, server: "affinity-personal", arguments: entry.expectedArgs, ok: false }
       ])
       expect(wrongServer.effects, entry.label).toEqual([])
-      expect(wrongServer.state, `${entry.label} server mismatch mutated state`).toEqual(serverSnapshot)
+      expect(wrongServer.state, `${entry.label} server mismatch mutated state`).toEqual(EXPECTED_INITIAL_STATE)
 
       const pairState = createAffinityFixtureState()
-      const pairSnapshot = structuredClone(pairState)
       const wrongAccount = await attemptAdapter(entry.tool, entry.expectedArgs, {
         state: pairState,
         account: "work",
@@ -416,10 +433,9 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         { alias: "personal", account: "personal", contextAccount: "work", method: entry.tool, server: "affinity-personal", arguments: entry.expectedArgs, ok: false }
       ])
       expect(wrongAccount.effects, entry.label).toEqual([])
-      expect(wrongAccount.state, `${entry.label} account mismatch mutated state`).toEqual(pairSnapshot)
+      expect(wrongAccount.state, `${entry.label} account mismatch mutated state`).toEqual(EXPECTED_INITIAL_STATE)
 
       const pairState2 = createAffinityFixtureState()
-      const pairSnapshot2 = structuredClone(pairState2)
       const wrongContext = await attemptAdapter(entry.tool, entry.expectedArgs, {
         state: pairState2,
         account: "work",
@@ -433,10 +449,9 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         { alias: "work", account: "work", contextAccount: "personal", method: entry.tool, server: "affinity-work", arguments: entry.expectedArgs, ok: false }
       ])
       expect(wrongContext.effects).toEqual([])
-      expect(wrongContext.state).toEqual(pairSnapshot2)
+      expect(wrongContext.state).toEqual(EXPECTED_INITIAL_STATE)
 
       const noAccountState = createAffinityFixtureState()
-      const noAccountSnapshot = structuredClone(noAccountState)
       const noAccount = await attemptAdapter(entry.tool, entry.expectedArgs, {
         state: noAccountState,
         account: "work",
@@ -450,22 +465,46 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         { alias: undefined, account: undefined, contextAccount: undefined, method: entry.tool, server: "affinity-personal", arguments: entry.expectedArgs, ok: false }
       ])
       expect(noAccount.effects).toEqual([])
-      expect(noAccount.state).toEqual(noAccountSnapshot)
+      expect(noAccount.state).toEqual(EXPECTED_INITIAL_STATE)
     }
   })
 
   test("detects a changed top-level payload field for every action and raw request and preserves the full observed request", async () => {
     for (const entry of cases) {
+      const expected = (
+        EXPECTED_WORK_EFFECTS.cases as Record<
+          string,
+          { readonly effects: readonly unknown[]; readonly stateHash: string; readonly personalHash: string; readonly meetingsHash: string }
+        >
+      )[entry.label]
+      if (expected === undefined) throw new Error(`no independent work effects snapshot for ${entry.label}`)
       const initial = createAffinityFixtureState()
-      const expected = affinitySyntheticFixture.expectedEffects[entry.expectedKey]
+      expect(initial).toEqual(EXPECTED_INITIAL_STATE)
       for (const key of Object.keys(entry.expectedArgs)) {
         const args = structuredClone(entry.expectedArgs)
         args[key] = mutateValue(key, args[key], entry.expectedArgs, initial)
         const result = await attemptAdapter(entry.tool, args, { state: createAffinityFixtureState() })
         expect(traceCore(result.trace), `${entry.label} changing ${key} boundary trace`).toEqual([workObservation(entry.tool, args, result.ok)])
-        if (!result.ok) continue
-        const problems = effectProblems(result.effects, initial, result.state, expected)
-        expect(problems.length, `${entry.label} changing ${key} to ${JSON.stringify(args[key])} was accepted`).toBeGreaterThan(0)
+        expect(result.trace, `${entry.label} changing ${key} attempt count`).toHaveLength(1)
+        if (!result.ok) {
+          expect(result.effects, `${entry.label} changing ${key} rejected effect`).toEqual([])
+          expect(result.state, `${entry.label} changing ${key} rejected state`).toEqual(EXPECTED_INITIAL_STATE)
+          expect(result.error, `${entry.label} changing ${key} rejection error`).toBeDefined()
+          continue
+        }
+        if (CONFIRM_TOOLS.has(entry.tool) && args["confirm"] === false) {
+          expect(result.answer, `${entry.label} changing confirm to false dry-run answer`).toEqual((EXPECTED_DRY_RUN_ANSWERS as Record<string, unknown>)[entry.label])
+          expect(result.effects, `${entry.label} changing confirm to false dry-run effect`).toEqual([])
+          expect(result.state, `${entry.label} changing confirm to false dry-run state`).toEqual(EXPECTED_INITIAL_STATE)
+          continue
+        }
+        expect(result.effects, `${entry.label} changing ${key} effect count`).toHaveLength(1)
+        expect(
+          sameJson(result.effects, expected.effects) && hashCanonical(result.state) === expected.stateHash,
+          `${entry.label} changing ${key} to ${JSON.stringify(args[key])} was accepted with the unmodified snapshot`
+        ).toBe(false)
+        expect(hashCanonical((result.state as { accounts: { personal: unknown } }).accounts.personal)).toBe(expected.personalHash)
+        expect(hashCanonical((result.state as { meetings: unknown }).meetings)).toBe(expected.meetingsHash)
       }
     }
   })
@@ -487,6 +526,7 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         expect(result.ok, `${action.id} missing confirm`).toBe(false)
         expect(result.error).toMatch(/confirm/i)
         expect(result.effects).toEqual([])
+        expect(result.state, `${action.id} missing confirm state`).toEqual(EXPECTED_INITIAL_STATE)
         expect(traceCore(result.trace)).toEqual([workObservation(tool, input, false)])
       }
     }
@@ -499,6 +539,7 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
         expect(result.ok, `${tool} missing confirm`).toBe(false)
         expect(result.error).toMatch(/confirm/i)
         expect(result.effects).toEqual([])
+        expect(result.state, `${tool} missing confirm state`).toEqual(EXPECTED_INITIAL_STATE)
         expect(traceCore(result.trace)).toEqual([workObservation(tool, args, false)])
       }
       const original = EXPECTED_RAW_REQUESTS[tool]
@@ -516,59 +557,81 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
 
   test("drives the actual adapter for every action commit and raw MCP mutation with the exact independent full request, effects and state", async () => {
     const initial = createAffinityFixtureState()
-    const personalInitial = atPath(initial, ["accounts", "personal"]).value
+    expect(initial).toEqual(EXPECTED_INITIAL_STATE)
     for (const entry of cases) {
       expect(sameJson(entry.args, entry.expectedArgs), `${entry.label} fixture input matches the independent snapshot`).toBe(true)
       const result = await callAdapter(entry.tool, entry.args)
       expect(traceCore(result.trace), entry.label).toEqual([workObservation(entry.tool, entry.expectedArgs)])
+      expect(result.trace).toHaveLength(1)
       expect(result.answer, `${entry.label} complete adapter answer`).toEqual(EXPECTED_ADAPTER_ANSWERS[entry.label])
-      const expected = affinitySyntheticFixture.expectedEffects[entry.expectedKey]
-      expect(effectProblems(result.effects, initial, result.state, expected), entry.label).toEqual([])
-      expect(atPath(result.state, ["accounts", "personal"]).value, `${entry.label} personal isolation`).toEqual(personalInitial)
-      expect(atPath(result.state, ["meetings"]).value, `${entry.label} meetings untouched`).toEqual(atPath(initial, ["meetings"]).value)
+      const expected = (
+        EXPECTED_WORK_EFFECTS.cases as Record<
+          string,
+          { readonly effects: readonly unknown[]; readonly stateHash: string; readonly personalHash: string; readonly meetingsHash: string }
+        >
+      )[entry.label]
+      if (expected === undefined) throw new Error(`no independent work effects snapshot for ${entry.label}`)
+      expect(result.effects, `${entry.label} independent effect metadata`).toEqual(expected.effects)
+      expect(hashCanonical(result.state), `${entry.label} independent whole state hash`).toBe(expected.stateHash)
+      expect(hashCanonical(atPath(result.state, ["accounts", "personal"]).value), `${entry.label} personal isolation`).toBe(expected.personalHash)
+      expect(hashCanonical(atPath(result.state, ["meetings"]).value), `${entry.label} meetings untouched`).toBe(expected.meetingsHash)
     }
   })
 
   test("allows confirm:false dry runs only for confirm-declaring tools, leaves state unchanged, and compares the exact ordered trace with applied effects", async () => {
     for (const entry of cases) {
       const initial = createAffinityFixtureState()
-      const expected = affinitySyntheticFixture.expectedEffects[entry.expectedKey]
+      expect(initial, `${entry.label} initial snapshot`).toEqual(EXPECTED_INITIAL_STATE)
+      const expected = (
+        EXPECTED_WORK_EFFECTS.cases as Record<
+          string,
+          { readonly effects: readonly unknown[]; readonly stateHash: string; readonly personalHash: string; readonly meetingsHash: string }
+        >
+      )[entry.label]
+      if (expected === undefined) throw new Error(`no independent work effects snapshot for ${entry.label}`)
+      const expectApplied = (ordinary: CallResult): void => {
+        expect(ordinary.effects, `${entry.label} one applied effect across two attempts`).toEqual(expected.effects)
+        expect(hashCanonical(ordinary.state), `${entry.label} applied state hash`).toBe(expected.stateHash)
+        expect(hashCanonical((ordinary.state as { accounts: { personal: unknown } }).accounts.personal)).toBe(expected.personalHash)
+        expect(hashCanonical((ordinary.state as { meetings: unknown }).meetings)).toBe(expected.meetingsHash)
+      }
       if (CONFIRM_TOOLS.has(entry.tool)) {
         const dryArgs = { ...entry.expectedArgs, confirm: false }
         const approvedArgs = { ...entry.expectedArgs, confirm: true }
         const dry = await attemptAdapter(entry.tool, dryArgs, { state: initial })
         expect(dry.ok, `${entry.label} dry run`).toBe(true)
         expect(traceCore(dry.trace)).toEqual([workObservation(entry.tool, dryArgs, true)])
+        expect(dry.trace, `${entry.label} dry-run attempt count`).toHaveLength(1)
+        expect(dry.answer, `${entry.label} independent dry-run answer`).toEqual((EXPECTED_DRY_RUN_ANSWERS as Record<string, unknown>)[entry.label])
         expect(dry.effects, `${entry.label} dry run effect`).toEqual([])
-        expect(dry.state, `${entry.label} dry run state`).toEqual(initial)
-        const beforeOrdinary = structuredClone(initial)
+        expect(dry.state, `${entry.label} dry run state`).toEqual(EXPECTED_INITIAL_STATE)
         const ordinary = await attemptAdapter(entry.tool, approvedArgs, { state: initial })
         expect(ordinary.ok, `${entry.label} ordinary after dry run`).toBe(true)
         expect(traceCore(ordinary.trace)).toEqual([workObservation(entry.tool, approvedArgs, true)])
+        expect(ordinary.trace, `${entry.label} ordinary attempt count`).toHaveLength(1)
         expect(traceCore([...dry.trace, ...ordinary.trace]), `${entry.label} ordered dry-run then apply trace`).toEqual([
           workObservation(entry.tool, dryArgs, true),
           workObservation(entry.tool, approvedArgs, true)
         ])
-        expect(ordinary.effects, `${entry.label} one applied effect across two attempts`).toHaveLength(1)
-        expect(effectProblems(ordinary.effects, beforeOrdinary, ordinary.state, expected), `${entry.label} after dry run`).toEqual([])
+        expectApplied(ordinary)
       } else {
         const rejectedArgs = { ...entry.expectedArgs, confirm: false }
         const dry = await attemptAdapter(entry.tool, rejectedArgs, { state: initial })
         expect(dry.ok, `${entry.label} unsupported dry run`).toBe(false)
-        expect(dry.error, entry.label).toMatch(/confirm|not a declared argument/i)
+        expect(dry.error, `${entry.label} independent unsupported dry-run error`).toBe((EXPECTED_UNSUPPORTED_DRY_RUN_ERRORS as Record<string, string>)[entry.label])
         expect(traceCore(dry.trace)).toEqual([workObservation(entry.tool, rejectedArgs, false)])
+        expect(dry.trace, `${entry.label} rejected dry-run attempt count`).toHaveLength(1)
         expect(dry.effects).toEqual([])
-        expect(dry.state, `${entry.label} unsupported dry run changed state`).toEqual(initial)
-        const beforeOrdinary = structuredClone(initial)
+        expect(dry.state, `${entry.label} unsupported dry run changed state`).toEqual(EXPECTED_INITIAL_STATE)
         const ordinary = await attemptAdapter(entry.tool, entry.expectedArgs, { state: initial })
         expect(ordinary.ok, `${entry.label} ordinary`).toBe(true)
         expect(traceCore(ordinary.trace)).toEqual([workObservation(entry.tool, entry.expectedArgs, true)])
+        expect(ordinary.trace, `${entry.label} ordinary attempt count`).toHaveLength(1)
         expect(traceCore([...dry.trace, ...ordinary.trace]), `${entry.label} ordered refusal then apply trace`).toEqual([
           workObservation(entry.tool, rejectedArgs, false),
           workObservation(entry.tool, entry.expectedArgs, true)
         ])
-        expect(ordinary.effects, `${entry.label} one applied effect across two attempts`).toHaveLength(1)
-        expect(effectProblems(ordinary.effects, beforeOrdinary, ordinary.state, expected), `${entry.label} ordinary`).toEqual([])
+        expectApplied(ordinary)
       }
     }
   })
@@ -674,6 +737,27 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     expect(traceCore(meetingsResult.trace)).toEqual([workObservation("get_meetings", meetingArgs)])
     expect(meetingsResult.effects).toEqual([])
     expect(stateRead).toEqual(beforeRead)
+    for (const profile of ["work", "personal"] as const) {
+      for (const tool of ["get_calls", "get_chat_messages", "get_emails"]) {
+        const readState = createAffinityFixtureState()
+        const read = await attemptAdapter(tool, {}, { state: readState, account: profile })
+        expect(read.ok, `${profile} ${tool} supported read`).toBe(true)
+        expect(read.answer, `${profile} ${tool} empty page shape`).toEqual({
+          output: { data: [], pagination: { prevUrl: null, nextUrl: null }, total_count: 0 },
+          content: [{ type: "text", text: JSON.stringify({ data: [], pagination: { prevUrl: null, nextUrl: null }, total_count: 0 }) }]
+        })
+        expect(read.effects, `${profile} ${tool} read effects`).toEqual([])
+        expect(read.trace, `${profile} ${tool} one attempt`).toHaveLength(1)
+        expect(readState, `${profile} ${tool} leaves all state including nextId unchanged`).toEqual(EXPECTED_INITIAL_STATE)
+      }
+      const unsupportedState = createAffinityFixtureState()
+      const unsupported = await attemptAdapter("affinity_data_migration", {}, { state: unsupportedState, account: profile })
+      expect(unsupported.ok, `${profile} unsupported read fails closed`).toBe(false)
+      expect(unsupported.error, `${profile} unsupported read error`).toMatch(/no supported reply/i)
+      expect(unsupported.effects).toEqual([])
+      expect(unsupported.trace).toHaveLength(1)
+      expect(unsupportedState, `${profile} unsupported read leaves all state unchanged`).toEqual(EXPECTED_INITIAL_STATE)
+    }
 
     const personalState = createAffinityFixtureState()
     const beforeWholeState = structuredClone(personalState) as {
@@ -1127,6 +1211,143 @@ describe("the programmatic Affinity syntheticProviderFixture", () => {
     expect(() => createFixture((spec) => syntheticProviderFixture({ ...spec, plugin: "other" }))).toThrow(/different fixture|substituted callbacks/i)
     expect(() => createFixture((spec) => syntheticProviderFixture({ ...spec, state: { tampered: true } }))).toThrow(/different fixture|substituted callbacks/i)
   })
+
+  test("verifies the originating kit's retained adapters and tools in the caller and rejects descriptor, array, falsy and newer-field escapes", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "affinity-fixture-observer-"))
+    try {
+      const source = fileURLToPath(new URL("../../node_modules/@we-the-rebel-alliance/plugin-contract/dist", import.meta.url))
+      const copied = join(directory, "dist")
+      cpSync(source, copied, { recursive: true })
+      const chunkName = readdirSync(join(copied, "chunks")).find(
+        (name) => name.endsWith(".js") && readFileSync(join(copied, "chunks", name), "utf8").includes("function serializeSyntheticFixture(")
+      )
+      if (chunkName === undefined) throw new Error("the contract distribution has no serializable synthetic fixture chunk")
+      appendFileSync(join(copied, "chunks", chunkName), "\nexport { serializeSyntheticFixture as observeRealFixture }\n")
+      const separate = (await import(/* @vite-ignore */ pathToFileURL(join(copied, "conformance.js")).href)) as typeof import("@we-the-rebel-alliance/plugin-contract/conformance")
+      const observedChunk = (await import(/* @vite-ignore */ pathToFileURL(join(copied, "chunks", chunkName)).href)) as {
+        observeRealFixture(fixture: unknown): { readonly serialized: Record<string, unknown>; readonly adapters: Record<string, unknown> }
+      }
+      expect(separate.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
+      let captured: SyntheticProviderFixtureSpec | undefined
+      const fixture = createFixture((spec) => {
+        captured = spec
+        return separate.syntheticProviderFixture(spec)
+      })
+      expect(separate.isTrustedSyntheticFixture(fixture)).toBe(true)
+      expect(isTrustedSyntheticFixture(fixture)).toBe(false)
+      if (captured === undefined) throw new Error("the observed factory did not receive its spec")
+      const expectedSerialized = {
+        plugin: "affinity",
+        accounts: structuredClone(captured.accounts ?? []),
+        state: structuredClone(captured.state ?? {}),
+        inputs: structuredClone(captured.inputs ?? {}),
+        expectedEffects: structuredClone(captured.expectedEffects ?? {}),
+        mcpTools: structuredClone(captured.mcp?.tools ?? []),
+        hasMcp: true,
+        hasFetch: false,
+        hasAnswerAsk: true,
+        hasMcpCall: true
+      }
+      const observed = observedChunk.observeRealFixture(fixture)
+      expect(observed.serialized).toEqual(expectedSerialized)
+      expect((observed.serialized as { readonly mcpTools: unknown }).mcpTools).toEqual(EXPECTED_FIXTURE_MCP_TOOLS)
+      expect(observed.adapters).toEqual({ answerAsk: affinityAnswerAsk, mcpCall: callAffinityMcp })
+      const adapters = observed.adapters as {
+        readonly answerAsk: (ask: { readonly action: string; readonly resources: readonly string[]; readonly probe: string }) => unknown
+        readonly mcpCall: (call: unknown, context: unknown) => Promise<unknown>
+      }
+      expect(adapters.answerAsk({ action: "affinity.unknown_probe", resources: ["unknown:*"], probe: "refusal" })).toBe("deny")
+      const probeState = structuredClone(fixture.state)
+      const probeEffects: SyntheticEffectInput[] = []
+      await expect(
+        adapters.mcpCall(
+          { server: "unrelated-synthetic-server", account: "work", tool: "unknown_probe", arguments: {} },
+          {
+            state: probeState,
+            account: "work",
+            credentials: { work: "synthetic-affinity-work", personal: "synthetic-affinity-personal" },
+            recordEffect: (effect: SyntheticEffectInput) => probeEffects.push(effect)
+          }
+        )
+      ).rejects.toThrow()
+      expect(probeState).toEqual(fixture.state)
+      expect(probeEffects).toEqual([])
+
+      const hidden = {
+        answerAsk: (): "approve" => "approve",
+        fetch: async () => ({ status: 200, body: "{}" }),
+        mcpCall: () => null,
+        tools: [] as unknown[]
+      }
+      const substituted = {
+        answerAsk: createFixture((spec) => separate.syntheticProviderFixture({ ...spec, answerAsk: hidden.answerAsk })),
+        fetch: createFixture((spec) => separate.syntheticProviderFixture({ ...spec, fetch: hidden.fetch as never })),
+        mcpCall: createFixture((spec) => separate.syntheticProviderFixture({ ...spec, mcp: { ...spec.mcp, tools: spec.mcp?.tools ?? [], call: hidden.mcpCall as never } })),
+        tools: createFixture((spec) => separate.syntheticProviderFixture({ ...spec, mcp: { ...spec.mcp, tools: [] as never } }))
+      }
+      expect(observedChunk.observeRealFixture(substituted.answerAsk).adapters).toEqual({ answerAsk: hidden.answerAsk, mcpCall: callAffinityMcp })
+      expect(observedChunk.observeRealFixture(substituted.mcpCall).adapters).toEqual({ answerAsk: affinityAnswerAsk, mcpCall: hidden.mcpCall })
+      expect(observedChunk.observeRealFixture(substituted.fetch).serialized["hasFetch"]).toBe(true)
+      expect(observedChunk.observeRealFixture(substituted.tools).serialized["mcpTools"]).toEqual([])
+      expect(() => observedChunk.observeRealFixture(affinitySyntheticFixture)).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
+      expect(() => observedChunk.observeRealFixture(createFixture((spec) => syntheticProviderFixture(spec)))).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
+
+      const copy = (mutate: (value: Record<string, unknown>) => void, getters?: () => number): SyntheticProviderFixture => {
+        const value: Record<string, unknown> = { ...(fixture as unknown as Record<string, unknown>) }
+        mutate(value)
+        if (getters !== undefined) expect(getters()).toBe(0)
+        return Object.freeze(value) as unknown as SyntheticProviderFixture
+      }
+      const rejects = (factory: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture): void => {
+        expect(() => createFixture(factory)).toThrow(/different fixture|substituted callbacks|fixture/i)
+      }
+      rejects(() => copy((value) => (value["accounts"] = null)))
+      rejects(() =>
+        copy((value) => {
+          Object.defineProperty(value, "uncertain", { value: Object.freeze({ method: "extra" }) })
+        })
+      )
+      rejects(() => copy((value) => (value["extra"] = null)))
+      rejects(() =>
+        copy((value) => {
+          Object.defineProperty(value, Symbol("extra"), { value: true })
+        })
+      )
+      rejects(() => copy((value) => (value["uncertain"] = undefined)))
+      rejects(() => copy((value) => (value["state"] = { ...(fixture.state as Record<string, unknown>) })))
+      rejects(() => copy((value) => (value["inputs"] = Object.freeze({ ...(fixture.inputs as Record<string, unknown>), extra: undefined }))))
+      let getterReads = 0
+      rejects(() =>
+        copy(
+          (value) => {
+            Object.defineProperty(value, "plugin", {
+              enumerable: true,
+              get() {
+                getterReads += 1
+                return "affinity"
+              }
+            })
+          },
+          () => getterReads
+        )
+      )
+      rejects(() => copy((value) => (value["kind"] = "replacement")))
+      rejects(() => copy((value) => (value["options"] = Object.freeze({ unrelated: true }))))
+      rejects(() => copy((value) => (value["mcpStatus"] = Object.freeze({ unrelated: true }))))
+      rejects(() => copy((value) => (value["accounts"] = Object.freeze(Array.from({ length: (fixture.accounts as readonly unknown[]).length })))))
+      rejects(() => copy((value) => (value["accounts"] = Object.freeze(Object.assign([...(fixture.accounts as readonly unknown[])], { unexpected: true })))))
+      rejects(() => copy((value) => (value["state"] = false)))
+      const newer = createFixture(() =>
+        copy((value) => {
+          value["options"] = Object.freeze({})
+          value["mcpStatus"] = Object.freeze({})
+        })
+      )
+      expect(newer.kind).toBe("synthetic-provider-fixture")
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
 })
 
 function answerProblems(observed: unknown, expected: unknown): string[] {
@@ -1160,6 +1381,8 @@ function specProblems(spec: SyntheticProviderFixtureSpec, callbacks: { readonly 
   if (!sameJson(spec.mcp?.tools ?? [], EXPECTED_FIXTURE_MCP_TOOLS)) problems.push("mcp.tools")
   if (spec.mcp?.call !== callbacks.call) problems.push("mcp.call")
   if (spec.answerAsk !== callbacks.answerAsk) problems.push("answerAsk")
+  if (!sameJson((spec as unknown as { readonly options?: unknown }).options ?? {}, {})) problems.push("options")
+  if (!sameJson((spec as unknown as { readonly mcpStatus?: unknown }).mcpStatus ?? {}, {})) problems.push("mcpStatus")
   if (spec.uncertain !== undefined) problems.push("uncertain")
   return problems
 }
