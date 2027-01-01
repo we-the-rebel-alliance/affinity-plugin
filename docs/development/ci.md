@@ -23,7 +23,9 @@ The workflow also runs on `merge_group`, so a merge queue waits for the same gat
 superseded pull request run but never a push to `master`.
 
 The gate is the same one a person runs locally with `npm ci --ignore-scripts && npm run check` and
-`mkdocs build --strict`; see [Testing](testing.md).
+`mkdocs build --strict`; see [Testing](testing.md). `plugin-kit check` in that gate is separate from the vitest suites:
+its T1 host gate can use a trusted programmatic synthetic provider fixture, but the CLI invocation in CI cannot import a
+fixture path, so its provider-dependent T1 checks remain unproven there.
 
 ## The other workflows
 

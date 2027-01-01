@@ -162,20 +162,33 @@ export const COMPANIES = {
   pagination: { prevUrl: null, nextUrl: null }
 }
 
+/** One field value sent with a create call. */
+export interface FieldValueInput {
+  readonly id: string
+  readonly type: string
+  readonly data: unknown
+}
+
 /** One synthetic company record. */
 export interface CompanyRecord {
   readonly id: number
   readonly name?: string
   readonly domain?: string
+  readonly personIds?: number[]
+  readonly fields?: readonly FieldValueInput[]
+  /** Internal synthetic marker naming the duplicate ids merged into this primary. */
+  mergedIds?: number[]
 }
 
 /** One dropdown option on a synthetic field. */
 export interface DropdownOption {
   readonly id: number
   readonly text: string
+  readonly optionType?: string
   readonly color?: string
   readonly statusCategory?: string
   readonly rank?: number
+  readonly winRate?: number | null
 }
 
 /** One field on a synthetic list or entity type. */
@@ -213,6 +226,9 @@ export interface PersonRecord {
   firstName?: string
   lastName?: string
   emails?: string[]
+  companyIds?: number[]
+  fields?: readonly FieldValueInput[]
+  mergedIds?: number[]
 }
 
 /** One synthetic opportunity or deal. */
@@ -222,6 +238,8 @@ export interface OpportunityRecord {
   listId?: number
   companyIds?: number[]
   personIds?: number[]
+  restricted?: boolean
+  fields?: readonly FieldValueInput[]
 }
 
 /** One synthetic note. */
@@ -232,6 +250,11 @@ export interface NoteRecord {
   personIds?: number[]
   companyIds?: number[]
   opportunityIds?: number[]
+  meetingId?: number
+  parentNoteId?: number
+  sharingType?: string
+  shareWithPersonIds?: number[]
+  shareWithTeamIds?: number[]
 }
 
 /** One synthetic reminder. */
@@ -239,9 +262,13 @@ export interface ReminderRecord {
   readonly id: number
   ownerId?: number
   reminderType?: string
-  content?: string
-  dueDate?: string
-  isCompleted?: boolean
+  entityId?: number
+  entityType?: number
+  content?: string | null
+  dueDate?: string | null
+  resetType?: string | null
+  reminderDays?: number | null
+  isCompleted?: boolean | null
 }
 
 /** The mutable synthetic CRM state for one account alias. */
@@ -451,8 +478,15 @@ export interface FakeOptions {
   readonly reminders?: readonly ReminderRecord[] | undefined
   /** A custom whoami answer per alias, when a test needs exact ids, missing scopes or another grant shape. */
   readonly users?: Readonly<Partial<Record<"work" | "personal", unknown>>> | undefined
+  /** Mutable CRM state to drive, when a test supplies its own fixture state instead of the seeded default. */
+  readonly crm?: Record<"work" | "personal", SyntheticCrm> | undefined
   /** Answer one tool with a failure after its synthetic state change, to prove an uncertain commit is visible. */
   readonly failAfterEffect?: { readonly tool: string; readonly message: string } | undefined
+}
+
+/** Fresh mutable synthetic CRM state for the two aliases, usable by a programmatic provider fixture. */
+export function createSyntheticCrmState(): Record<"work" | "personal", SyntheticCrm> {
+  return { work: seedCrm("work"), personal: seedCrm("personal") }
 }
 
 /** One recorded call: the alias, the vendor tool, its input and the request id. */
@@ -474,14 +508,20 @@ const MEETING_KEYS = /^(startTime|createdAt)(>=|<=|>|<)(\S+Z)$/
 /** The meeting a filter's text keeps: Affinity's filter language, `a & b`, with disjuncts joined by ` | `. */
 export function matcher(filter: unknown): (meeting: Record<string, unknown>) => boolean {
   const text = String(filter)
-  const disjuncts = (text.includes(" | ") ? text.split(" | ").map((part) => /^\((.*)\)$/.exec(part)?.[1]) : [text]).map((part) =>
-    part?.split(" & ").map((condition) => MEETING_KEYS.exec(condition))
+  const conditions = (text.includes(" | ") ? text.split(" | ").map((part) => /^\((.*)\)$/.exec(part)?.[1]) : [text]).map((part) =>
+    part?.split(" & ").map((condition) => {
+      const match = MEETING_KEYS.exec(condition)
+      if (match === null || match[1] === undefined || match[2] === undefined || match[3] === undefined) {
+        throw new ToolError({ message: `Invalid filter_expr: ${text}` })
+      }
+      return { field: match[1], op: match[2], bound: match[3] }
+    })
   )
-  if (disjuncts.some((conditions) => conditions === undefined || conditions.some((condition) => condition === null))) {
+  if (conditions.some((clause) => clause === undefined)) {
     throw new ToolError({ message: `Invalid filter_expr: ${text}` })
   }
   const holds = (value: number, op: string, bound: number) => (op === ">=" ? value >= bound : op === "<=" ? value <= bound : op === ">" ? value > bound : value < bound)
-  return (meeting) => disjuncts.some((conditions) => conditions!.every((match) => holds(Date.parse(String(meeting[match![1]!])), match![2]!, Date.parse(match![3]!))))
+  return (meeting) => conditions.some((clause) => clause?.every((match) => holds(Date.parse(String(meeting[match.field])), match.op, Date.parse(match.bound))) === true)
 }
 
 /** A get_meetings answer: matching meetings, newest first as Affinity may answer, paged by an opaque cursor. */
@@ -570,13 +610,16 @@ const companyMatches = (company: CompanyRecord, term: string | undefined) => {
 }
 const fieldsWithIds = (fields: readonly FieldRecord[]) => fields.map((field) => structuredClone(field))
 const upsertMap = (upserts: unknown): Record<string, unknown> => {
-  if (isRecord(upserts)) return { ...upserts }
+  if (isRecord(upserts)) return structuredClone(upserts)
   if (!Array.isArray(upserts)) return {}
   const updated: Record<string, unknown> = {}
   for (const entry of upserts) {
     if (!isRecord(entry)) continue
     const key = entry["field_id"] ?? entry["fieldId"] ?? entry["id"]
-    if (typeof key === "string" || typeof key === "number") updated[String(key)] = entry["value"] ?? entry["values"] ?? entry["field_value"]
+    if (typeof key !== "string" && typeof key !== "number") continue
+    if (Object.hasOwn(entry, "value")) updated[String(key)] = structuredClone(entry["value"])
+    else if (Object.hasOwn(entry, "values")) updated[String(key)] = structuredClone(entry["values"])
+    else if (Object.hasOwn(entry, "field_value")) updated[String(key)] = structuredClone(entry["field_value"])
   }
   return updated
 }
@@ -591,12 +634,73 @@ export function fakeContext(options: FakeOptions = {}): {
   const aliases = ["work", "personal"] as const
   const meetings: Record<string, readonly Record<string, unknown>[]> = options.meetings ?? { work: WORK_MEETINGS, personal: PERSONAL_MEETINGS }
   const users: Record<string, unknown> = { work: options.users?.work ?? WORK_USER, personal: options.users?.personal ?? PERSONAL_USER }
-  const crm: Record<"work" | "personal", SyntheticCrm> = { work: seedCrm("work"), personal: seedCrm("personal") }
+  const crm = options.crm ?? createSyntheticCrmState()
   if (options.companies !== undefined) crm.work.companies.splice(0, crm.work.companies.length, ...options.companies.map((entry) => ({ ...entry })))
   if (options.persons !== undefined) crm.work.persons.splice(0, crm.work.persons.length, ...options.persons.map((entry) => ({ ...entry })))
   if (options.reminders !== undefined) crm.work.reminders.splice(0, crm.work.reminders.length, ...options.reminders.map((entry) => ({ ...entry })))
   let requests = 0
   const next = (state: SyntheticCrm) => state.nextId++
+
+  const hasOwnInput = (input: Record<string, unknown>, key: string): boolean => Object.hasOwn(input, key)
+  function fail(message: string, requestId: string): never {
+    throw new ToolError({ message: `${message} (request ${requestId})` })
+  }
+  const positiveIdOrZero = (value: unknown, what: string, requestId: string): number => {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) fail(`${what} must be a non-negative integer`, requestId)
+    return value as number
+  }
+  const positiveId = (value: unknown, what: string, requestId: string): number => {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) fail(`${what} must be a positive integer`, requestId)
+    return value as number
+  }
+  const positiveIds = (value: unknown, what: string, requestId: string): number[] => {
+    if (!Array.isArray(value) || value.length === 0) fail(`${what} must be a non-empty array of positive integers`, requestId)
+    return (value as unknown[]).map((entry, index) => positiveId(entry, `${what}[${index}]`, requestId))
+  }
+  const stringList = (value: unknown, what: string, requestId: string): string[] => {
+    if (!Array.isArray(value) || value.some((entry) => typeof entry !== "string")) fail(`${what} must be an array of strings`, requestId)
+    return [...(value as string[])]
+  }
+  const cloneFields = (value: unknown, what: string, requestId: string): FieldValueInput[] | undefined => {
+    if (value === undefined || value === null) return undefined
+    if (!Array.isArray(value)) fail(`${what} must be an array`, requestId)
+    return structuredClone(value as FieldValueInput[])
+  }
+  const entityExists = (state: SyntheticCrm, entityType: number, entityId: number): boolean => {
+    if (entityType === 0) return state.persons.some((entry) => entry.id === entityId)
+    if (entityType === 1) return state.companies.some((entry) => entry.id === entityId)
+    if (entityType === 8) return state.opportunities.some((entry) => entry.id === entityId)
+    return false
+  }
+  const requireEntity = (state: SyntheticCrm, entityType: number, entityId: number, requestId: string): void => {
+    if (![0, 1, 8].includes(entityType)) fail(`entity_type must be 0, 1 or 8`, requestId)
+    if (!entityExists(state, entityType, entityId)) fail(`Affinity has no entity ${entityId} of type ${entityType}`, requestId)
+  }
+  const requirePerson = (state: SyntheticCrm, id: number, requestId: string): PersonRecord => {
+    const found = state.persons.find((entry) => entry.id === id)
+    if (found === undefined) fail(`Affinity has no person ${id}`, requestId)
+    return found as PersonRecord
+  }
+  const requireCompany = (state: SyntheticCrm, id: number, requestId: string): CompanyRecord => {
+    const found = state.companies.find((entry) => entry.id === id)
+    if (found === undefined) fail(`Affinity has no company ${id}`, requestId)
+    return found as CompanyRecord
+  }
+  const requireOpportunity = (state: SyntheticCrm, id: number, requestId: string): OpportunityRecord => {
+    const found = state.opportunities.find((entry) => entry.id === id)
+    if (found === undefined) fail(`Affinity has no opportunity ${id}`, requestId)
+    return found as OpportunityRecord
+  }
+  const requireNote = (state: SyntheticCrm, id: number, requestId: string): NoteRecord => {
+    const found = state.notes.find((entry) => entry.id === id)
+    if (found === undefined) fail(`Affinity has no note ${id}`, requestId)
+    return found as NoteRecord
+  }
+  const requireReminder = (state: SyntheticCrm, id: number, requestId: string): ReminderRecord => {
+    const found = state.reminders.find((entry) => entry.id === id)
+    if (found === undefined) fail(`Affinity has no reminder ${id}`, requestId)
+    return found as ReminderRecord
+  }
 
   const companyById = (state: SyntheticCrm, id: number, requestId: string) => {
     const company = state.companies.find((entry) => entry.id === id)
@@ -759,17 +863,19 @@ export function fakeContext(options: FakeOptions = {}): {
       return pageOf(state.notes, input, 50)
     }
     if (tool === "create_list") {
-      const name = typeof input["name"] === "string" ? input["name"] : "Untitled list"
-      const entityType = asInt(input["entity_type"]) ?? 1
+      const name = typeof input["name"] === "string" ? input["name"] : fail("create_list needs name", requestId)
+      const entityType =
+        typeof input["entity_type"] === "number" && Number.isSafeInteger(input["entity_type"]) ? input["entity_type"] : fail("create_list needs an integer entity_type", requestId)
+      if (![0, 1, 8].includes(entityType)) fail("create_list entity_type must be 0, 1 or 8", requestId)
       const list: ListRecord = { id: next(state), name, entityType, isPublic: input["is_public"] === true, fields: [] }
       state.lists.push(list)
       return { data: { id: list.id, name: list.name, entityType: list.entityType, isPublic: list.isPublic } }
     }
     if (tool === "create_list_entry") {
-      const listId = asInt(input["list_id"])
-      const entityId = asInt(input["entity_id"])
-      if (listId === undefined || entityId === undefined) throw new ToolError({ message: `create_list_entry needs list_id and entity_id (request ${requestId})` })
+      const listId = positiveId(input["list_id"], "create_list_entry.list_id", requestId)
+      const entityId = positiveId(input["entity_id"], "create_list_entry.entity_id", requestId)
       const list = listById(state, listId, requestId)
+      requireEntity(state, list.entityType, entityId, requestId)
       const existing = state.listEntries.find((entry) => entry.listId === listId && entry.entityId === entityId)
       if (existing !== undefined) return { data: structuredClone(existing) }
       const entry: ListEntryRecord = { id: next(state), listId, entityId, entityType: list.entityType, fields: {} }
@@ -777,11 +883,13 @@ export function fakeContext(options: FakeOptions = {}): {
       return { data: structuredClone(entry) }
     }
     if (tool === "delete_list_entries") {
-      const listId = asInt(input["list_id"])
-      const ids = new Set(asNumbers(input["list_entry_ids"]))
-      if (listId === undefined) throw new ToolError({ message: `delete_list_entries needs list_id (request ${requestId})` })
+      const listId = positiveId(input["list_id"], "delete_list_entries.list_id", requestId)
+      const ids = positiveIds(input["list_entry_ids"], "delete_list_entries.list_entry_ids", requestId)
+      const uniqueIds = new Set(ids)
       const list = listById(state, listId, requestId)
-      const matched = state.listEntries.filter((entry) => entry.listId === listId && ids.has(entry.id))
+      for (const id of uniqueIds)
+        if (!state.listEntries.some((entry) => entry.listId === listId && entry.id === id)) fail(`Affinity has no list entry ${id} in list ${listId}`, requestId)
+      const matched = state.listEntries.filter((entry) => entry.listId === listId && uniqueIds.has(entry.id))
       if (input["confirm"] === false) {
         return {
           warning: `Removes ${matched.length} entries from ${list.name}.`,
@@ -791,56 +899,95 @@ export function fakeContext(options: FakeOptions = {}): {
         }
       }
       const deleted = matched.map((entry) => entry.id)
-      const remaining = state.listEntries.filter((entry) => !(entry.listId === listId && ids.has(entry.id)))
+      const remaining = state.listEntries.filter((entry) => !(entry.listId === listId && uniqueIds.has(entry.id)))
       state.listEntries.splice(0, state.listEntries.length, ...remaining)
       return { deleted: true, deleted_ids: deleted, deleted_count: deleted.length }
     }
     if (tool === "upsert_list_entry_field_values") {
-      const listId = asInt(input["list_id"])
-      const entryId = asInt(input["list_entry_id"])
-      if (listId === undefined || entryId === undefined) throw new ToolError({ message: `upsert_list_entry_field_values needs list_id and list_entry_id (request ${requestId})` })
+      const listId = positiveId(input["list_id"], "upsert_list_entry_field_values.list_id", requestId)
+      const entryId = positiveId(input["list_entry_id"], "upsert_list_entry_field_values.list_entry_id", requestId)
+      const list = listById(state, listId, requestId)
       const entry = listEntryById(state, listId, entryId, requestId)
-      Object.assign(entry.fields, upsertMap(input["upserts"]))
+      const upserts = input["upserts"]
+      if (!Array.isArray(upserts) || upserts.length === 0) fail("upsert_list_entry_field_values.upserts must be a non-empty array", requestId)
+      for (const entryInput of upserts as unknown[]) {
+        if (!isRecord(entryInput)) fail("upsert_list_entry_field_values.upserts entries must be objects", requestId)
+        const held = entryInput as Record<string, unknown>
+        for (const key of Object.keys(held)) if (key !== "field_id" && key !== "value") fail(`upsert_list_entry_field_values.upserts has undeclared ${key}`, requestId)
+        if (typeof held["field_id"] !== "string" || !Object.hasOwn(held, "value")) fail("upsert_list_entry_field_values.upserts needs field_id and value", requestId)
+        if (!list.fields.some((field) => field.id === held["field_id"])) fail(`Affinity has no field ${String(held["field_id"])} in list ${listId}`, requestId)
+      }
+      Object.assign(entry.fields, upsertMap(upserts))
       return { data: structuredClone(entry) }
     }
     if (tool === "upsert_entity_field_values") {
-      const entityType = String(input["entity_type"] ?? "1")
-      const entityId = asInt(input["entity_id"])
-      if (entityId === undefined) throw new ToolError({ message: `upsert_entity_field_values needs entity_id (request ${requestId})` })
+      const entityType = positiveIdOrZero(input["entity_type"], "upsert_entity_field_values.entity_type", requestId)
+      if (![0, 1, 8].includes(entityType)) fail("upsert_entity_field_values entity_type must be 0, 1 or 8", requestId)
+      const entityId = positiveId(input["entity_id"], "upsert_entity_field_values.entity_id", requestId)
+      const stateKey = String(entityType)
+      if (state.entityFields[stateKey] === undefined) fail(`Affinity has no entity fields for type ${entityType}`, requestId)
       const record =
-        state.entityFields[entityType] === undefined ? undefined : (state.companies.find((item) => item.id === entityId) ?? state.persons.find((item) => item.id === entityId))
-      if (record !== undefined)
-        Object.assign(record as unknown as Record<string, unknown>, {
-          fieldValues: { ...((record as { fieldValues?: Record<string, unknown> }).fieldValues ?? {}), ...upsertMap(input["upserts"]) }
-        })
-      return { data: { entity_type: entityType, entity_id: entityId, field_values: upsertMap(input["upserts"]) } }
+        entityType === 1
+          ? state.companies.find((item) => item.id === entityId)
+          : entityType === 0
+            ? state.persons.find((item) => item.id === entityId)
+            : state.opportunities.find((item) => item.id === entityId)
+      if (record === undefined) fail(`Affinity has no entity ${entityId} of type ${entityType}`, requestId)
+      const upserts = input["upserts"]
+      if (!Array.isArray(upserts) || upserts.length === 0) fail("upsert_entity_field_values.upserts must be a non-empty array", requestId)
+      for (const entryInput of upserts as unknown[]) {
+        if (!isRecord(entryInput)) fail("upsert_entity_field_values.upserts entries must be objects", requestId)
+        const held = entryInput as Record<string, unknown>
+        for (const key of Object.keys(held)) if (key !== "field_id" && key !== "value") fail(`upsert_entity_field_values.upserts has undeclared ${key}`, requestId)
+        if (typeof held["field_id"] !== "string" || !Object.hasOwn(held, "value")) fail("upsert_entity_field_values.upserts needs field_id and value", requestId)
+        if (!(state.entityFields[stateKey] ?? []).some((field) => field.id === held["field_id"]))
+          fail(`Affinity has no entity field ${String(held["field_id"])} for type ${entityType}`, requestId)
+      }
+      Object.assign(record as unknown as Record<string, unknown>, {
+        fieldValues: { ...((record as { fieldValues?: Record<string, unknown> }).fieldValues ?? {}), ...upsertMap(upserts) }
+      })
+      return { data: { entity_type: stateKey, entity_id: entityId, field_values: upsertMap(upserts) } }
     }
     if (tool === "create_company") {
+      const name = typeof input["name"] === "string" ? input["name"] : fail("create_company needs name", requestId)
+      const personIds = input["person_ids"] === undefined || input["person_ids"] === null ? undefined : positiveIds(input["person_ids"], "create_company.person_ids", requestId)
+      for (const id of personIds ?? []) requirePerson(state, id, requestId)
+      const fields = cloneFields(input["fields"], "create_company.fields", requestId)
       const company: CompanyRecord = {
         id: next(state),
-        ...(typeof input["name"] === "string" ? { name: input["name"] } : {}),
-        ...(typeof input["domain"] === "string" ? { domain: input["domain"] } : {})
+        name,
+        ...(typeof input["domain"] === "string" ? { domain: input["domain"] } : {}),
+        ...(personIds === undefined ? {} : { personIds }),
+        ...(fields === undefined ? {} : { fields })
       }
       state.companies.push(company)
       return { data: structuredClone(company) }
     }
     if (tool === "update_company") {
-      const id = asInt(input["company_id"])
-      if (id === undefined) throw new ToolError({ message: `update_company needs company_id (request ${requestId})` })
+      const id = positiveId(input["company_id"], "update_company.company_id", requestId)
       const company = companyById(state, id, requestId)
+      const personIdsInput = input["person_ids"]
+      let personIds: number[] | undefined
+      if (personIdsInput !== undefined && personIdsInput !== null) {
+        personIds = positiveIds(personIdsInput, "update_company.person_ids", requestId)
+        for (const personId of personIds) requirePerson(state, personId, requestId)
+      }
       const updated: CompanyRecord = {
-        id: company.id,
-        ...(typeof input["name"] === "string" ? { name: input["name"] } : company.name === undefined ? {} : { name: company.name }),
-        ...(typeof input["domain"] === "string" ? { domain: input["domain"] } : company.domain === undefined ? {} : { domain: company.domain })
+        ...structuredClone(company),
+        ...(typeof input["name"] === "string" ? { name: input["name"] } : {}),
+        ...(typeof input["domain"] === "string" ? { domain: input["domain"] } : {}),
+        ...(personIds === undefined ? {} : { personIds: [...personIds] })
       }
       state.companies.splice(state.companies.indexOf(company), 1, updated)
       return { data: structuredClone(updated) }
     }
     if (tool === "delete_company") {
-      const ids = new Set(asNumbers(input["company_ids"]))
-      const matched = state.companies.filter((company) => ids.has(company.id))
+      const ids = positiveIds(input["company_ids"], "delete_company.company_ids", requestId)
+      const uniqueIds = new Set(ids)
+      for (const id of uniqueIds) requireCompany(state, id, requestId)
+      const matched = state.companies.filter((company) => uniqueIds.has(company.id))
       if (input["confirm"] === false) {
-        const listEntries = state.listEntries.filter((entry) => entry.entityType === 1 && ids.has(entry.entityId)).length
+        const listEntries = state.listEntries.filter((entry) => entry.entityType === 1 && uniqueIds.has(entry.entityId)).length
         return {
           warning: `Deletes ${matched.length} companies permanently.`,
           companies_preview: matched.map((company) => ({ id: company.id, name: company.name ?? String(company.id) })),
@@ -849,14 +996,14 @@ export function fakeContext(options: FakeOptions = {}): {
         }
       }
       const deleted = matched.map((company) => company.id)
-      const remaining = state.companies.filter((company) => !ids.has(company.id))
+      const remaining = state.companies.filter((company) => !uniqueIds.has(company.id))
       state.companies.splice(0, state.companies.length, ...remaining)
       return { deleted: true, deleted_ids: deleted, deleted_count: deleted.length }
     }
     if (tool === "merge_companies") {
-      const primaryId = asInt(input["primary_company_id"])
-      const duplicateId = asInt(input["duplicate_company_id"])
-      if (primaryId === undefined || duplicateId === undefined) throw new ToolError({ message: `merge_companies needs both company ids (request ${requestId})` })
+      const primaryId = positiveId(input["primary_company_id"], "merge_companies.primary_company_id", requestId)
+      const duplicateId = positiveId(input["duplicate_company_id"], "merge_companies.duplicate_company_id", requestId)
+      if (primaryId === duplicateId) fail("merge_companies needs two different companies", requestId)
       const primary = companyById(state, primaryId, requestId)
       const duplicate = companyById(state, duplicateId, requestId)
       if (input["confirm"] === false) {
@@ -867,38 +1014,56 @@ export function fakeContext(options: FakeOptions = {}): {
           warning: `Merges company ${duplicate.id} into ${primary.id}.`
         }
       }
-      const remaining = state.companies.filter((company) => company.id !== duplicateId)
-      state.companies.splice(0, state.companies.length, ...remaining)
+      const mergedPrimary: CompanyRecord = { ...structuredClone(primary), mergedIds: [...new Set([...(primary.mergedIds ?? []), duplicateId])] }
+      state.companies.splice(
+        0,
+        state.companies.length,
+        ...state.companies.filter((company) => company.id !== duplicateId).map((company) => (company.id === primaryId ? mergedPrimary : company))
+      )
       state.listEntries.splice(0, state.listEntries.length, ...state.listEntries.map((entry) => (entry.entityId === duplicateId ? { ...entry, entityId: primary.id } : entry)))
-      return { data: { ...structuredClone(primary), merged: [duplicateId] } }
+      const { mergedIds: _mergedIds, ...publicPrimary } = structuredClone(mergedPrimary)
+      void _mergedIds
+      return { data: { ...publicPrimary, merged: [duplicateId] } }
     }
     if (tool === "create_field" || tool === "update_field" || tool === "delete_field") {
       if (tool === "create_field") {
-        const name = typeof input["name"] === "string" ? input["name"] : "Field"
-        const valueType = typeof input["value_type"] === "string" ? input["value_type"] : "text"
-        const field: FieldRecord = { id: `field-${next(state)}`, name, valueType, allowsMultiple: input["allows_multiple"] === true, isRequired: input["is_required"] === true }
-        const listId = asInt(input["list_id"])
-        if (listId !== undefined) listById(state, listId, requestId).fields.push(field)
+        const name = typeof input["name"] === "string" ? input["name"] : fail("create_field needs name", requestId)
+        const valueType = typeof input["value_type"] === "string" && input["value_type"].trim() !== "" ? input["value_type"] : fail("create_field needs value_type", requestId)
+        const entityType =
+          typeof input["entity_type"] === "number" && Number.isSafeInteger(input["entity_type"]) ? input["entity_type"] : fail("create_field needs integer entity_type", requestId)
+        const listId = input["list_id"] === undefined || input["list_id"] === null ? undefined : positiveId(input["list_id"], "create_field.list_id", requestId)
+        const list = listId === undefined ? undefined : listById(state, listId, requestId)
+        if (list === undefined && ![0, 1, 8].includes(entityType)) fail("create_field entity_type must be 0, 1 or 8", requestId)
+        const field: FieldRecord = {
+          id: `field-${next(state)}`,
+          name,
+          valueType,
+          allowsMultiple: input["allows_multiple"] === true,
+          isRequired: input["is_required"] === true,
+          ...(typeof input["description"] === "string" ? { description: input["description"] } : {})
+        }
+        if (list !== undefined) list.fields.push(field)
         else {
-          const key = String(input["entity_type"] ?? "1")
+          const key = String(entityType)
           state.entityFields[key] ??= []
           state.entityFields[key].push(field)
         }
         return { data: structuredClone(field) }
       }
       const fieldId = input["field_id"]
-      if (typeof fieldId !== "string" && typeof fieldId !== "number") throw new ToolError({ message: `${tool} needs field_id (request ${requestId})` })
-      const listId = asInt(input["list_id"])
+      if (typeof fieldId !== "string" && typeof fieldId !== "number") fail(`${tool} needs field_id`, requestId)
+      const listId = input["list_id"] === undefined || input["list_id"] === null ? undefined : positiveId(input["list_id"], `${tool}.list_id`, requestId)
       let collection: FieldRecord[]
       if (listId !== undefined) collection = listById(state, listId, requestId).fields
       else {
         const key = Object.keys(state.entityFields).find((id) => (state.entityFields[id] ?? []).some((field) => field.id === String(fieldId)))
-        if (key === undefined) throw new ToolError({ message: `Affinity has no field ${String(fieldId)} (request ${requestId})` })
-        collection = state.entityFields[key]!
+        const fields = key === undefined ? undefined : state.entityFields[key]
+        if (fields === undefined) fail(`Affinity has no field ${String(fieldId)}`, requestId)
+        collection = fields
       }
+      const field = collection.find((item) => item.id === String(fieldId))
+      if (field === undefined) fail(`Affinity has no field ${String(fieldId)}`, requestId)
       if (tool === "update_field") {
-        const field = collection.find((item) => item.id === String(fieldId))
-        if (field === undefined) throw new ToolError({ message: `Affinity has no field ${String(fieldId)} (request ${requestId})` })
         const updated: FieldRecord = {
           ...field,
           ...(typeof input["name"] === "string" ? { name: input["name"] } : {}),
@@ -909,40 +1074,61 @@ export function fakeContext(options: FakeOptions = {}): {
         return { data: structuredClone(updated) }
       }
       if (input["confirm"] === false) {
-        const field = collection.find((item) => item.id === String(fieldId))
         return {
-          warning: `Deletes field ${field?.name ?? String(fieldId)} and all its values.`,
-          field: { id: String(fieldId), name: field?.name ?? String(fieldId) },
+          warning: `Deletes field ${field.name} and all its values.`,
+          field: { id: String(fieldId), name: field.name },
           records_with_values: null
         }
       }
-      const filtered = collection.filter((field) => field.id !== String(fieldId))
+      const fieldKey = String(fieldId)
+      const filtered = collection.filter((item) => item.id !== fieldKey)
       collection.splice(0, collection.length, ...filtered)
-      return { deleted: true, field_id: String(fieldId) }
+      for (const entry of state.listEntries) {
+        if (Object.hasOwn(entry.fields, fieldKey)) delete entry.fields[fieldKey]
+      }
+      for (const record of [...state.companies, ...state.persons, ...state.opportunities]) {
+        const held = record as unknown as Record<string, unknown>
+        if (!isRecord(held.fieldValues) || !Object.hasOwn(held.fieldValues, fieldKey)) continue
+        const values = { ...held.fieldValues }
+        delete values[fieldKey]
+        if (Object.keys(values).length === 0) delete held.fieldValues
+        else held.fieldValues = values
+      }
+      return { deleted: true, field_id: fieldKey }
     }
     if (tool === "create_list_field_dropdown_option" || tool === "update_list_field_dropdown_option" || tool === "delete_list_field_dropdown_option") {
-      const listId = asInt(input["list_id"])
+      const listId = positiveId(input["list_id"], `${tool}.list_id`, requestId)
       const fieldId = input["field_id"]
-      if (listId === undefined || (typeof fieldId !== "string" && typeof fieldId !== "number"))
-        throw new ToolError({ message: `${tool} needs list_id and field_id (request ${requestId})` })
+      if (typeof fieldId !== "string" && typeof fieldId !== "number") fail(`${tool} needs field_id`, requestId)
       const field = fieldIn(state, listId, 1, fieldId, requestId)
-      if (field === undefined) throw new ToolError({ message: `Affinity has no field ${String(fieldId)} in list ${listId} (request ${requestId})` })
+      if (field === undefined) fail(`Affinity has no field ${String(fieldId)} in list ${listId}`, requestId)
       const options = field.dropdownOptions ?? []
+      const publicOption = (option: DropdownOption) => ({
+        id: option.id,
+        text: option.text,
+        ...(option.rank === undefined ? {} : { rank: option.rank }),
+        ...(option.color === undefined ? {} : { color: option.color }),
+        ...(option.statusCategory === undefined ? {} : { statusCategory: option.statusCategory })
+      })
       if (tool === "create_list_field_dropdown_option") {
         const option: DropdownOption = {
           id: next(state),
-          text: typeof input["text"] === "string" ? input["text"] : "Option",
-          ...(typeof input["rank"] === "number" ? { rank: input["rank"] } : {})
+          text: typeof input["text"] === "string" ? input["text"] : fail("create_list_field_dropdown_option needs text", requestId),
+          ...(typeof input["option_type"] === "string" ? { optionType: input["option_type"] } : {}),
+          ...(typeof input["rank"] === "number" ? { rank: input["rank"] } : {}),
+          ...(typeof input["color"] === "string" ? { color: input["color"] } : {}),
+          ...(typeof input["status_category"] === "string" ? { statusCategory: input["status_category"] } : {}),
+          ...(input["win_rate"] !== undefined && input["win_rate"] !== null && typeof input["win_rate"] === "number" ? { winRate: input["win_rate"] } : {})
         }
         options.push(option)
         Object.assign(field, { dropdownOptions: options })
-        return { data: structuredClone(option) }
+        return { data: publicOption(option) }
       }
-      const optionId = asInt(input["dropdown_option_id"])
-      if (optionId === undefined) throw new ToolError({ message: `${tool} needs dropdown_option_id (request ${requestId})` })
+      const optionId = positiveId(input["dropdown_option_id"], `${tool}.dropdown_option_id`, requestId)
+      const option = options.find((item) => item.id === optionId)
+      if (option === undefined) fail(`Affinity has no dropdown option ${optionId}`, requestId)
       if (tool === "delete_list_field_dropdown_option") {
         if (input["confirm"] === false) {
-          const option = options.find((item) => item.id === optionId)
           const records = state.listEntries.filter((entry) => {
             if (entry.listId !== listId) return false
             const value = entry.fields[String(fieldId)]
@@ -950,39 +1136,55 @@ export function fakeContext(options: FakeOptions = {}): {
           }).length
           return {
             warning: `Deletes dropdown option ${optionId} from ${field.name}.`,
-            dropdown_option: { id: optionId, text: option?.text ?? String(optionId) },
+            dropdown_option: { id: optionId, text: option.text },
             records_with_option: records
           }
         }
-        if (!options.some((option) => option.id === optionId)) throw new ToolError({ message: `Affinity has no dropdown option ${optionId} (request ${requestId})` })
-        const remaining = options.filter((option) => option.id !== optionId)
+        const remaining = options.filter((item) => item.id !== optionId)
         Object.assign(field, { dropdownOptions: remaining })
         return { deleted: true, dropdown_option_id: optionId }
       }
-      const option = options.find((item) => item.id === optionId)
-      if (option === undefined) throw new ToolError({ message: `Affinity has no dropdown option ${optionId} (request ${requestId})` })
       const updated: DropdownOption = {
         ...option,
         ...(typeof input["text"] === "string" ? { text: input["text"] } : {}),
-        ...(typeof input["rank"] === "number" ? { rank: input["rank"] } : {})
+        ...(typeof input["rank"] === "number" ? { rank: input["rank"] } : {}),
+        ...(typeof input["color"] === "string" ? { color: input["color"] } : {}),
+        ...(typeof input["status_category"] === "string" ? { statusCategory: input["status_category"] } : {}),
+        ...(input["win_rate"] !== undefined && input["win_rate"] !== null && typeof input["win_rate"] === "number" ? { winRate: input["win_rate"] } : {})
       }
       options.splice(options.indexOf(option), 1, updated)
       Object.assign(field, { dropdownOptions: options })
-      return { data: structuredClone(updated) }
+      return { data: publicOption(updated) }
     }
     if (tool === "create_person" || tool === "update_person" || tool === "delete_person" || tool === "merge_persons") {
       if (tool === "create_person") {
+        const emails = stringList(input["emails"], "create_person.emails", requestId)
+        const companyIds =
+          input["company_ids"] === undefined || input["company_ids"] === null ? undefined : positiveIds(input["company_ids"], "create_person.company_ids", requestId)
+        for (const id of companyIds ?? []) requireCompany(state, id, requestId)
+        const fields = cloneFields(input["fields"], "create_person.fields", requestId)
         const record: PersonRecord = {
           id: next(state),
           ...(typeof input["first_name"] === "string" ? { firstName: input["first_name"] } : {}),
-          ...(typeof input["last_name"] === "string" ? { lastName: input["last_name"] } : {})
+          ...(typeof input["last_name"] === "string" ? { lastName: input["last_name"] } : {}),
+          emails,
+          ...(companyIds === undefined ? {} : { companyIds }),
+          ...(fields === undefined ? {} : { fields })
         }
         state.persons.push(record)
-        return { data: structuredClone(record) }
+        return {
+          data: {
+            id: record.id,
+            ...(record.firstName === undefined ? {} : { firstName: record.firstName }),
+            ...(record.lastName === undefined ? {} : { lastName: record.lastName })
+          }
+        }
       }
       if (tool === "delete_person") {
-        const ids = new Set(asNumbers(input["person_ids"]))
-        const matched = state.persons.filter((item) => ids.has(item.id))
+        const ids = positiveIds(input["person_ids"], "delete_person.person_ids", requestId)
+        const uniqueIds = new Set(ids)
+        for (const id of uniqueIds) requirePerson(state, id, requestId)
+        const matched = state.persons.filter((item) => uniqueIds.has(item.id))
         if (input["confirm"] === false) {
           return {
             warning: `Deletes ${matched.length} people permanently.`,
@@ -992,50 +1194,98 @@ export function fakeContext(options: FakeOptions = {}): {
           }
         }
         const deleted = matched.map((item) => item.id)
-        state.persons.splice(0, state.persons.length, ...state.persons.filter((item) => !ids.has(item.id)))
+        state.persons.splice(0, state.persons.length, ...state.persons.filter((item) => !uniqueIds.has(item.id)))
         return { deleted: true, deleted_ids: deleted }
       }
       if (tool === "merge_persons") {
-        const primaryId = asInt(input["primary_person_id"])
-        const duplicateId = asInt(input["duplicate_person_id"])
-        if (primaryId === undefined || duplicateId === undefined) throw new ToolError({ message: `merge_persons needs both person ids (request ${requestId})` })
+        const primaryId = positiveId(input["primary_person_id"], "merge_persons.primary_person_id", requestId)
+        const duplicateId = positiveId(input["duplicate_person_id"], "merge_persons.duplicate_person_id", requestId)
+        if (primaryId === duplicateId) fail("merge_persons needs two different people", requestId)
+        const primary = requirePerson(state, primaryId, requestId)
+        const duplicate = requirePerson(state, duplicateId, requestId)
         if (input["confirm"] === false) {
-          const primary = state.persons.find((item) => item.id === primaryId)
-          const duplicate = state.persons.find((item) => item.id === duplicateId)
           return {
-            primary_person: { id: primaryId, name: [primary?.firstName, primary?.lastName].filter(Boolean).join(" ") || String(primaryId) },
-            duplicate_person: { id: duplicateId, name: [duplicate?.firstName, duplicate?.lastName].filter(Boolean).join(" ") || String(duplicateId) },
+            primary_person: { id: primaryId, name: [primary.firstName, primary.lastName].filter(Boolean).join(" ") || String(primaryId) },
+            duplicate_person: { id: duplicateId, name: [duplicate.firstName, duplicate.lastName].filter(Boolean).join(" ") || String(duplicateId) },
             warning: `Merges person ${duplicateId} into ${primaryId}.`,
             confirmation_required: true
           }
         }
-        state.persons.splice(0, state.persons.length, ...state.persons.filter((item) => item.id !== duplicateId))
+        const mergedPrimary: PersonRecord = {
+          ...structuredClone(primary),
+          emails: [...new Set([...(primary.emails ?? []), ...(duplicate.emails ?? [])])],
+          ...(primary.companyIds === undefined && duplicate.companyIds === undefined
+            ? {}
+            : { companyIds: [...new Set([...(primary.companyIds ?? []), ...(duplicate.companyIds ?? [])])] }),
+          mergedIds: [...new Set([...(primary.mergedIds ?? []), duplicateId])]
+        }
+        state.persons.splice(0, state.persons.length, ...state.persons.filter((item) => item.id !== duplicateId).map((item) => (item.id === primaryId ? mergedPrimary : item)))
+        state.notes.splice(
+          0,
+          state.notes.length,
+          ...state.notes.map((note) =>
+            note.personIds === undefined ? note : { ...note, personIds: [...new Set(note.personIds.map((id) => (id === duplicateId ? primaryId : id)))] }
+          )
+        )
+        state.listEntries.splice(
+          0,
+          state.listEntries.length,
+          ...state.listEntries.map((entry) => (entry.entityType === 0 && entry.entityId === duplicateId ? { ...entry, entityId: primaryId } : entry))
+        )
         return { data: { id: primaryId, merged: [duplicateId] } }
       }
-      const id = asInt(input["person_id"])
-      const personRecord = state.persons.find((item) => item.id === id)
-      if (id === undefined || personRecord === undefined) throw new ToolError({ message: `Affinity has no person ${String(input["person_id"])} (request ${requestId})` })
+      const id = positiveId(input["person_id"], "update_person.person_id", requestId)
+      const personRecord = requirePerson(state, id, requestId)
       const updated: PersonRecord = {
-        ...personRecord,
+        ...structuredClone(personRecord),
         ...(typeof input["first_name"] === "string" ? { firstName: input["first_name"] } : {}),
         ...(typeof input["last_name"] === "string" ? { lastName: input["last_name"] } : {})
+      }
+      const mutable = updated as unknown as Record<string, unknown>
+      if (hasOwnInput(input, "emails")) {
+        if (input["emails"] === null) delete mutable["emails"]
+        else updated.emails = stringList(input["emails"], "update_person.emails", requestId)
+      }
+      if (hasOwnInput(input, "company_ids")) {
+        if (input["company_ids"] === null) delete mutable["companyIds"]
+        else {
+          const companyIds = positiveIds(input["company_ids"], "update_person.company_ids", requestId)
+          for (const companyId of companyIds) requireCompany(state, companyId, requestId)
+          updated.companyIds = companyIds
+        }
       }
       state.persons.splice(state.persons.indexOf(personRecord), 1, updated)
       return { data: structuredClone(updated) }
     }
     if (tool === "create_opportunity" || tool === "update_opportunity" || tool === "delete_opportunity") {
       if (tool === "create_opportunity") {
+        const name = typeof input["name"] === "string" ? input["name"] : fail("create_opportunity needs name", requestId)
+        const listId = positiveId(input["list_id"], "create_opportunity.list_id", requestId)
+        listById(state, listId, requestId)
+        const companyIds =
+          input["company_ids"] === undefined || input["company_ids"] === null ? undefined : positiveIds(input["company_ids"], "create_opportunity.company_ids", requestId)
+        for (const id of companyIds ?? []) requireCompany(state, id, requestId)
+        const personIds =
+          input["person_ids"] === undefined || input["person_ids"] === null ? undefined : positiveIds(input["person_ids"], "create_opportunity.person_ids", requestId)
+        for (const id of personIds ?? []) requirePerson(state, id, requestId)
+        const fields = cloneFields(input["fields"], "create_opportunity.fields", requestId)
         const record: OpportunityRecord = {
           id: next(state),
-          ...(typeof input["name"] === "string" ? { name: input["name"] } : {}),
-          ...(asInt(input["list_id"]) === undefined ? {} : { listId: asInt(input["list_id"])! })
+          name,
+          listId,
+          ...(companyIds === undefined ? {} : { companyIds }),
+          ...(personIds === undefined ? {} : { personIds }),
+          ...(hasOwnInput(input, "restricted") && typeof input["restricted"] === "boolean" ? { restricted: input["restricted"] } : {}),
+          ...(fields === undefined ? {} : { fields })
         }
         state.opportunities.push(record)
-        return { data: structuredClone(record) }
+        return { data: { id: record.id, name: record.name, listId: record.listId } }
       }
       if (tool === "delete_opportunity") {
-        const ids = new Set(asNumbers(input["opportunity_ids"]))
-        const matched = state.opportunities.filter((item) => ids.has(item.id))
+        const ids = positiveIds(input["opportunity_ids"], "delete_opportunity.opportunity_ids", requestId)
+        const uniqueIds = new Set(ids)
+        for (const id of uniqueIds) requireOpportunity(state, id, requestId)
+        const matched = state.opportunities.filter((item) => uniqueIds.has(item.id))
         if (input["confirm"] === false) {
           return {
             warning: `Deletes ${matched.length} opportunities permanently.`,
@@ -1043,97 +1293,315 @@ export function fakeContext(options: FakeOptions = {}): {
             total: matched.length
           }
         }
-        state.opportunities.splice(0, state.opportunities.length, ...state.opportunities.filter((item) => !ids.has(item.id)))
-        return { deleted: true, deleted_ids: [...ids] }
+        state.opportunities.splice(0, state.opportunities.length, ...state.opportunities.filter((item) => !uniqueIds.has(item.id)))
+        return { deleted: true, deleted_ids: matched.map((item) => item.id) }
       }
-      const id = asInt(input["opportunity_id"])
-      const record = state.opportunities.find((item) => item.id === id)
-      if (id === undefined || record === undefined) throw new ToolError({ message: `Affinity has no opportunity ${String(input["opportunity_id"])} (request ${requestId})` })
-      const updated: OpportunityRecord = { ...record, ...(typeof input["name"] === "string" ? { name: input["name"] } : {}) }
+      const id = positiveId(input["opportunity_id"], "update_opportunity.opportunity_id", requestId)
+      const record = requireOpportunity(state, id, requestId)
+      const updated: OpportunityRecord = { ...structuredClone(record), ...(typeof input["name"] === "string" ? { name: input["name"] } : {}) }
+      const mutable = updated as unknown as Record<string, unknown>
+      if (hasOwnInput(input, "company_ids")) {
+        if (input["company_ids"] === null) delete mutable["companyIds"]
+        else {
+          const companyIds = positiveIds(input["company_ids"], "update_opportunity.company_ids", requestId)
+          for (const companyId of companyIds) requireCompany(state, companyId, requestId)
+          updated.companyIds = companyIds
+        }
+      }
+      if (hasOwnInput(input, "person_ids")) {
+        if (input["person_ids"] === null) delete mutable["personIds"]
+        else {
+          const personIds = positiveIds(input["person_ids"], "update_opportunity.person_ids", requestId)
+          for (const personId of personIds) requirePerson(state, personId, requestId)
+          updated.personIds = personIds
+        }
+      }
+      if (hasOwnInput(input, "is_restricted")) {
+        if (input["is_restricted"] === null) delete mutable["restricted"]
+        else if (typeof input["is_restricted"] === "boolean") updated.restricted = input["is_restricted"]
+      }
       state.opportunities.splice(state.opportunities.indexOf(record), 1, updated)
       return { data: structuredClone(updated) }
     }
     if (tool === "create_note" || tool === "update_note" || tool === "delete_note") {
       if (tool === "create_note") {
+        const noteType = typeof input["note_type"] === "string" ? input["note_type"] : fail("create_note needs note_type", requestId)
+        const content = typeof input["content"] === "string" ? input["content"] : fail("create_note needs content", requestId)
+        const personIds = input["person_ids"] === undefined || input["person_ids"] === null ? undefined : positiveIds(input["person_ids"], "create_note.person_ids", requestId)
+        for (const id of personIds ?? []) requirePerson(state, id, requestId)
+        const companyIds = input["company_ids"] === undefined || input["company_ids"] === null ? undefined : positiveIds(input["company_ids"], "create_note.company_ids", requestId)
+        for (const id of companyIds ?? []) requireCompany(state, id, requestId)
+        const opportunityIds =
+          input["opportunity_ids"] === undefined || input["opportunity_ids"] === null ? undefined : positiveIds(input["opportunity_ids"], "create_note.opportunity_ids", requestId)
+        for (const id of opportunityIds ?? []) requireOpportunity(state, id, requestId)
+        const meetingId = input["meeting_id"] === undefined || input["meeting_id"] === null ? undefined : positiveId(input["meeting_id"], "create_note.meeting_id", requestId)
+        if (meetingId !== undefined && !(meetings[alias] ?? []).some((meeting) => meeting["id"] === meetingId)) fail(`Affinity has no meeting ${meetingId}`, requestId)
+        const parentNoteId =
+          input["parent_note_id"] === undefined || input["parent_note_id"] === null ? undefined : positiveId(input["parent_note_id"], "create_note.parent_note_id", requestId)
+        if (parentNoteId !== undefined) requireNote(state, parentNoteId, requestId)
+        const shareWithPersonIds =
+          input["share_with_person_ids"] === undefined || input["share_with_person_ids"] === null
+            ? undefined
+            : positiveIds(input["share_with_person_ids"], "create_note.share_with_person_ids", requestId)
+        const shareWithTeamIds =
+          input["share_with_team_ids"] === undefined || input["share_with_team_ids"] === null
+            ? undefined
+            : positiveIds(input["share_with_team_ids"], "create_note.share_with_team_ids", requestId)
         const record: NoteRecord = {
           id: next(state),
-          ...(typeof input["note_type"] === "string" ? { noteType: input["note_type"] } : {}),
-          ...(typeof input["content"] === "string" ? { content: input["content"] } : {}),
-          ...(input["person_ids"] !== undefined ? { personIds: asNumbers(input["person_ids"]) } : {}),
-          ...(input["company_ids"] !== undefined ? { companyIds: asNumbers(input["company_ids"]) } : {}),
-          ...(input["opportunity_ids"] !== undefined ? { opportunityIds: asNumbers(input["opportunity_ids"]) } : {})
+          noteType,
+          content,
+          ...(personIds === undefined ? {} : { personIds }),
+          ...(companyIds === undefined ? {} : { companyIds }),
+          ...(opportunityIds === undefined ? {} : { opportunityIds }),
+          ...(meetingId === undefined ? {} : { meetingId }),
+          ...(parentNoteId === undefined ? {} : { parentNoteId }),
+          ...(typeof input["sharing_type"] === "string" ? { sharingType: input["sharing_type"] } : {}),
+          ...(shareWithPersonIds === undefined ? {} : { shareWithPersonIds }),
+          ...(shareWithTeamIds === undefined ? {} : { shareWithTeamIds })
         }
         state.notes.push(record)
         return { data: structuredClone(record) }
       }
       if (tool === "delete_note") {
-        const ids = new Set(asNumbers(input["note_ids"]))
-        const matched = state.notes.filter((item) => ids.has(item.id))
+        const ids = positiveIds(input["note_ids"], "delete_note.note_ids", requestId)
+        const uniqueIds = new Set(ids)
+        for (const id of uniqueIds) requireNote(state, id, requestId)
+        const matched = state.notes.filter((item) => uniqueIds.has(item.id))
         if (input["confirm"] === false) {
           return { warning: `Deletes ${matched.length} notes permanently.`, total: matched.length }
         }
-        state.notes.splice(0, state.notes.length, ...state.notes.filter((item) => !ids.has(item.id)))
-        return { deleted: true, deleted_ids: [...ids] }
+        state.notes.splice(0, state.notes.length, ...state.notes.filter((item) => !uniqueIds.has(item.id)))
+        return { deleted: true, deleted_ids: matched.map((item) => item.id) }
       }
-      const id = asInt(input["note_id"])
-      const record = state.notes.find((item) => item.id === id)
-      if (id === undefined || record === undefined) throw new ToolError({ message: `Affinity has no note ${String(input["note_id"])} (request ${requestId})` })
-      const updated: NoteRecord = { ...record, ...(typeof input["content"] === "string" ? { content: input["content"] } : {}) }
+      const id = positiveId(input["note_id"], "update_note.note_id", requestId)
+      const record = requireNote(state, id, requestId)
+      const updated: NoteRecord = { ...structuredClone(record), ...(typeof input["content"] === "string" ? { content: input["content"] } : {}) }
+      const mutable = updated as unknown as Record<string, unknown>
+      if (hasOwnInput(input, "content") && input["content"] === null) delete mutable["content"]
+      if (hasOwnInput(input, "person_ids")) {
+        if (input["person_ids"] === null) delete mutable["personIds"]
+        else {
+          const personIds = positiveIds(input["person_ids"], "update_note.person_ids", requestId)
+          for (const personId of personIds) requirePerson(state, personId, requestId)
+          updated.personIds = personIds
+        }
+      }
+      if (hasOwnInput(input, "company_ids")) {
+        if (input["company_ids"] === null) delete mutable["companyIds"]
+        else {
+          const companyIds = positiveIds(input["company_ids"], "update_note.company_ids", requestId)
+          for (const companyId of companyIds) requireCompany(state, companyId, requestId)
+          updated.companyIds = companyIds
+        }
+      }
+      if (hasOwnInput(input, "opportunity_ids")) {
+        if (input["opportunity_ids"] === null) delete mutable["opportunityIds"]
+        else {
+          const opportunityIds = positiveIds(input["opportunity_ids"], "update_note.opportunity_ids", requestId)
+          for (const opportunityId of opportunityIds) requireOpportunity(state, opportunityId, requestId)
+          updated.opportunityIds = opportunityIds
+        }
+      }
+      if (hasOwnInput(input, "sharing_type")) {
+        if (input["sharing_type"] === null) delete mutable["sharingType"]
+        else if (typeof input["sharing_type"] === "string") updated.sharingType = input["sharing_type"]
+      }
+      if (hasOwnInput(input, "share_with_person_ids")) {
+        if (input["share_with_person_ids"] === null) delete mutable["shareWithPersonIds"]
+        else updated.shareWithPersonIds = positiveIds(input["share_with_person_ids"], "update_note.share_with_person_ids", requestId)
+      }
+      if (hasOwnInput(input, "share_with_team_ids")) {
+        if (input["share_with_team_ids"] === null) delete mutable["shareWithTeamIds"]
+        else updated.shareWithTeamIds = positiveIds(input["share_with_team_ids"], "update_note.share_with_team_ids", requestId)
+      }
       state.notes.splice(state.notes.indexOf(record), 1, updated)
       return { data: structuredClone(updated) }
     }
     if (tool === "create_reminder" || tool === "update_reminder" || tool === "delete_reminder") {
       if (tool === "create_reminder") {
-        const record: ReminderRecord = { id: next(state), ...(typeof input["content"] === "string" ? { content: input["content"] } : {}) }
+        const ownerId = positiveId(input["owner_id"], "create_reminder.owner_id", requestId)
+        if (typeof input["reminder_type"] !== "string" || input["reminder_type"].trim() === "") fail("create_reminder needs reminder_type", requestId)
+        const entityId = positiveId(input["entity_id"], "create_reminder.entity_id", requestId)
+        const entityType = input["entity_type"]
+        if (typeof entityType !== "number" || !Number.isSafeInteger(entityType)) fail("create_reminder needs integer entity_type", requestId)
+        requireEntity(state, entityType as number, entityId, requestId)
+        const record: ReminderRecord = {
+          id: next(state),
+          ownerId,
+          reminderType: input["reminder_type"] as string,
+          entityId,
+          entityType: entityType as number,
+          ...(hasOwnInput(input, "content") ? { content: input["content"] as string | null } : {}),
+          ...(hasOwnInput(input, "due_date") ? { dueDate: input["due_date"] as string | null } : {}),
+          ...(hasOwnInput(input, "reset_type") ? { resetType: input["reset_type"] as string | null } : {}),
+          ...(hasOwnInput(input, "reminder_days") ? { reminderDays: input["reminder_days"] as number | null } : {}),
+          ...(hasOwnInput(input, "is_completed") ? { isCompleted: input["is_completed"] as boolean | null } : {})
+        }
         state.reminders.push(record)
-        return { data: structuredClone(record) }
+        return { data: { id: record.id, ...(typeof input["content"] === "string" ? { content: input["content"] } : {}) } }
       }
       if (tool === "delete_reminder") {
-        const id = asInt(input["reminder_id"])
+        const id = positiveId(input["reminder_id"], "delete_reminder.reminder_id", requestId)
+        requireReminder(state, id, requestId)
         state.reminders.splice(0, state.reminders.length, ...state.reminders.filter((item) => item.id !== id))
-        return { deleted: true, reminder_id: id ?? null }
+        return { deleted: true, reminder_id: id }
       }
-      const id = asInt(input["reminder_id"])
-      const record = state.reminders.find((item) => item.id === id)
-      if (id === undefined || record === undefined) throw new ToolError({ message: `Affinity has no reminder ${String(input["reminder_id"])} (request ${requestId})` })
-      const updated: ReminderRecord = { ...record, ...(typeof input["content"] === "string" ? { content: input["content"] } : {}) }
+      const id = positiveId(input["reminder_id"], "update_reminder.reminder_id", requestId)
+      const record = requireReminder(state, id, requestId)
+      const updated: ReminderRecord = { ...structuredClone(record) }
+      const mutable = updated as unknown as Record<string, unknown>
+      if (hasOwnInput(input, "owner_id")) {
+        if (input["owner_id"] === null) delete mutable["ownerId"]
+        else updated.ownerId = positiveId(input["owner_id"], "update_reminder.owner_id", requestId)
+      }
+      if (hasOwnInput(input, "reminder_type") && typeof input["reminder_type"] === "string") updated.reminderType = input["reminder_type"]
+      if (hasOwnInput(input, "content")) {
+        if (input["content"] === null) delete mutable["content"]
+        else if (typeof input["content"] === "string") updated.content = input["content"]
+      }
+      for (const [key, property] of [
+        ["due_date", "dueDate"],
+        ["reset_type", "resetType"],
+        ["reminder_days", "reminderDays"],
+        ["is_completed", "isCompleted"]
+      ] as const) {
+        if (!hasOwnInput(input, key)) continue
+        if (input[key] === null) delete mutable[property]
+        else (updated as unknown as Record<string, unknown>)[property] = input[key]
+      }
       state.reminders.splice(state.reminders.indexOf(record), 1, updated)
       return { data: structuredClone(updated) }
     }
     if (tool === "create_interaction") {
-      const record = { id: next(state), ...input }
+      if (typeof input["interaction_type"] !== "string" || input["interaction_type"].trim() === "") fail("create_interaction needs interaction_type", requestId)
+      if (typeof input["date"] !== "string" || input["date"].trim() === "") fail("create_interaction needs date", requestId)
+      if (typeof input["content"] !== "string") fail("create_interaction needs content", requestId)
+      const personIds = positiveIds(input["person_ids"], "create_interaction.person_ids", requestId)
+      for (const id of personIds) requirePerson(state, id, requestId)
+      const record = { id: next(state), ...structuredClone(input) }
       state.interactions.push(record)
       return { data: structuredClone(record) }
     }
     if (tool === "send_feedback") {
-      const subject = typeof input["subject"] === "string" ? input["subject"] : ""
-      const body = typeof input["body"] === "string" ? input["body"] : ""
+      if (typeof input["subject"] !== "string" || typeof input["body"] !== "string") fail("send_feedback needs subject and body", requestId)
+      const subject = input["subject"] as string
+      const body = input["body"] as string
       const record = { id: next(state), subject, body }
       state.feedback.push(record)
       return { id: record.id, sent: true, subject }
     }
+    if (tool === "get_calls" || tool === "get_chat_messages" || tool === "get_emails") {
+      return pageOf([], input, 20)
+    }
+    if (tool === "get_interactions_for_entity") {
+      const interactionType = input["interaction_type"]
+      if (interactionType !== 1 && interactionType !== 2 && interactionType !== 3) {
+        fail("get_interactions_for_entity.interaction_type must be 1, 2 or 3", requestId)
+      }
+      const entityType = positiveIdOrZero(input["entity_type"], "get_interactions_for_entity.entity_type", requestId)
+      const entityId = positiveId(input["entity_id"], "get_interactions_for_entity.entity_id", requestId)
+      requireEntity(state, entityType, entityId, requestId)
+      return {
+        next_page_token: null,
+        ...(interactionType === 1 ? { events: [] } : interactionType === 2 ? { chat_messages: [] } : { emails: [] })
+      }
+    }
+    if (tool === "get_meetings_for_entity") {
+      const entityType = positiveIdOrZero(input["entity_type"], "get_meetings_for_entity.entity_type", requestId)
+      const entityId = positiveId(input["entity_id"], "get_meetings_for_entity.entity_id", requestId)
+      requireEntity(state, entityType, entityId, requestId)
+      return pageOf([], input, 100)
+    }
+    if (tool === "get_notes_for_entity") {
+      const entityType = positiveIdOrZero(input["entity_type"], "get_notes_for_entity.entity_type", requestId)
+      const entityId = positiveId(input["entity_id"], "get_notes_for_entity.entity_id", requestId)
+      requireEntity(state, entityType, entityId, requestId)
+      const notes = state.notes.filter((note) =>
+        entityType === 0 ? note.personIds?.includes(entityId) : entityType === 1 ? note.companyIds?.includes(entityId) : note.opportunityIds?.includes(entityId)
+      )
+      return pageOf(notes, input, 100)
+    }
+    if (tool === "search_notes") return pageOf(state.notes, input, 100)
+    if (tool === "get_person_info") {
+      const id = positiveId(input["person_id"], "get_person_info.person_id", requestId)
+      return { data: structuredClone(requirePerson(state, id, requestId)) }
+    }
+    if (tool === "get_persons_info") {
+      const ids = positiveIds(input["person_ids"], "get_persons_info.person_ids", requestId)
+      return { data: ids.map((id) => structuredClone(requirePerson(state, id, requestId))) }
+    }
+    if (tool === "get_person_list_entries") {
+      const id = positiveId(input["person_id"], "get_person_list_entries.person_id", requestId)
+      requirePerson(state, id, requestId)
+      return pageOf(
+        state.listEntries.filter((entry) => entry.entityType === 0 && entry.entityId === id),
+        input,
+        100
+      )
+    }
+    if (tool === "get_person_relationships" || tool === "get_company_relationships" || tool === "get_field_value_changes") {
+      return pageOf([], input, 100)
+    }
+    if (tool === "get_entity_files" || tool === "search_files" || tool === "get_saved_views" || tool === "get_saved_view_list_entries") {
+      return pageOf([], input, 100)
+    }
+    if (tool === "get_opportunities_info") {
+      return { data: structuredClone(state.opportunities) }
+    }
+    if (tool === "get_suggested_field_updates_task" || tool === "list_suggested_field_updates" || tool === "list_suggested_field_updates_tasks") {
+      return pageOf([], input, 20)
+    }
     if (tool === "issue_entity_files_upload_token") {
+      const entityId = positiveId(input["entity_id"], "issue_entity_files_upload_token.entity_id", requestId)
+      const entityType = input["entity_type"]
+      if (typeof entityType !== "number" || !Number.isSafeInteger(entityType)) fail("issue_entity_files_upload_token needs integer entity_type", requestId)
+      requireEntity(state, entityType as number, entityId, requestId)
+      if (typeof input["filename"] !== "string" || input["filename"].trim() === "") fail("issue_entity_files_upload_token needs filename", requestId)
+      const filesize = positiveId(input["filesize"], "issue_entity_files_upload_token.filesize", requestId)
+      if (typeof input["content_type"] !== "string" || input["content_type"].trim() === "") fail("issue_entity_files_upload_token needs content_type", requestId)
       const id = next(state)
-      state.tokens.push({ id, kind: "upload", entityId: input["entity_id"], entityType: input["entity_type"], filename: input["filename"] })
-      return { url: "https://api.affinity.co/files/example-upload", token: `upload-${id}`, expiresAt: "2026-12-01T00:00:00Z" }
+      state.tokens.push({
+        id,
+        kind: "upload",
+        entityId,
+        entityType: entityType as number,
+        filename: input["filename"],
+        filesize,
+        contentType: input["content_type"]
+      })
+      const expiresAt = options.now === undefined ? "2026-12-01T00:00:00Z" : new Date(options.now + 3_600_000).toISOString().replace(".000Z", "Z")
+      return { url: "https://api.affinity.co/files/example-upload", token: `upload-${id}`, expiresAt }
     }
     if (tool === "issue_entity_files_download_token") {
-      state.tokens.push({ kind: "download", fileId: input["file_id"] })
-      return { url: "https://api.affinity.co/files/example-download", expiresAt: "2026-12-01T00:00:00Z" }
+      const fileId = positiveId(input["file_id"], "issue_entity_files_download_token.file_id", requestId)
+      state.tokens.push({ kind: "download", fileId })
+      const expiresAt = options.now === undefined ? "2026-12-01T00:00:00Z" : new Date(options.now + 3_600_000).toISOString().replace(".000Z", "Z")
+      return { url: "https://api.affinity.co/files/example-download", expiresAt }
     }
     if (tool === "apply_suggested_field_updates" || tool === "dismiss_suggested_field_updates" || tool === "suggest_field_updates") {
-      if ((tool === "apply_suggested_field_updates" || tool === "dismiss_suggested_field_updates") && input["confirm"] === false) {
-        return { summary: "Preview only; nothing changed.", total: 0, warning: "No changes applied yet." }
+      if (tool === "suggest_field_updates") {
+        const provided = ["note_id", "meeting_id", "note_url"].some((key) => input[key] !== null && input[key] !== undefined)
+        if (!provided) fail("suggest_field_updates needs note_id, meeting_id or note_url", requestId)
+        if (input["note_id"] !== undefined && input["note_id"] !== null) positiveId(input["note_id"], "suggest_field_updates.note_id", requestId)
+        if (input["meeting_id"] !== undefined && input["meeting_id"] !== null) {
+          const meetingId = positiveId(input["meeting_id"], "suggest_field_updates.meeting_id", requestId)
+          if (!(meetings[alias] ?? []).some((meeting) => meeting["id"] === meetingId)) fail(`Affinity has no meeting ${meetingId}`, requestId)
+        }
+        if (input["note_url"] !== undefined && input["note_url"] !== null && typeof input["note_url"] !== "string")
+          fail("suggest_field_updates.note_url must be a string", requestId)
+      } else {
+        const id = input["suggested_field_update_id"]
+        if (typeof id !== "string" || id.trim() === "") fail(`${tool} needs suggested_field_update_id`, requestId)
+        if (input["confirm"] === false) {
+          return { summary: "Preview only; nothing changed.", total: 0, warning: "No changes applied yet." }
+        }
       }
       const suggestion = { id: next(state), tool, input: structuredClone(input) }
       state.suggestions.push(suggestion)
       return { data: suggestion }
     }
-    if (TOOLS.includes(tool)) {
-      if (tool.startsWith("delete_") || tool.startsWith("merge_")) return { id: next(state), tool, deleted: true }
-      return { id: next(state), tool, ...structuredClone(input) }
-    }
-    throw new ToolError({ message: `Affinity has no tool ${tool}` })
+    throw new ToolError({ message: `Affinity fake has no supported reply for ${tool} (request ${requestId})` })
   }
 
   const tools = aliases.flatMap((alias) =>
