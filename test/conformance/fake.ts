@@ -451,8 +451,15 @@ export interface FakeOptions {
   readonly reminders?: readonly ReminderRecord[] | undefined
   /** A custom whoami answer per alias, when a test needs exact ids, missing scopes or another grant shape. */
   readonly users?: Readonly<Partial<Record<"work" | "personal", unknown>>> | undefined
+  /** Mutable CRM state to drive, when a test supplies its own fixture state instead of the seeded default. */
+  readonly crm?: Record<"work" | "personal", SyntheticCrm> | undefined
   /** Answer one tool with a failure after its synthetic state change, to prove an uncertain commit is visible. */
   readonly failAfterEffect?: { readonly tool: string; readonly message: string } | undefined
+}
+
+/** Fresh mutable synthetic CRM state for the two aliases, usable by a programmatic provider fixture. */
+export function createSyntheticCrmState(): Record<"work" | "personal", SyntheticCrm> {
+  return { work: seedCrm("work"), personal: seedCrm("personal") }
 }
 
 /** One recorded call: the alias, the vendor tool, its input and the request id. */
@@ -591,7 +598,7 @@ export function fakeContext(options: FakeOptions = {}): {
   const aliases = ["work", "personal"] as const
   const meetings: Record<string, readonly Record<string, unknown>[]> = options.meetings ?? { work: WORK_MEETINGS, personal: PERSONAL_MEETINGS }
   const users: Record<string, unknown> = { work: options.users?.work ?? WORK_USER, personal: options.users?.personal ?? PERSONAL_USER }
-  const crm: Record<"work" | "personal", SyntheticCrm> = { work: seedCrm("work"), personal: seedCrm("personal") }
+  const crm = options.crm ?? createSyntheticCrmState()
   if (options.companies !== undefined) crm.work.companies.splice(0, crm.work.companies.length, ...options.companies.map((entry) => ({ ...entry })))
   if (options.persons !== undefined) crm.work.persons.splice(0, crm.work.persons.length, ...options.persons.map((entry) => ({ ...entry })))
   if (options.reminders !== undefined) crm.work.reminders.splice(0, crm.work.reminders.length, ...options.reminders.map((entry) => ({ ...entry })))

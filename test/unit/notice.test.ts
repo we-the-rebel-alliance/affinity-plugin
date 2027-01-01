@@ -25,7 +25,7 @@ const ALWAYS_INLINED: readonly { readonly name: string; readonly marker: RegExp 
 
 /** A package name from an esbuild input path, or undefined for the plugin's own sources. */
 function packageOf(path: string): string | undefined {
-  return /^node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(path)?.[1]
+  return /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(path.replaceAll("\\", "/"))?.[1]
 }
 
 function keep(name: string | undefined): name is string {

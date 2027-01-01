@@ -36,6 +36,13 @@ MCP CRM in `test/conformance/fake.ts`, rebuilds the fixture and fails on any dri
 neutral and alternate-brand connection screen fixtures. `fixtures/release-v0.0.10/` holds the pinned released entry,
 manifest and skills; `test/host/release.test.ts` checks its digest and version before running the release report
 scenarios, and `test/host/release-control.test.ts` runs the same scenarios against the current checkout separately.
+`test/conformance/synthetic-fixture.ts` builds the trusted programmatic synthetic provider fixture with hand-selected
+requests, accounts, targets and complete before/after state transitions for all 35 action commits and all 35 raw MCP
+mutation tools. `test/conformance/synthetic-fixture.test.ts` drives the actual adapter and wrong-answer controls, and
+`test/host/synthetic-fixture.test.ts` drives it through the model-free packed SDK host for the pinned v0.0.10 entry and
+the current checkout. The pinned contract v0.8.3 conformance worker is not run: it lacks MCP server status and model-free
+activation, and its direct mutation probe cannot record effects for account add and remove handlers. The fixture still
+provides the account add and remove input pair for RPC confirmation and leaves that generic worker gap visible.
 Regenerate the conformance fixture with:
 
 ```sh

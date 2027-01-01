@@ -23,6 +23,7 @@ import { decodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor
 import { DECLINED_NEXT_STEP } from "@we-the-rebel-alliance/plugin-contract/register"
 import { afterAll, describe, expect, test } from "vitest"
 import { manifest } from "../../src/manifest.ts"
+import type { ProviderContext } from "../../src/provider/index.ts"
 import { type FakeOptions, fakeContext, NOW, PERSONAL_MEETINGS, type SyntheticCrm, WORK_MEETINGS } from "../conformance/fake.ts"
 
 const OPTIONS = { access: "all", accounts: { work: {}, personal: {} } }
@@ -31,7 +32,7 @@ const ENV_KEYS = ["HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", 
 type EnvKey = (typeof ENV_KEYS)[number]
 type Host = OpenCodeSdk.Interface
 type RpcCall = (input: unknown, options: { readonly location: { readonly directory: string } }) => Promise<unknown>
-type RpcResult = { readonly ok: true; readonly answer: Record<string, unknown> } | { readonly ok: false; readonly code: string; readonly message: string }
+export type RpcResult = { readonly ok: true; readonly answer: Record<string, unknown> } | { readonly ok: false; readonly code: string; readonly message: string }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -74,28 +75,40 @@ function isolateHome(directory: string): void {
   }
 }
 
-interface ReleaseHost {
+export interface ModelFreeHost {
   readonly opencode: Host
   readonly directory: string
-  readonly fake: ReturnType<typeof fakeContext>
   rpc(method: string, input: unknown, sessionID: string): Promise<RpcResult>
   session(rules: readonly PermissionRule[]): Promise<string>
   close(): Promise<void>
 }
 
-async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeContext>, directory?: string, clock?: ReleaseClock): Promise<ReleaseHost> {
-  const location = directory ?? (await mkdtemp(join(tmpdir(), "affinity-release-")))
+export interface ReleaseHost extends ModelFreeHost {
+  readonly fake: ReturnType<typeof fakeContext>
+}
+
+export interface ModelFreeHostOptions {
+  readonly entry: string
+  readonly provider: ProviderContext
+  readonly options?: Readonly<Record<string, unknown>> | undefined
+  readonly directory?: string | undefined
+  readonly clock?: ReleaseClock | undefined
+  readonly activation?: string | undefined
+}
+
+export async function startModelFreeHost(config: ModelFreeHostOptions): Promise<ModelFreeHost> {
+  const location = config.directory ?? (await mkdtemp(join(tmpdir(), "affinity-release-")))
   for (const suffix of ["home", "config", "cache", "data", "state"]) await mkdir(join(location, suffix), { recursive: true })
   isolateHome(location)
   const realDateNow = Date.now
   const clockStartedAt = performance.now()
-  if (clock !== undefined) {
-    const controlled = clock
+  if (config.clock !== undefined) {
+    const controlled = config.clock
     controlled.frozen = false
     Date.now = () => Math.floor(controlled.value + (controlled.frozen === true ? 0 : performance.now() - clockStartedAt))
   }
   try {
-    const loaded = (await import(entry)) as { readonly default: Plugin.Plugin }
+    const loaded = (await import(config.entry)) as { readonly default: Plugin.Plugin }
     const servers = new Map<string, unknown>()
     const plugin = Plugin.define({
       id: loaded.default.id,
@@ -103,7 +116,7 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
         const realTool = ctx.tool
         const tool = new Proxy(realTool, {
           get(target, prop) {
-            if (prop === "list") return async () => [...(await target.list()), ...(await fake.ctx.tool.list())]
+            if (prop === "list") return async () => [...(await target.list()), ...(await config.provider.tool.list())]
             const value = Reflect.get(target, prop)
             return typeof value === "function" ? value.bind(target) : value
           }
@@ -147,7 +160,7 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
         })
         const wrapped = new Proxy(ctx, {
           get(target, prop) {
-            if (prop === "options") return OPTIONS
+            if (prop === "options") return config.options ?? OPTIONS
             if (prop === "tool") return tool
             if (prop === "mcp") return mcp
             return Reflect.get(target, prop)
@@ -164,12 +177,12 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
       log: { level: "error", emit: () => undefined }
     })
     const activation = await opencode.sessions.create({ location: { directory: location }, agent: "build", permissions: OPEN })
-    await opencode.sessions.prompt({ sessionID: activation.id, text: "activate the release verification", delivery: "queue", resume: false })
+    await opencode.sessions.prompt({ sessionID: activation.id, text: config.activation ?? "activate the release verification", delivery: "queue", resume: false })
     await waitFor(async () => {
       const list = await opencode.plugin.list({ location: { directory: location } })
       return list.data.some((entry: { id: string }) => entry.id === "affinity") ? true : undefined
     }, "the release plugin to be active")
-    if (clock !== undefined) clock.frozen = true
+    if (config.clock !== undefined) config.clock.frozen = true
     const methods = Object.fromEntries(
       Object.keys(manifest.methods)
         .filter((method) => !method.startsWith("mcp:"))
@@ -195,7 +208,6 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
     return {
       opencode,
       directory: location,
-      fake,
       rpc,
       async session(rules) {
         const created = await opencode.sessions.create({ location: { directory: location }, agent: "build", permissions: rules })
@@ -203,16 +215,27 @@ async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeConte
       },
       async close() {
         await opencode.close().catch(() => undefined)
-        if (directory === undefined) await rm(location, { recursive: true, force: true })
+        if (config.directory === undefined) await rm(location, { recursive: true, force: true })
       }
     }
   } finally {
-    if (clock !== undefined) Date.now = realDateNow
+    if (config.clock !== undefined) Date.now = realDateNow
   }
 }
 
+async function startReleaseHost(entry: string, fake: ReturnType<typeof fakeContext>, directory?: string, clock?: ReleaseClock): Promise<ReleaseHost> {
+  const host = await startModelFreeHost({
+    entry,
+    provider: fake.ctx,
+    options: OPTIONS,
+    directory,
+    clock
+  })
+  return { ...host, fake }
+}
+
 /** Answer every permission ask on one session with the same decision, as a person would at the terminal. */
-function answerPermissions(opencode: Host, sessionID: string, decision: "once" | "reject"): { readonly replied: () => number; readonly stop: () => Promise<void> } {
+export function answerPermissions(opencode: Host, sessionID: string, decision: "once" | "reject"): { readonly replied: () => number; readonly stop: () => Promise<void> } {
   let replied = 0
   let done = false
   const seen = new Set<string>()
